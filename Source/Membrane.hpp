@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
-#include "Modes.hpp"
+#include "vendor/pulso/common/include/pm/dsp/radial_modes.hpp"
 #include "Controls.hpp"
 
 namespace sound {
+using pm::dsp::modes;
 constexpr double pi=3.141592653589793;
 inline double limit(double v){return std::clamp(v,0.,1.);}
 inline double gain(double db){return std::exp(db*.11512925464970229);}
