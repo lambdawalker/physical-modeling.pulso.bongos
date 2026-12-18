@@ -2,8 +2,8 @@
 #include <cassert>
 #include <chrono>
 #include "Patterns.hpp"
-#include "mesh.inc"
-#include "Storage.hpp"
+#include "Art.hpp"
+#include "vendor/pulso/common/include/pm/ui/storage.hpp"
 struct MidiDrag {void start(const char*){}};
 #include "Panel.hpp"
 int main(){

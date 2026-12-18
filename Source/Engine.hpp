@@ -4,38 +4,12 @@
 #include "Patterns.hpp"
 #include "Membrane.hpp"
 
-struct Space {
-    float line[4][16384]{},filter[4]{};
-    unsigned cursor=0;
-    int tap[4]{},remaining=0;
-    float reflect=0;
-    void setup(double rate,int room){
-        constexpr double delays[]={.0197,.0263,.0329,.0413};
-        for(int i=0;i<4;i++)tap[i]=std::clamp(int(rate*delays[i]*(.66+.48*room)),1,16383);
-        reflect=.32f+.186f*room;
-    }
-    void tick(float in,double& l,double& r,double rate){
-        if(std::abs(in)>1e-8)remaining=int(4*rate);
-        if(!remaining)return;
-        --remaining;
-        float sum=0;
-        for(int i=0;i<4;i++){
-            filter[i]+=.6f*(line[i][(cursor-tap[i])&16383]-filter[i]);
-            sum+=filter[i];
-        }
-        for(int i=0;i<4;i++){
-            float x=in*(i==1?-.63f:.68f)+reflect*(sum*.5f-filter[i]);
-            line[i][cursor]=std::abs(x)<1e-12f?0:x;
-        }
-        cursor=(cursor+1)&16383;
-        l=filter[0]+.64*filter[1];r=filter[2]-.64*filter[3];
-    }
-};
+#include "vendor/pulso/common/include/pm/dsp/room.hpp"
 struct Engine {
     float a[total]{};
     std::bitset<globalEnd> changes;
     sound::Voice voices[maxSlots];
-    Space space;
+    pm::dsp::Room space;
     double phase=0,groove=0;
     bool hostPhrase=false;
     int previousClock=0;

@@ -79,3 +79,7 @@ The C++ tests cover the profiles, strokes, control endpoints, timing, sample rat
 For portable builds use the workflow toolchain and `uv`, set `DEPS` to a new temporary directory, then run `Source/standalone/setup.sh`, `scripts/build.sh` and `packaging/linux-windows.sh`. The native macOS job builds both VST3s and the universal DMG. A matching version tag publishes release assets. The Pages deployment is manual. Run `scripts/site.sh` to produce `_site` and `Downloads/Dueto-Listening-Guide.html`.
 
 The [DPF](https://github.com/DISTRHO/DPF) plug-in uses [bgfx](https://github.com/bkaradzic/bgfx) for the Linux 3D view. Portable editors and SDL2 standalone apps draw the shared mesh in software. See [LICENSE](LICENSE) and the package notices.
+
+## Shared Pulso dependencies
+
+After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.

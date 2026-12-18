@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "Engine.hpp"
-#include "MidiOrder.hpp"
+#include "vendor/pulso/common/include/pm/midi/order.hpp"
 #include <cassert>
 #include <chrono>
 #include <memory>
@@ -94,7 +94,7 @@ static void controllers(){
     assert(mapped(e->a,1,20)==Snap&&mapped(e->a,0,29)<0);
     e->setParameterValue(FactoryCC,0);assert(mapped(e->a,0,20)==Snap&&mapped(e->a,0,1)<0);
     e->setParameterValue(FactoryCC,1);
-    MidiOrder<Event> queue;
+    pm::midi::EventOrder<Event> queue;
     Event msgs[]={{40,{144,36,100}},{0,{176,26,0}},{40,{176,26,127}}};
     auto order=queue.prepare(msgs,3);
     render(*e,{order,order+3},128);

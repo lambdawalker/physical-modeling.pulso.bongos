@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
 #include "Modes.hpp"
 #include "Controls.hpp"
 
@@ -45,26 +46,7 @@ constexpr Strike mallets[]={
     {.74,.18,.69,.02,.47,.93,1.15},{.38,.24,.95,.03,.40,1.04,1.13}
 };
 static_assert(std::size(techniques)==strokes&&std::size(mallets)==strokes);
-struct Mode {
-    double x=0,y=0,hz=0,c=1,s=0,loss=1,rotation=0,sensitivity=0;
-    void tune(double f,double t60,double rate,double hand){
-        hz=f;rotation=2*pi*std::min(.485,f/rate);
-        loss=std::exp(-6.907755/(std::max(.009,t60)*rate));
-        c=std::cos(rotation);s=std::sin(rotation);
-        sensitivity=hand/rate;
-        if(f>=.485*rate)x=y=0;
-    }
-    double tick(double pressure,double bend){
-        // Damped complex rotation with a small, bounded pitch correction.
-        double a=std::min(.40,rotation*bend);
-        double dc=1-.5*a*a,ds=a*(1.-a*a/6.);
-        double cs=c*dc-s*ds,sn=s*dc+c*ds;
-        double decay=loss*std::max(0.,1.-pressure*sensitivity);
-        double v=x*cs-y*sn;
-        y=(y*cs+x*sn)*decay;x=v*decay;
-        return x;
-    }
-};
+using Mode = pm::dsp::BoundedMembraneMode;
 struct Voice {
     static constexpr int N=20;
     Mode m[N];
