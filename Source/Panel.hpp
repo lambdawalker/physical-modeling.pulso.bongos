@@ -121,6 +121,7 @@ struct Workshop {
     }
     void reveal(){
         current=std::clamp(current,0,slots(a)-1);
+        rackSlots.reveal(current);
         auto p=keyboard();
         int j=6+current*12;
         auto l=p.keys[j].r,r=p.keys[j+11].r;
@@ -129,28 +130,35 @@ struct Workshop {
     }
     void select(int b){current=b;reveal();dirty=true;}
     int id(int row)const{int i=list[page][row];return i<stride?base()+i:i;}
-    ui::Track track(int i)const{
-        if(i<slotsId&&i%stride==Art)return ui::articulationTrack;
-        if(page)return ui::wideTrack;
-        return i%stride>=VTune?ui::variationTrack:ui::valueTrack;
+    pm::ui::Entry input;
+    pm::ui::Turn turn;
+    pm::ui::Slots rackSlots=ui::strip;
+    pm::ui::Scale units(int i)const{
+        auto k=spec(i);auto p=values();
+        if(i==base()+Tune)return {"Hz",1,pitch(p)/std::exp2(p[Tune]/12.),true};
+        if(i==base()+Diameter)return {"in",2,model(p).diameter*.01};
+        if(i==base()+Height)return {"in",2,model(p).height*.01};
+        if(i==base()+Decay)return {"s",2,model(p).decay*.01};
+        if(i==base()+Art)return {};
+        return {k.unit,(k.high<=10||i==Master||i==base()+Volume||i==Humanize)?1:0};
     }
-    int rowAt(int x,int y)const{
-        if(page>=8)return -1;
-        for(int j=0;j<rows();j++)if(ui::row(j,rows()).contains(x,y))return j;
-        return -1;
+    template<class Write>void type(unsigned key,Write write){
+        input.key(key,[&](int i,float v){
+            if(i<total)write(i,clean(i,v));
+            else changeStep(i-total,v,write);
+        },[&](int i,int cc){assign(i,cc,write);});
+        dirty=true;
     }
-    int at(int x,int y)const{
-        if(ui::articulationSlider.contains(x,y))return base()+Art;
-        int j=rowAt(x,y);
-        if(j<0)return -1;
-        return page||x<960?id(j):id(j)+VTune-Tune;
+    template<class Write>void changeStep(int field,float v,Write write){
+        auto h=selectedStep();
+        if(!h.velocity)h={Open,98};
+        if(field)h.ms=int(std::round(std::clamp(v,-24.f,24.f)));
+        else h.velocity=int(std::round(std::clamp(v,1.f,127.f)));
+        edit(h,write);
     }
-    float slider(int i,int x)const{
-        Control c=spec(i);return clean(i,c.low+(c.high-c.low)*track(i).fraction(x));
-    }
-    ui::Rect variation(int j)const{auto r=ui::row(j);return {972,r.y+9,28,13};}
     bool wheel(int x,int y,double v){
         if(picking)return false;
+        if(rackSlots.scroll(x,y,v)){dirty=true;return true;}
         if(ui::keyboard.contains(x,y)){
             auto p=keyboard();shift=std::clamp(p.offset-int(std::lround(v*51)),0,p.limit);
         }else if(threeD&&ui::stage.contains(x,y))pose.zoom=std::clamp(pose.zoom+float(.08*v),.45f,2.1f);
@@ -179,14 +187,12 @@ struct Workshop {
         int dx=x-downX,dy=y-downY;
         if(std::abs(dx)+std::abs(dy)>=5)moved=true;
         dirty=true;
-        if(drag==Parameter)write(target,slider(target,x));
-        if(drag==Velocity||drag==Timing){
-            auto h=selectedStep();
-            if(!h.velocity)h={Open,98};
-            if(drag==Velocity)h.velocity=1+int(std::lround(ui::wideTrack.fraction(x)*126));
-            else h.ms=int(std::lround(ui::wideTrack.fraction(x)*48))-24;
-            edit(h,write);
+        if(drag==Parameter){
+            auto k=spec(target);
+            write(target,clean(target,turn.value(y,k.low,k.high)));
         }
+        if(drag==Velocity)changeStep(0,turn.value(y,1,127),write);
+        if(drag==Timing)changeStep(1,turn.value(y,-24,24),write);
         if(drag==Tap&&std::abs(dx)>=5)drag=Scroll;
         if(drag==Scroll||drag==Rail){
             auto p=keyboard();
@@ -220,6 +226,7 @@ struct Workshop {
     }
     template<class Write>int down(int x,int y,bool reverse,int contact,Write write){
         using namespace ui;
+        input.cancel();
         downX=x;downY=y;right=reverse;pick=contact;moved=false;drag=Idle;target=-1;
         dirty=true;
         auto in=[&](Rect r){return r.contains(x,y);};
@@ -242,22 +249,43 @@ struct Workshop {
             }
             return -1;
         }
-        for(int j=0;j<maxSlots;j++)if(in(ui::slot(j))){
+        if(int j=rackSlots.hit(x,y);j!=-1){
+            if(j<0)return -1;
             select(j);return -1;
         }
         for(int j=0;j<10;j++)if(in(tab(j))){page=j;return -1;}
         if(in(mute)||in(solo)){cycle(base()+(in(mute)?Muted:Solo));return -1;}
         if(in(articulationStep(0))||in(articulationStep(1))){cycle(base()+Art,in(articulationStep(0))?-1:1);return -1;}
         if(in(fire))return current*12;
-        int i=at(x,y);
-        if(i>=0){
-            if(learn==-2){learn=i;message="Move a controller";return -1;}
-            if(!page&&i!=base()+Art&&in(variation(rowAt(x,y)).inset(-3))){
-                float& old=recall[current][rowAt(x,y)];
-                if(a[i]>0){old=a[i];write(i,0);}else write(i,old?old:20);
-            }else if(spec(i).choices&&i!=base()+Art)cycle(i);
-            else{drag=Parameter;target=i;move(x,y,write);}
-            return -1;
+        auto press=[&](pm::ui::Dial dial,int i){
+            if(!dial.contains(x,y))return false;
+            if(learn==-2){learn=i;message="Move a controller";return true;}
+            if(dial.start(input,i,x,y,units(i)))return true;
+            if(reverse)write(i,spec(i).start);
+            else {drag=Parameter;target=i;turn={y,a[i]};}
+            return true;
+        };
+        if(press(articulationDial,base()+Art))return -1;
+        if(page<8)for(int j=0;j<rows();++j){
+            int i=id(j);
+            if(page){
+                auto r=row(j,rows());
+                if(!in(r))continue;
+                if(spec(i).choices){
+                    if(in({r.x+r.w-68,r.cy()-11,63,22}))input.begin(i,pm::ui::Entry::Controller);
+                    else cycle(i);
+                }else if(learn==-2){learn=i;message="Move a controller";}
+                else press(rowDial(r),i);
+                return -1;
+            }
+            int var=i+VTune-Tune;
+            if(in(variationSwitch(j))){
+                if(learn==-2){learn=var;message="Move a controller";return -1;}
+                float& old=recall[current][j];
+                if(a[var]>0){old=a[var];write(var,0);}else write(var,old?old:20);
+                return -1;
+            }
+            if(press(playDial(j),i)||press(playDial(j,true),var))return -1;
         }
         if(in(ui::keyboard)){
             auto p=keyboard();
@@ -316,7 +344,16 @@ struct Workshop {
                 for(int b=0;b<maxSlots;b++)for(int s=0;s<32;s++)write(grid(b,s),factoryStep(int(a[Preset]),b,s,slots(a)).pack());
                 write(custom,1);
             }
-            for(int j=0;j<2;j++)if(in(stepTrack(j))){drag=j?Timing:Velocity;move(x,y,write);}
+            for(int j=0;j<2;++j){
+                auto dial=stepDial(stepControl(j));
+                if(!dial.contains(x,y))continue;
+                auto h=selectedStep();
+                if(!dial.start(input,total+j,x,y)){
+                    drag=j?Timing:Velocity;
+                    turn={y,float(j?h.ms:h.velocity)};
+                }
+                return -1;
+            }
             if(in(audition))write(ClockMode,a[ClockMode]?0:1);
             if(in(exportMidi))saveMidi();
         }

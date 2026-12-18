@@ -104,6 +104,8 @@ int main(int argc,char** argv){
             switch(e.type){
             case SDL_QUIT:running=false;break;
             case SDL_WINDOWEVENT:
+                if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();wk.drag=Workshop::Idle;wk.target=-1;wk.dirty=true;}
+
                 if(e.window.event==SDL_WINDOWEVENT_SIZE_CHANGED||e.window.event==SDL_WINDOWEVENT_EXPOSED||
                    e.window.event==SDL_WINDOWEVENT_DISPLAY_CHANGED)wk.dirty=true;
                 break;
@@ -113,6 +115,11 @@ int main(int argc,char** argv){
                 SDL_UnlockAudioDevice(device);break;}
             case SDL_USEREVENT:trigger(e.user.code/128,e.user.code%128);break;
             case SDL_KEYDOWN:{
+                if(wk.input.active()){
+                    if(!(e.key.keysym.mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI)))
+                        wk.type(pm::ui::editorKey(e.key.keysym.sym,SDLK_KP_0,SDLK_KP_1,SDLK_KP_ENTER,SDLK_KP_PERIOD,SDLK_KP_MINUS),write);
+                    wk.dirty=true;break;
+                }
                 int key=e.key.keysym.sym;
                 if(key==SDLK_LEFT||key==SDLK_RIGHT)wk.loadProfile(stepProfile(int(wk.values()[Profile]),key==SDLK_LEFT?-1:1),write);
                 if(key==SDLK_ESCAPE){

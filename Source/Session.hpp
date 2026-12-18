@@ -56,18 +56,21 @@ template<class Write>void kit(int j,Write write){
     for(int i=0;i<ccMeter;i++)if(!meter(i))write(i,data[i]);
     reveal();message="Kit loaded";
 }
+int controller(int i)const{
+    for(int n=mapStart;n<ccMeter;++n)if(mapTarget(int(a[n]))==i)return int(a[n])%128;
+    for(auto m:factory)if(mapped(a,current,m.cc)==i)return m.cc;
+    return -1;
+}
+template<class Write>void assign(int i,int cc,Write write){
+    pm::ui::assignCC(a,mapStart,ccMeter,ccCursor,i,i,cc,mapTarget,write);
+    learn=-1;message=cc<0?"Controller reset":"Controller assigned";
+}
 template<class Write>void learnCC(Write write){
     if(learn<0)return;
-    int k=(int(a[ccMeter])/128)%128,target=learn;learn=-1;
-    int free=-1;
-    for(int j=mapStart;j<ccMeter;j++){
-        int code=int(a[j]);
-        if(code&&(code%128==k||mapTarget(code)==target))write(j,0);
-        if(!a[j]&&free<0)free=j;
-    }
-    if(free<0)free=mapStart+(ccCursor++%16);
-    write(free,(target+1)*128+k);write(target,ccValue(target,int(a[ccMeter])%128));
-    message="Controller assigned";
+    int k=(int(a[ccMeter])/128)%128,i=learn;
+    if(k>=120)return;
+    assign(i,k,write);
+    write(i,ccValue(i,int(a[ccMeter])%128));
 }
 void saveMidi(){
     if(!path("groove","mid"))return;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include "vendor/pulso/common/include/pm/ui/controls.hpp"
 #include <vector>
 #ifdef DUETO_PORTABLE_UI
 #include "Art.hpp"
@@ -51,6 +52,10 @@ struct CairoPainter final : ui::Painter {
     void line(int x,int y,int x2,int y2,unsigned rgb,double weight) override {
         color(rgb);cairo_set_line_width(c,weight);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
         cairo_move_to(c,x,y);cairo_line_to(c,x2,y2);cairo_stroke(c);
+    }
+    void arc(int x,int y,int r,double from,double to,unsigned rgb,double weight) override {
+        color(rgb);cairo_set_line_width(c,weight);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
+        cairo_new_sub_path(c);cairo_arc(c,x,y,r,from,to);cairo_stroke(c);
     }
     void font(ui::Type type){
         cairo_select_font_face(c,type==ui::mono?"DejaVu Sans Mono":"DejaVu Sans",CAIRO_FONT_SLANT_NORMAL,
@@ -116,7 +121,18 @@ class Editor final : public UI {
         int k=noteForAction(n);
         sendNote(0,k,108);sendNote(0,k,0);
     }
+    void uiFocus(bool focus,CrossingMode) override {
+        if(focus)return;
+        finish();wk.drag=Workshop::Idle;wk.target=-1;
+        std::fill_n(held,std::size(held),false);
+        wk.input.cancel();dirty=true;
+    }
     bool onKeyboard(const KeyboardEvent& e) override {
+        if(wk.input.active()&&e.press){
+            if(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))return false;
+            wk.type(pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),[this](int i,float v){write(i,v);});
+            dirty=true;repaint();return true;
+        }
         if(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))return false;
         int n=wk.letter(e.key);
         if(n<0)return false;

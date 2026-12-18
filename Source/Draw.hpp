@@ -25,13 +25,14 @@ void piano(ui::Painter& g)const{
         g.fill(r,unused?edge:lit?0xbf6c25:!black||chosen?accent:0x4e504f,3);
         g.fill({r.x,r.y,r.w,r.h-(black?2:5)},face,3);
         if(r.w<12)continue;
+        pm::ui::noteName(g,r,noteForAction(n),black,lit?ink:unused?muted:black?paper:0x454e50,!unused&&!phrase);
         int k=shortcut(n);
         char s[8]{};
         if(unused)s[0]='+';
         else if(k>=0)s[0]=letters[k];
         else if(n%12==0)snprintf(s,sizeof s,"%d",n/12+1);
-        g.center({r.x,r.y+r.h-23,r.w,17},s,text,mono);
-        if(!unused&&!phrase&&!black&&r.w>=19)g.center({r.x,r.y+r.h-40,r.w,15},symbolFor(n/12,n%12?n%12:int(a[baseFor(n/12)+Art])),lit?ink:0x787266,smallBold);
+        g.center({r.x,r.y+r.h-19,r.w,15},s,text,mono);
+        if(!unused&&!phrase&&!black&&r.w>=19)g.center({r.x,r.y+r.h-31,r.w,12},symbolFor(n/12,n%12?n%12:int(a[baseFor(n/12)+Art])),lit?ink:0x787266,tiny);
     }
     if(p.limit){
         auto r=p.thumb();
@@ -45,13 +46,10 @@ void piano(ui::Painter& g)const{
     int art=int(values()[Art]);
     g.button(articulationStep(0),"<");g.button(articulationStep(1),">");
     g.center(fire,strokeName(current,art),paper,title);
-    int selected=articulationTrack.pixel(art/double(strokes-1));
-    g.fill({44,727,204,4},well,2);
-    g.fill({44,727,selected-44,4},amber,2);
-    for(int j=0;j<strokes;j++)g.fill({44+int(j*204./(strokes-1))-2,727,4,4},j<=art?amber:muted,2);
-    g.fill({selected-8,721,16,16},well,8);g.fill({selected-6,723,12,12},amber,6);
-    snprintf(label,sizeof label,"MIDI %d",36+current*12);g.text(32,763,label,sand,mono);
-    g.right(260,763,mapped(a,current,26)==base()+Art?"CC 26":"Custom",teal);
+    int i=base()+Art;
+    articulationDial.paint(g,input,i,art,0,strokes-1,{},controller(i));
+    snprintf(label,sizeof label,"MIDI %d",noteForAction(current*12));
+    g.center({162,719,90,24},label,sand,mono);
 }
 void toolbar(ui::Painter& g)const{
     using namespace ui;
@@ -130,11 +128,10 @@ void steps(ui::Painter& g)const{
     g.right(1086,374,"Click to add   /   Right-click to clear",sand,regular);
     auto h=selectedStep();g.button(stepButton(3),h.velocity?strokeName(current,h.art):"Add open");
     g.button(stepButton(4),"Clear hit");g.button(stepButton(5),"Copy factory");
-    for(int j=0;j<2;j++){
-        auto r=stepTrack(j);char s[24];snprintf(s,sizeof s,j?"%+d ms":"%d",j?h.ms:h.velocity);
-        g.text(r.x,r.y+15,j?"Timing":"Velocity",paper,bold);
-        g.right(1088,r.y+15,s,amber);
-        g.track(wideTrack,r.y+31,wideTrack.pixel(j?(h.ms+24)/48.:(h.velocity-1)/126.),amber);
+    for(int j=0;j<2;++j){
+        auto r=stepControl(j);
+        g.text(679,r.cy()+5,j?"Timing":"Velocity",paper,bold);
+        stepDial(r).paint(g,input,total+j,j?h.ms:h.velocity,j?-24:1,j?24:127,{j?"ms":""});
     }
     g.button(audition,a[ClockMode]?"Stop":"Play loop",a[ClockMode]);
     g.button(exportMidi,"Drag or save MIDI");
@@ -143,22 +140,13 @@ void draw(ui::Painter& g,dueto::Pose&,bool,bool){
     using namespace ui;
     char s[120];
     auto p=values();
-    g.text(22,39,"DUETO",amber,title);
-    for(int i=0;i<3;i++)g.fill({86+5*i,26-i*3,3,14+i*3},teal,1);
-    g.frame(profile,well,8);
-    g.center(profileName,model(p).name,paper,bold);
-    g.text(123,37,"<",teal,bold);g.text(316,37,">",teal,bold);
+    pm::ui::brand(g,"DUETO",model(p).name);
     g.button(linkPair,a[Linked]?"Pair linked":"Unlinked",a[Linked]);
-    for(int j=0;j<maxSlots;j++){
-        auto r=ui::slot(j);bool chosen=current==j;
+    rackSlots.arrows(g);
+    for(int j=rackSlots.first;j<rackSlots.first+rackSlots.visible;++j){
         auto v=a+baseFor(j);
-        g.frame(r,chosen?teal:raised,7,chosen?teal:edge);
-        g.text(r.x+13,r.y+20,parts[j],chosen?ink:paper,bold);
-        snprintf(s,sizeof s,"%.4g in   /   %.0f Hz",diameter(v),pitch(v));
-        g.text(r.x+13,r.y+38,s,chosen?ink:sand,mono);
-        int w=int(std::clamp(v[Energy],0.f,1.f)*67);
-        g.fill({r.x+126,r.y+13,67,6},chosen?0x4287ab:well,3);
-        g.fill({r.x+126,r.y+13,w,6},amber,3);
+        int id=int(v[Profile]);
+        rackSlots.draw(g,j,current,slots(a),codes[id<bellBase?id%pairCount:pairCount+id-bellBase],v[Energy],parts[j]);
     }
     piano(g);
     g.frame(tabs,well);
@@ -204,34 +192,21 @@ void draw(ui::Painter& g,dueto::Pose&,bool,bool){
         for(int j=0;j<10;j++)g.button(libraryRow(j),labels[j],j==4&&learn!=-1);
         g.text(679,549,message,teal);return;
     }
-    for(int j=0;j<rows();j++){
-        int i=id(j);auto k=spec(i);
-        auto r=row(j,rows());float v=a[i];
+    if(!page)pm::ui::playGrid(g,input,learn!=-1?"MIDI Learn active":nullptr);
+    for(int j=0;j<rows();++j){
+        int i=id(j);auto k=spec(i);auto r=row(j,rows());
         if(k.choices){
-            snprintf(s,sizeof s,"%s   /   %s   >",k.name,k.choices[int(v)]);
-            g.button({r.x,r.y+4,r.w,r.h-8},s,v&&(i==ClockMode||i==custom));continue;
+            snprintf(s,sizeof s,"%s    /    %s    >",k.name,k.choices[int(a[i])]);
+            g.button({r.x,r.y+4,r.w-82,r.h-8},s,a[i]&&(i==ClockMode||i==custom));
+            input.badge(g,{r.x+r.w-68,r.cy()-11,63,22},i,controller(i));
+            continue;
         }
-        int y=r.y+r.h-15;
-        auto span=track(i);
-        g.text(r.x,y-16,k.name,paper,bold);
-        int cc=-1;
-        for(auto m:factory)if(mapped(a,current,m.cc)==i)cc=m.cc;
-        for(int n=mapStart;n<ccMeter;n++)if(mapTarget(int(a[n]))==i)cc=int(a[n])%128;
-        if(cc>=0){
-            snprintf(s,sizeof s,"CC %d",cc);g.text(r.x+g.measure(k.name,bold)+12,y-16,s,teal,mono);
-        }
-        if(i==base()+Tune)snprintf(s,sizeof s,"%.0f Hz  %+.1f",pitch(p),v);
-        else if(i==base()+Diameter||i==base()+Height)snprintf(s,sizeof s,"%.4g in",i==base()+Diameter?diameter(p):height(p));
-        else if(i==base()+Decay)snprintf(s,sizeof s,"%.2f s",v*model(p).decay*.01);
-        else snprintf(s,sizeof s,(k.high<=10||i==Master||i==base()+Volume||i==Humanize)?"%.1f %s":"%.0f %s",v,k.unit);
-        g.right(span.right+4,y-16,s,amber);
-        g.track(span,y,span.pixel((v-k.low)/(k.high-k.low)),amber);
         if(!page){
-            float amount=a[i+VTune-Tune];
-            auto t=variation(j);
-            g.fill(t,amount?teal:edge,7);g.fill({t.x+(amount?17:2),t.y+2,9,9},amount?ink:sand,4);
-            snprintf(s,sizeof s,"Var %2.0f%%",amount);g.right(1089,y-16,s,amount?teal:muted);
-            g.track(variationTrack,y,variationTrack.pixel(amount*.01),amount?teal:muted);
-        }
+            int var=i+VTune-Tune;
+            pm::ui::pairTitle(g,j,k.name,a[var]>0);
+            playDial(j,true).paint(g,input,var,a[var],0,100,{"%"},controller(var),teal);
+        }else g.text(r.x,r.cy()+5,k.name,paper,bold);
+        auto dial=page?rowDial(r):playDial(j);
+        dial.paint(g,input,i,a[i],k.low,k.high,units(i),controller(i),i==base()+ReleaseVar?teal:amber);
     }
 }
