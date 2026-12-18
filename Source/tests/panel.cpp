@@ -12,6 +12,13 @@ int main(){
     auto click=[&](ui::Rect r,bool right=false){
         p.down(r.cx(),r.cy(),right,-1,write);p.up(r.cx(),r.cy(),write);
     };
+    auto piano=p.keyboard();
+    for(int j=0;j<piano.count;++j){
+        auto k=piano.keys[j].rect;
+        int action=p.pianoAt(k.cx(),k.y+k.h-8);
+        if(j>=6+phraseBase)assert(action==-1);
+        else assert(action>=0&&noteForAction(action)==phraseNote+j);
+    }
     auto enter=[&](ui::Rect r,const char* value){
         click(r);assert(p.input.active());
         while(*value)p.type(*value++,write);

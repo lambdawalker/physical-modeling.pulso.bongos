@@ -82,51 +82,16 @@ struct Workshop {
             x.pos=x.time<.78f?((code>>11)&255)/255.f:std::clamp((b==Campana?.89f:.655f)+(p[Position]-50)*.0085f,.02f,.98f);
         }
     }
-    // Short octave blocks reserve the six lowest notes for phrases.
-    struct Piano {
-        struct Key {ui::Rect r;bool black;};
-        Key keys[phraseBase+6];int count,offset,limit;
-        static int action(int j){return j<6?phraseBase+j:j-6;}
-        Piano(int slots,int scroll){
-            count=6+12*slots;
-            constexpr bool raised[]={false,true,false,true,false,false,true,false,true,false,true,false};
-            int whites=(count-6)/12*7+3;
-            int width=int(std::lround(whites*33.0))+8;
-            limit=std::max(0,width-ui::keys.w);offset=std::clamp(scroll,0,limit);
-            int start=ui::keys.x-offset,k=0;
-            auto edge=[&](int j){return start+8+int(std::lround(j*33.0));};
-            int height=ui::keys.h-(limit?18:0);
-            for(int j=0;j<count;j++){
-                bool black=raised[(phraseNote+j)%12];
-                int x=black?edge(k)-10:edge(k);
-                if(j==1)x=start;
-                int right=black?edge(k)+10:edge(k+1);
-                keys[j]={{x,ui::keys.y,right-x,black?height*61/100:height},black};
-                if(!black)++k;
-            }
-        }
-        ui::Rect thumb()const{
-            auto r=ui::rail;int w=r.w*r.w/(r.w+limit);
-            return {r.x+(limit?offset*(r.w-w)/limit:0),r.y,w,r.h};
-        }
-    };
     int shift=0;
-    Piano keyboard()const{return Piano(slots(a),shift);}
-    int pianoAt(int x,int y)const{
-        if(!ui::keys.contains(x,y))return -1;
-        auto p=keyboard();
-        for(bool black:{true,false})for(int j=0;j<p.count;j++)
-            if(p.keys[j].black==black&&p.keys[j].r.contains(x,y))return Piano::action(j);
-        return -1;
+    pm::ui::RackPiano keyboard()const{
+        return {phraseNote,phraseBase,slots(a),keysPerDrum,shift};
     }
+    int pianoAt(int x,int y)const{return keyboard().actionAt(x,y);}
     void reveal(){
         current=std::clamp(current,0,slots(a)-1);
         rackSlots.reveal(current);
-        auto p=keyboard();
-        int j=6+current*12;
-        auto l=p.keys[j].r,r=p.keys[j+11].r;
-        shift=p.offset+std::min(0,l.x-ui::keys.x)+std::max(0,r.x+r.w-ui::keys.x-ui::keys.w);
-        if(current==0)shift=0;
+        int j=6+current*keysPerDrum;
+        shift=current?keyboard().reveal(j,j+keysPerDrum-1):0;
     }
     void select(int b){current=b;reveal();dirty=true;}
     int id(int row)const{int i=list[page][row];return i<stride?base()+i:i;}
@@ -160,7 +125,7 @@ struct Workshop {
         if(picking)return false;
         if(rackSlots.scroll(x,y,v)){dirty=true;return true;}
         if(ui::keyboard.contains(x,y)){
-            auto p=keyboard();shift=std::clamp(p.offset-int(std::lround(v*51)),0,p.limit);
+            shift=keyboard().wheel(v);
         }else if(threeD&&ui::stage.contains(x,y))pose.zoom=std::clamp(pose.zoom+float(.08*v),.45f,2.1f);
         else return false;
         dirty=true;return true;
@@ -194,11 +159,7 @@ struct Workshop {
         if(drag==Velocity)changeStep(0,turn.value(y,1,127),write);
         if(drag==Timing)changeStep(1,turn.value(y,-24,24),write);
         if(drag==Tap&&std::abs(dx)>=5)drag=Scroll;
-        if(drag==Scroll||drag==Rail){
-            auto p=keyboard();
-            if(drag==Rail&&p.limit)dx=-int(std::lround(double(dx)*p.limit/(ui::rail.w-p.thumb().w)));
-            shift=std::clamp(origin-dx,0,p.limit);
-        }
+        if(drag==Scroll||drag==Rail)shift=keyboard().drag(origin,dx,drag==Rail);
         if((drag==Rotate||drag==Microphone)&&moved){
             if(drag==Rotate){
                 pose.yaw+=dx*.012f;pose.pitch=std::clamp(pose.pitch+dy*.008f,-.86f,1.48f);

@@ -7,45 +7,23 @@ void background(ui::Painter& g,int,bool)const{
 void piano(ui::Painter& g)const{
     using namespace ui;
     const auto p=keyboard();
-    g.frame(ui::keyboard,well);
-    for(bool raisedKey:{false,true})for(int j=0;j<p.count;j++){
-        auto [r,black]=p.keys[j];
-        if(black!=raisedKey)continue;
-        int n=Piano::action(j);
+    p.paint(g,[&](int j)->pm::ui::PianoLabel{
+        int n=p.action(j);
+        if(n<0)return {phraseNote+j,0,nullptr,false,true};
         bool phrase=n>=phraseBase,unused=!phrase&&n/12>=slots(a);
         bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:age(played[n])<.19;
-        bool chosen=!phrase&&n/12==current;
-        int end=std::min(r.x+r.w,keys.x+keys.w);
-        r.x=std::max(r.x,keys.x);r.w=end-r.x;
-        if(r.w<3)continue;
-        if(!black){r.x++;r.w-=2;}
-        unsigned face=lit?amber:unused?(black?well:raised):black?well:phrase?teal:0xece6d9;
-        unsigned accent=chosen?amber:teal;
-        unsigned text=lit?ink:unused?muted:black?(phrase?paper:accent):ink;
-        g.fill(r,unused?edge:lit?0xbf6c25:!black||chosen?accent:0x4e504f,3);
-        g.fill({r.x,r.y,r.w,r.h-(black?2:5)},face,3);
-        if(r.w<12)continue;
-        pm::ui::noteName(g,r,noteForAction(n),black,lit?ink:unused?muted:black?paper:0x454e50,!unused&&!phrase);
         int k=shortcut(n);
-        char s[8]{};
-        if(unused)s[0]='+';
-        else if(k>=0)s[0]=letters[k];
-        else if(n%12==0)snprintf(s,sizeof s,"%d",n/12+1);
-        g.center({r.x,r.y+r.h-19,r.w,15},s,text,mono);
-        if(!unused&&!phrase&&!black&&r.w>=19)g.center({r.x,r.y+r.h-31,r.w,12},symbolFor(n/12,n%12?n%12:int(a[baseFor(n/12)+Art])),lit?ink:0x787266,tiny);
-    }
-    if(p.limit){
-        auto r=p.thumb();
-        g.fill({keys.x,r.cy()-3,keys.w,6},surface,3);
-        g.fill({r.x,r.cy()-5,r.w,10},0x424d51,5);
-        for(int i:{-5,0,5})g.fill({r.cx()+i-1,r.cy()-3,2,6},teal,1);
-    }
-    g.frame(articulation,surface,10);
-    g.text(32,663,"ARTICULATION",sand,smallBold);
-    char label[32];snprintf(label,sizeof label,"%s",parts[current]);g.right(260,663,label,teal);
+        char key=unused?'+':k>=0?letters[k]:n%12==0?char('1'+n/12):0;
+        const char* stroke=nullptr;
+        if(!unused&&!phrase){
+            int art=n%12?n%12:int(a[baseFor(n/12)+Art]);
+            stroke=symbolFor(n/12,art);
+        }
+        return {noteForAction(n),key,stroke,phrase,unused,lit,!phrase&&n/12==current};
+    });
+    char label[32];snprintf(label,sizeof label,"%s",parts[current]);
     int art=int(values()[Art]);
-    g.button(articulationStep(0),"<");g.button(articulationStep(1),">");
-    g.center(fire,strokeName(current,art),paper,title);
+    Piano::heading(g,label,strokeName(current,art));
     int i=base()+Art;
     articulationDial.paint(g,input,i,art,0,strokes-1,{},controller(i));
     snprintf(label,sizeof label,"MIDI %d",noteForAction(current*12));
