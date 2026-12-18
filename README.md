@@ -1,0 +1,81 @@
+# Dueto
+
+Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **16 pairs of bongos** and **six campanas**. Each hit excites vibrating head, shell or bell modes in real time. No sample library is required.
+
+[Listen to eight bars](Demos/Dueto.wav) · [Get the MIDI](Demos/Dueto.mid) · [Compare four pairs](Demos/Pairs.wav) · [Hear the strokes](Demos/Strokes.wav) · [Player guide](Source/standalone/PLAY.txt) · [Sound model and references](docs/Model.md)
+
+![Dueto with the Studio II pair and Bronze Son bell, variation controls and playable keyboard](Screenshots/Viewport.png)
+
+## First minute
+
+1. Play **R E Q W R E A W** as eighth notes. R gives you a short accent, E a fingertip, Q an open high tone, W a thumb and A the low answer. Play the E and W notes gently on a velocity-sensitive keyboard.
+2. Press **X** to hear a two-bar martillo. Press **M** for the bell phrase. Some DAWs reserve letter keys. The on-screen piano works there too.
+3. Select **Macho** or **Hembra**, click the profile name and try [Mini Wood or Dandy Nine](Screenshots/Profiles.png). **Pair linked** changes both profiles together in the editor. Unlink to combine heads. A host can automate the two profiles independently. Campana has its own picker.
+4. Drag the articulation slider and click the stroke name to audition it. Adjust the variation beside a Play control or switch that variation off. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
+5. Rotate the view by dragging, zoom with the wheel and click the skins, rims and bell. Right-click for alternate contacts. Drag a mic to change distance and angle. Toggle the cube for pads. Vibration, hands and mics have their own switches.
+
+## Install
+
+Open a successful [build on main](https://github.com/lambdawalker/physical-modeling.bongos/actions/workflows/release.yml) and download the relevant artifact while signed into GitHub. `dueto-packages` contains Linux and Windows installers, a Linux VST3 archive and the portable apps. `dueto-macos-installer` contains the Mac DMG. `listening-guide` contains a single HTML file that works offline. Version tags also publish [release downloads](https://github.com/lambdawalker/physical-modeling.bongos/releases).
+
+| System | Plug-ins and application |
+|---|---|
+| Debian or Ubuntu x86-64 | Run `sudo apt install ./Dueto-1.0.0-Linux-amd64.deb`. Choose the VST3 path during installation or run `sudo dpkg-reconfigure dueto-bongos`. Launch `dueto`. For a local install, extract the two bundles from the VST3 ZIP into `~/.vst3` and unpack the portable tarball separately. Keep the SDL library alongside the application. |
+| Windows x64 | Run the unsigned Setup executable. Choose a writable plug-in path scanned by your host. Launch Dueto from the Start menu. The portable ZIP includes its required DLL. |
+| macOS 11+ on Apple silicon or Intel | Open the DMG and run Install Dueto. Choose a VST3 directory. The default is `~/Library/Audio/Plug-Ins/VST3`. The application goes in `~/Applications`. Mac binaries are ad hoc signed and unnotarized. |
+
+Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (four stereo buses in order of macho, hembra, campana and room). Enable the extra outputs on the instrument track when using Multi. For the standalone, connect MIDI before launch.
+
+## Play and sequence
+
+| Part | MIDI range | Controller channel | Computer keys |
+|---|---|---|---|
+| Macho · high | 36–47 | 1 | Q W E R T Y U I O P |
+| Hembra · low | 48–59 | 2 | A S D F G H J K L Z |
+| Campana · bell | 60–71 | 3 | Q W E R T Y U I O P with the bell selected |
+| Two-bar triggers | 30–35 | Any | X C V B N M |
+
+The three chromatic ranges work on any channel. Optional General MIDI mode in Library maps channel 10 notes 60, 61 and 56 to open macho, hembra and bell. Note-off lets the part ring. Choke cancels scheduled contacts as well as damping the voice.
+
+| Selector | MIDI key | Bongo | Bell |
+|---|---|---|---|
+| 0 | Range start, follows selector | Open tone | Mouth |
+| 1 | +1 | Thumb | Muted mouth |
+| 2 | +2 | Fingertip | Half mouth |
+| 3 | +3 | Martillo accent | Body |
+| 4 | +4 | Center | Back |
+| 5 | +5 | Muted finger | Muted body |
+| 6 | +6 | Open slap | Muted back |
+| 7 | +7 | Ghost | Dead lip |
+| 8 | +8 | Rim | Edge |
+| 9 | +9 | Choke | Choke |
+| 10 | +10 | Press bend | Glance |
+| 11 | +11 | Flam | Flam |
+| 12 | 24 on part channel | Muted slap | Half body |
+| 13 | 25 on part channel | Shell tap | Shoulder |
+| 14 | 26 on part channel | Finger roll | Roll |
+| 15 | 28 on part channel | Left open | Side tap |
+
+Note **27** on the part channel always plays open. CC26 uses bands of eight values per selector, starting at 0–7. CC1 controls pressure or grip, CC20–21 position and angle, CC22–25 release duration, delay, final pressure and curve, CC27–29 hand, cup and snap, CC7 level and CC10 pan. CC64 and aftertouch add damping. **Library → MIDI Learn** stores up to 16 assignments. A learned CC works across channels and takes priority over factory mappings.
+
+The six triggers play **Martillo, Son 2-3, Son 3-2, Bolero, Repique and Campana**. Select a loop or follow DAW transport in Groove. On the [Steps page](Screenshots/Steps.png), click empty cells to add the current stroke and right-click to erase. Adjust the timing and velocity for each hit across 32 sixteenths. An edited pattern plays through Groove. The six trigger notes always call the factory phrases. Export writes a two-bar MIDI file. Preserve channels when importing it. Kits and exports live in `~/.dueto`. Save a kit before loading a factory arrangement from Library.
+
+## Build and verify
+
+Clone with submodules. Linux needs a C++20 compiler, GNU Make, pkg-config, Cairo, X11/XCB, Xext, Xrandr, OpenGL and EGL development files. The Linux graphics build targets SSE4.2. The [workflow](.github/workflows/release.yml) lists the Ubuntu dependencies.
+
+```sh
+git submodule update --init --recursive
+make -C Source -j2 vst3
+make -C Source -j2 MULTI=1 vst3
+scripts/test.sh
+python3 scripts/check-vst3.py bin
+python3 Source/tools/demo.py
+scripts/site.sh
+```
+
+The C++ tests cover the profiles, strokes, control endpoints, timing, sample rates, coupling, MIDI, kit recall, editor geometry and Linux VST3 buses. Additional checks are available with `python3 Source/tests/host.py bin/Dueto.vst3` (Pedalboard, mido, NumPy) and `python3 Source/tools/measure.py` (NumPy, SciPy).
+
+For portable builds use the workflow toolchain and `uv`, set `DEPS` to a new temporary directory, then run `Source/standalone/setup.sh`, `scripts/build.sh` and `packaging/linux-windows.sh`. The native macOS job builds both VST3s and the universal DMG. A matching version tag publishes release assets. The Pages deployment is manual. Run `scripts/site.sh` to produce `_site` and `Downloads/Dueto-Listening-Guide.html`.
+
+The [DPF](https://github.com/DISTRHO/DPF) plug-in uses [bgfx](https://github.com/bkaradzic/bgfx) for the Linux 3D view. Portable editors and SDL2 standalone apps draw the shared mesh in software. See [LICENSE](LICENSE) and the package notices.

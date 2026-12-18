@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dueto
+Comment=Play a physically modeled bongos rack
+Exec=/usr/bin/dueto
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;Music;

@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+#include <bitset>
+#include "Patterns.hpp"
+#include "Membrane.hpp"
+
+struct Space {
+    float line[4][16384]{},filter[4]{};
+    unsigned cursor=0;
+    int tap[4]{},remaining=0;
+    float reflect=0;
+    void setup(double rate,int room){
+        constexpr double delays[]={.0197,.0263,.0329,.0413};
+        for(int i=0;i<4;i++)tap[i]=std::clamp(int(rate*delays[i]*(.66+.48*room)),1,16383);
+        reflect=.32f+.186f*room;
+    }
+    void tick(float in,double& l,double& r,double rate){
+        if(std::abs(in)>1e-8)remaining=int(4*rate);
+        if(!remaining)return;
+        --remaining;
+        float sum=0;
+        for(int i=0;i<4;i++){
+            filter[i]+=.6f*(line[i][(cursor-tap[i])&16383]-filter[i]);
+            sum+=filter[i];
+        }
+        for(int i=0;i<4;i++){
+            float x=in*(i==1?-.63f:.68f)+reflect*(sum*.5f-filter[i]);
+            line[i][cursor]=std::abs(x)<1e-12f?0:x;
+        }
+        cursor=(cursor+1)&16383;
+        l=filter[0]+.64*filter[1];r=filter[2]-.64*filter[3];
+    }
+};
+struct Engine {
+    float a[total]{};
+    std::bitset<globalEnd> changes;
+    sound::Voice voices[maxSlots];
+    Space space;
+    double phase=0,groove=0;
+    bool hostPhrase=false;
+    int previousClock=0;
+    float phraseVelocity=1;
+    double lastRate=0;
+    struct Channel {double l,r,lp,send,gain,bleed;};
+    Channel mix[maxSlots]{};
+    double master=0,room=0,bridgeSin=0,bridgeCos=1;
+    int nextStep[maxSlots]{};
+    double due[maxSlots]{};
+    Step next[maxSlots]{};
+    Engine(){
+        for(int i=0;i<total;i++)a[i]=spec(i).start;
+        activate();
+    }
+    void stopPhrase(){a[phraseMeter]=0;hostPhrase=false;groove=0;a[stepMeter]=0;}
+    void resetVoice(int b){
+        voices[b]=sound::Voice{};voices[b].seed(unsigned(a[Seed]),b);
+    }
+    void activate(){
+        for(int b=0;b<maxSlots;b++)resetVoice(b);
+        space={};phase=0;lastRate=0;previousClock=0;
+        stopPhrase();a[Peak]=a[ccMeter]=0;
+    }
+    float getParameterValue(int i)const{
+        if(i<slotsId&&i%stride==Hit)return float(voices[slotOf(i)].code);
+        if(i<slotsId&&i%stride==Energy)return float(std::min(1.,voices[slotOf(i)].motion));
+        return a[i];
+    }
+    void setParameterValue(int i,float value){
+        if(i<0||i>=total||meter(i))return;
+        float v=clean(i,value);
+        if(v==a[i])return;
+        if(i<slotsId&&i%stride==Pressure)voices[slotOf(i)].takeover(v);
+        if(i==Seed)for(int b=0;b<maxSlots;b++)voices[b].seed(unsigned(v),b);
+        a[i]=v;
+    }
+    void route(double rate){
+        space.setup(rate,int(a[RoomSize]));
+        master=sound::gain(a[Master])*.39;
+        room=a[Room]*.006;
+        double speed=a[Coupling]*1.42/rate;
+        bridgeSin=std::sin(speed);bridgeCos=std::cos(speed);
+        bool solo=false;
+        for(int d=0;d<slots(a);d++)solo|=bool(a[baseFor(d)+Solo]);
+        for(int d=0;d<slots(a);d++){
+            auto p=a+baseFor(d);
+            auto& q=mix[d];
+            double pan=std::clamp(p[Pan]*a[Width]*.0001*(a[Lefty]&&d!=Campana?-1.:1.),-1.,1.);
+            q.l=std::sqrt(.5-.5*pan);q.r=std::sqrt(.5+.5*pan);
+            double axis=std::cos(p[Axis]*sound::pi/180);
+            double distance=p[Distance];
+            q.gain=(p[Muted]||(solo&&!p[Solo]))?0:sound::gain(p[Volume])*(.68+.32*axis)*41/(distance+20);
+            constexpr double cutoff[]={8100,15300,4500};
+            q.lp=1-std::exp(-2*sound::pi*cutoff[int(p[Mic])]*(.38+.62*axis)/(rate*(.79+.009*distance)));
+            q.send=.01*p[Send];q.bleed=.0025*p[Bleed];
+        }
+    }
+    void hit(int b,int art,int velocity,double rate){
+        if(b>=slots(a)||!velocity)return;
+        voices[b].strike(a+baseFor(b),a,art,velocity,rate);
+        if(b!=Campana&&art!=Choke&&a[Coupling]>0)
+            voices[1-b].wake(a+baseFor(1-b),a,rate);
+    }
+    void bridge(){
+        // Symmetric transfer through the joined shells, before microphone
+        // bleed. Rotate displacement and velocity in opposite pairs. This
+        // operation conserves the sum of squared quadrature amplitudes.
+        if(!bridgeSin||!voices[0].alive||!voices[1].alive)return;
+        auto rotate=[this](double& x,double& y){
+            double next=bridgeCos*x-bridgeSin*y;
+            y=bridgeSin*x+bridgeCos*y;x=next;
+        };
+        for(int j:{0,1,18}){
+            auto& l=voices[0].m[j];auto& r=voices[1].m[j];
+            rotate(l.x,r.y);rotate(r.x,l.y);
+        }
+    }
+    void schedule(int d,double time,int preset,double bpm){
+        int s=std::max(0,int(time)-1);
+        for(;s<32;s++){
+            auto h=score(a,preset,d,s);
+            if(!h.velocity)continue;
+            double t=stepTime(a,h,d,s,bpm);
+            if(t<time-1.e-8)continue;
+            due[d]=t;next[d]=h;nextStep[d]=s;
+            return;
+        }
+        due[d]=33;
+    }
+    void scheduleAll(double time,int preset,double bpm){
+        for(int d=0;d<slots(a);d++)schedule(d,time,preset,bpm);
+    }
+    static float protect(double x){return float(x/std::sqrt(1.+x*x));}
+    template<class Event>void run(const float**,float** out,unsigned frames,const Event* ev,unsigned count,
+            double rate=48000,double hostBpm=0,double beat=0,bool playing=true,bool multi=false){
+        changes.reset();
+        if(lastRate&&lastRate!=rate)activate();
+        lastRate=rate;
+        if(multi)for(int i=0;i<8;i++)std::fill_n(out[i],frames,0.f);
+        if(hostPhrase&&!playing)stopPhrase();
+        double bpm=0,inc=0;
+        bool running=false;
+        auto update=[&](int frame){
+            route(rate);
+            bool sync=a[ClockMode]==2&&hostBpm>0;
+            running=a[ClockMode]==1||(sync&&playing);
+            bpm=(sync||(a[phraseMeter]&&hostBpm>0&&a[ClockMode]!=1))?std::clamp(hostBpm,20.,400.):a[Bpm];
+            inc=bpm/(rate*15.);
+            if(sync&&playing){
+                double t=4*beat+frame*inc;
+                t-=32*std::floor(t/32);
+                if(previousClock!=2||std::abs(t-phase)>.015)phase=t;
+            }else if(!running)phase=0;
+            previousClock=running?int(a[ClockMode]):0;
+            if(!running&&!a[phraseMeter])a[stepMeter]=0;
+            if(a[phraseMeter]||running)scheduleAll(a[phraseMeter]?groove:phase,int(a[phraseMeter])-1,bpm);
+        };
+        update(0);
+        double peak=0;
+        unsigned e=0;
+        for(unsigned t=0;t<frames;t++){
+            while(e<count&&ev[e].frame<=t){
+                const auto& msg=ev[e++];auto bytes=msg.data;
+                if(msg.size<2)continue;
+                int s=bytes[0]&240,ch=bytes[0]&15,k=bytes[1]&127,v=msg.size>=3?bytes[2]&127:0;
+                if(s==176&&msg.size>=3){
+                    if(k==123||k==120){
+                        stopPhrase();
+                        for(int d=0;d<slots(a);d++)if(voices[d].alive)hit(d,Choke,100,rate);
+                        if(k==120){space={};space.setup(rate,int(a[RoomSize]));}
+                        update(t);continue;
+                    }
+                    if(k>=120)continue;
+                    a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+v);
+                    int id=mapped(a,ch,k);
+                    if(id>=0){
+                        float value=ccValue(id,v);
+                        if(id<slotsId&&id%stride==Pressure&&a[id]==value)voices[slotOf(id)].takeover(value);
+                        setParameterValue(id,value);changes.set(id);
+                        update(t);
+                    }else if(k==64&&ch<maxSlots)voices[ch].aftertouch=v/127.;
+                }else if(s==208&&ch<maxSlots)voices[ch].aftertouch=k/127.;
+                else if(s==160&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
+                else if(s==144&&v){
+                    if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){
+                        hit(k==56?Campana:k-60,Open,v,rate);
+                    }else if(k>=phraseNote&&k<firstNote){
+                        a[phraseMeter]=k-phraseNote+1;groove=0;phraseVelocity=v/110.f;
+                        hostPhrase=playing&&hostBpm>0&&a[ClockMode]!=1;
+                        update(t);
+                    }else if(k>=firstNote&&k<firstNote+phraseBase){
+                        int d=(k-firstNote)/12,art=(k-firstNote)%12;
+                        hit(d,art?art:int(a[baseFor(d)+Art]),v,rate);
+                    }else if(k>=24&&k<=28&&ch<maxSlots)hit(ch,k==27?Open:k==28?LeftOpen:MutedSlap+k-24,v,rate);
+                }
+            }
+            if(running||a[phraseMeter]){
+                bool one=a[phraseMeter]>0;
+                double now=one?groove:phase;
+                int preset=int(a[phraseMeter])-1;
+                a[stepMeter]=1+int(now);
+                for(int d=0;d<slots(a);d++)if(now+1.e-8>=due[d]){
+                    Step h=next[d];
+                    hit(d,h.art,std::clamp(int(h.velocity*(one?phraseVelocity:1)+.5),1,127),rate);
+                    schedule(d,due[d]+.00001,preset,bpm);
+                }
+                if(running){phase+=inc;if(phase>=32){phase-=32;if(!one)scheduleAll(0,-1,bpm);}}
+                if(one&&(groove+=inc)>=32){
+                    stopPhrase();update(t+1);
+                }
+            }
+            bridge();
+            double dry[maxSlots]{},sum=0,l=0,r=0,send=0;
+            int n=slots(a);
+            for(int d=0;d<n;d++){
+                auto& q=mix[d];auto& voice=voices[d];
+                if(!voice.alive){voice.micLP=0;continue;}
+                double value=voice.tick(a+baseFor(d),rate);
+                voice.micLP+=q.lp*(value-voice.micLP);
+                sum+=dry[d]=q.gain*voice.micLP;
+            }
+            for(int d=0;d<n;d++){
+                auto& q=mix[d];
+                if(!q.gain)continue;
+                double x=master*(dry[d]+q.bleed*(sum-dry[d]));
+                send+=x*q.send;
+                if(multi){out[2*d][t]=protect(x*q.l);out[2*d+1][t]=protect(x*q.r);}
+                l+=x*q.l;r+=x*q.r;
+            }
+            double wl=0,wr=0;space.tick(float(send),wl,wr,rate);
+            if(multi){out[6][t]=protect(wl*room);out[7][t]=protect(wr*room);}
+            else {out[0][t]=protect(l+room*wl);out[1][t]=protect(r+room*wr);}
+            peak=std::max({peak,std::abs(l+room*wl),std::abs(r+room*wr)});
+        }
+        a[Peak]=protect(peak);
+    }
+};

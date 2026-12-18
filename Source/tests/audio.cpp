@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: MIT
+#include "Engine.hpp"
+#include "MidiOrder.hpp"
+#include <cassert>
+#include <chrono>
+#include <memory>
+#include <numeric>
+
+struct Event {unsigned frame; unsigned char data[3]; unsigned size=3;};
+using Sequence=std::vector<Event>;
+using Samples=std::vector<float>;
+static Samples render(Engine& e,Sequence events,int frames=20000,int block=256,double rate=48000,
+                      double tempo=0,bool playing=true){
+    Samples out(frames*2);
+    unsigned k=0;
+    for(int f=0;f<frames;f+=block){
+        unsigned next=k,n=std::min(block,frames-f);
+        while(next<events.size()&&events[next].frame<f+n)events[next++].frame-=f;
+        float* stereo[]={out.data()+f,out.data()+frames+f};
+        e.run(nullptr,stereo,n,next==k?nullptr:&events[k],next-k,rate,tempo,f*tempo/(60*rate),playing);
+        k=next;
+    }
+    for(float x:out)assert(std::isfinite(x)&&std::abs(x)<=1);
+    return out;
+}
+static double power(const Samples& s){
+    return std::inner_product(s.begin(),s.end(),s.begin(),0.);
+}
+static void parameters(){
+    auto pass=[](int id,float v){
+        auto e=std::make_unique<Engine>();
+        int b=id<slotsId?slotOf(id):0;
+        unsigned char key=36+12*b;
+        auto at=[&](int i){return static_cast<unsigned char>(key+i);};
+        e->setParameterValue(baseFor(b)+Pressure,42);
+        e->setParameterValue(id,v);
+        return render(*e,{{0,{144,key,103}},{4000,{144,(unsigned char)(b==0?48:36),107}},
+                          {5500,{144,at(3),99}},{9500,{144,at(10),111}},{15000,{144,at(8),96}},
+                          {19000,{144,at(6),97}},{23000,{144,key,120}}},30000);
+    };
+    for(int i=0;i<=Seed;i++){
+        if(meter(i)||i==Linked)continue;
+        if(i>=Bpm&&i<=Humanize)continue;
+        auto k=spec(i);
+        auto x=pass(i,(i<slotsId&&i%stride==Hand)?1:k.low),y=pass(i,k.high);
+        for(size_t j=0;j<x.size();j++)x[j]-=y[j];
+        if(power(x)<1.e-7){std::fprintf(stderr,"Inactive parameter %s\n",k.name);std::abort();}
+    }
+    auto phrase=[](int id,float v){
+        auto e=std::make_unique<Engine>();e->setParameterValue(ClockMode,1);e->setParameterValue(id,v);
+        return render(*e,{},180000);
+    };
+    for(int id:{Bpm,ClockMode,Preset,Swing,Humanize,custom}){
+        auto k=spec(id);assert(phrase(id,k.low)!=phrase(id,id==ClockMode?1:k.high));
+    }
+}
+static void articulation(){
+    for(int d=0;d<drumCount;d++){
+        int part=d>=bellBase?Campana:d/pairCount;
+        int b=baseFor(part);
+        unsigned char key=36+part*12;
+        auto e=std::make_unique<Engine>();e->setParameterValue(b+Profile,d);
+        e->setParameterValue(Coupling,0);e->setParameterValue(Room,0);
+        for(int art=0;art<strokes;art++){
+            e->activate();e->setParameterValue(b+Art,art);
+            double rms=power(render(*e,{{0,{144,key,105}}},8000));
+            assert(art==Choke?rms==0:rms>.0001);
+        }
+        e->setParameterValue(b+Art,Open);
+        e->activate();auto soft=render(*e,{{0,{144,key,25}}});
+        e->activate();auto loud=render(*e,{{0,{144,key,115}}});
+        assert(power(soft)<.35*power(loud));
+        e->activate();auto choked=render(*e,{{0,{(unsigned char)(144+part),26,120}},{122,{144,(unsigned char)(key+Choke),90}}});
+        for(int i=2000;i<20000;i++)assert(choked[i]==0&&choked[i+20000]==0);
+    }
+}
+static void controllers(){
+    auto e=std::make_unique<Engine>();
+    for(int d=0;d<maxSlots;d++){
+        for(auto m:factory)assert(mapped(e->a,d,m.cc)==baseFor(d)+m.field);
+        for(int j=0;j<12;j++){
+            render(*e,{{0,{144,(unsigned char)(36+12*d+j),100}}},1);
+            assert(e->voices[d].lastArt==j);
+        }
+        e->setParameterValue(baseFor(d)+Art,Rim);
+        render(*e,{{0,{(unsigned char)(144+d),27,84}}},1);
+        assert(e->voices[d].lastArt==Open);
+        for(int j=0;j<3;j++){
+            render(*e,{{0,{(unsigned char)(144+d),(unsigned char)(24+j),84}}},1);
+            assert(e->voices[d].lastArt==MutedSlap+j);
+        }
+    }
+    e->setParameterValue(mapStart,(Snap+1)*128+20);
+    assert(mapped(e->a,1,20)==Snap&&mapped(e->a,0,29)<0);
+    e->setParameterValue(FactoryCC,0);assert(mapped(e->a,0,20)==Snap&&mapped(e->a,0,1)<0);
+    e->setParameterValue(FactoryCC,1);
+    MidiOrder<Event> queue;
+    Event msgs[]={{40,{144,36,100}},{0,{176,26,0}},{40,{176,26,127}}};
+    auto order=queue.prepare(msgs,3);
+    render(*e,{order,order+3},128);
+    assert(e->voices->lastArt==LeftOpen);
+    e->activate();
+    render(*e,{{0,{176,1,127}},{0,{144,36,100}},{480,{176,1,0}}},481);
+    assert(e->voices->grip>.9);
+    render(*e,{},300);assert(e->voices->grip<.001);
+    e->setParameterValue(Coupling,0);e->activate();
+    render(*e,{{0,{208,120,0},2},{0,{144,36,102}}},400);
+    assert(e->voices->aftertouch>.9);
+    render(*e,{{0,{176,64,0}}},100);
+    assert(e->voices->aftertouch==0);
+    e->setParameterValue(GMMode,1);
+    for(int i=0;i<3;i++){
+        e->activate();
+        render(*e,{{0,{153,(unsigned char)(i==2?56:60+i),99}}},400);
+        for(int j=0;j<3;j++)assert(bool(e->voices[j].alive)==(i==j));
+        render(*e,{{0,{(unsigned char)(144+i),28,105}}},1);
+        assert(e->voices[i].lastArt==LeftOpen);
+    }
+    e->activate();
+    float storage[8][256]{};float* bus[8];
+    for(int i=0;i<8;i++)bus[i]=storage[i];
+    Event event{0,{144,60,116}};
+    e->run(nullptr,bus,256,&event,1,48000,0,0,true,true);
+    for(int i=0;i<8;i++)assert((power(Samples(bus[i],bus[i]+256))>0)==(i==4||i==5));
+    for(int i=0;i<9;i++)e->run(nullptr,bus,256,&event,0,48000,0,0,true,true);
+    assert(power(Samples(bus[6],bus[6]+256))>0);
+}
+static void bridge(){
+    Engine e;
+    e.route(48000);e.hit(Macho,Open,105,48000);
+    auto& x=e.voices[Macho].m[1];
+    auto& y=e.voices[Hembra].m[1];
+    assert(e.voices[Hembra].alive&&!e.voices[Campana].alive);
+    x.x=1;
+    for(int j=0;j<10000;j++)e.bridge();
+    assert(std::abs(y.y)>.001&&std::abs(x.x*x.x+y.y*y.y-1)<1e-10);
+    e.setParameterValue(Coupling,0);
+    e.activate();e.hit(Hembra,Open,105,48000);
+    assert(!e.voices[Macho].alive);
+}
+static void timing(){
+    auto e=std::make_unique<Engine>();
+    e->setParameterValue(Humanize,12);e->setParameterValue(Swing,36);
+    for(unsigned char p=30;p<=35;p++){
+        Sequence hits={{51,{144,p,102}}};
+        e->activate();auto a=render(*e,hits,256000,113);
+        e->activate();auto b=render(*e,hits,256000,512);
+        assert(a==b&&power(a)>4&&e->a[phraseMeter]==0);
+    }
+    e->setParameterValue(ClockMode,2);e->activate();
+    assert(power(render(*e,{},44100,96,44100,120,false))==0);
+    assert(power(render(*e,{},44100,96,44100,120,true))>0);
+    Sequence hits;
+    for(int j=0;j<maxSlots;j++){
+        int b=baseFor(j);
+        e->setParameterValue(b+Profile,spec(b+Profile).high);
+        for(int i:{Tune,Rigidity,Decay,Volume})e->setParameterValue(b+i,spec(i).high);
+        for(int i:{Diameter,Mass})e->setParameterValue(b+i,spec(i).low);
+    }
+    for(int j=0;j<450;j++)hits.push_back({unsigned(j*90),{144,(unsigned char)(36+j%36),127}});
+    for(int rate:{22050,44100,48000,96000,192000})render(*e,hits,48000,127,rate);
+}
+int main(){
+    articulation();controllers();bridge();timing();parameters();
+    std::puts("DSP, profiles, control endpoints, transport, MIDI, 8 outputs and sample rates passed");
+}

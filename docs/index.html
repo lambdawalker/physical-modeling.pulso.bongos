@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111622">
+<title>Dueto · Play the bongos</title>
+<style>
+:root{color-scheme:dark;--ink:#f5f2e9;--sea:#70d6fa;--gold:#ffac6a;--soft:#b0c2c4;--border:#38474c}
+*{box-sizing:border-box}body{margin:0;background:#111622;color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main,nav,footer{max-width:1220px;width:90%;margin:auto}nav,footer,section{border-bottom:1px solid var(--border)}
+nav,footer,.row{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}nav{padding:20px 0;justify-content:space-between}
+nav b,.eyebrow{font-size:.79rem;font-weight:770;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+nav b{font-size:1.25rem}nav svg{margin-left:.3rem;vertical-align:middle}
+a{color:var(--sea);text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--gold)}
+nav a{font-size:.9rem;text-decoration:none}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.05;letter-spacing:-.035em}
+h1{font-size:clamp(3rem,5.4vw,5.6rem);font-weight:700}h2{font-size:clamp(1.85rem,3.1vw,3rem)}
+h3{font-size:1.4rem;color:var(--gold)}p{color:var(--soft);max-width:63ch}strong{color:var(--ink)}
+section{padding:clamp(36px,5vw,68px) 0;display:grid;gap:26px;align-items:center}
+.hero{grid-template-columns:4fr 6fr;gap:4%}.hero>div,.text{display:grid;gap:22px;min-width:0}
+img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border)}
+audio{width:100%;max-width:520px;height:40px;min-width:0}
+.action{display:inline-block;background:var(--sea);color:#102526;border-radius:7px;padding:12px 20px;text-decoration:none;font-weight:750}
+.action:hover{background:var(--gold);color:#111622}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+button{border:1px solid #46585e;border-radius:9px;min-height:78px;text-align:left;font:600 1rem system-ui;color:var(--ink);padding:12px 16px;background:#1b2432;cursor:pointer;touch-action:manipulation}
+button span,.label{font:600 .8rem/1.5 ui-monospace,monospace;color:var(--sea);display:block;margin:0 0 7px}
+button:hover{background:#28364b;border-color:var(--sea)}button.active{background:var(--gold);color:#111622}button.active span{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.pair{grid-template-columns:1fr 1fr;gap:5%}
+figure{margin:0;min-width:0}figcaption{color:var(--soft);font-size:.88rem;padding-top:10px}
+.list{display:grid;gap:12px;padding:24px;background:#1b2432;border-radius:10px}
+.list div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;flex-wrap:wrap}
+.list code{color:var(--gold);font-size:1.05rem}footer{border:none;padding:28px 0 60px;justify-content:space-between;font-size:.9rem}
+@media(max-width:860px){.hero,.pair{grid-template-columns:1fr;gap:32px}.pads{grid-template-columns:repeat(3,1fr)}.hero p{max-width:unset}button{padding:9px}}
+@media(max-width:540px){.pads{grid-template-columns:repeat(2,1fr)}.row{gap:14px}nav{gap:6px}button{font-size:.93rem}.list{padding:16px}audio{max-width:100%}}
+#parts button{min-height:42px;padding:.56rem 1rem}
+#parts [aria-pressed=true]{background:var(--sea);color:#111622}
+#parts{gap:.5rem}
+#now{margin:0;color:var(--gold);min-height:1.5em}
+@media(max-width:540px){#parts button{padding:.5rem .68rem}h1{font-size:2.7rem}audio{max-width:100%}.pair,.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav><b>Dueto<svg width="21" height="24" viewBox="0 0 21 24" aria-hidden="true"><path stroke="#70d6fa" stroke-width="4" d="M3 20V10 M10 20V6 M17 20V3"/></svg></b>
+<div class="row"><a href="#hands">Play strokes</a><a href="#pairs">Compare pairs</a><a href="https://github.com/lambdawalker/physical-modeling.bongos">GitHub ↗</a></div></nav>
+<main>
+<section class="hero">
+<div>
+<p class="eyebrow">VST3 &nbsp; / &nbsp; Standalone</p>
+<h1>Play the bongos</h1>
+<p>Let the high drum carry the rhythm. Answer on the low drum, then pick up the bell. Dueto models both skins, the wood or fiberglass shells, the bridge between them and a separate campana.</p>
+<div class="row"><a class="action" href="https://github.com/lambdawalker/physical-modeling.bongos/actions/workflows/release.yml">Get a build ↗</a><a href="../Source/standalone/PLAY.txt">Player guide</a></div>
+<div><span class="label">EIGHT BARS &nbsp; / &nbsp; 100 BPM</span>
+<audio controls preload="metadata" src="../Demos/Dueto.wav" aria-label="Dueto performance"></audio>
+<div><a href="../Demos/Dueto.mid" download>Download this MIDI performance</a></div></div>
+</div>
+<figure><a href="../Screenshots/Viewport.png"><img alt="Studio II drums and Bronze Son bell with the strike and variation controls" src="../Screenshots/Viewport.png"></a>
+<figcaption>The macho is on the left. The larger hembra answers on beat four.</figcaption></figure>
+</section>
+<section id="hands">
+<p class="eyebrow">01 &nbsp; / &nbsp; Playing by hand</p>
+<h2>Tap a stroke</h2>
+<p>Play <strong>R E Q W R E A W</strong> as eight even notes. Listen for two dry accents, an open high tone and a low answer. Select Campana to play the bell on the top row.</p>
+<div id="parts" class="row" role="group" aria-label="Choose a part"><button aria-pressed="true">Macho</button><button aria-pressed="false">Hembra</button><button aria-pressed="false">Campana</button></div>
+<div id="pads" class="pads" role="group" aria-label="Stroke examples"></div>
+<div class="row"><span id="now" role="status" class="label">Macho · channel 1</span><a href="../Demos/Strokes.wav">Hear all 48 examples</a></div>
+<p>These examples were rendered in Dueto. Each choke follows an open note by 65 ms. The last four keys use the selected part’s MIDI channel. The first key follows the articulation slider in the instrument.</p>
+</section>
+<section class="pair" id="pairs">
+<div class="text"><p class="eyebrow">02 &nbsp; / &nbsp; The drums</p>
+<h2>Four pairs, one touch</h2>
+<p>Compare each macho with its hembra at the same playing strength. Start with the difference in pitch, then listen to how long the higher overtones hang in the air.</p>
+<audio controls preload="metadata" src="../Demos/Pairs.wav" aria-label="Four pairs of dry open notes"></audio>
+<div class="list"><div><code>0:00</code> Studio II · oak</div><div><code>0:02</code> Coral Glass · fiberglass</div>
+<div><code>0:04</code> Mini Wood · 3½″ and 4¼″</div><div><code>0:06</code> Sol de Cuba · short high tone</div></div>
+</div>
+<figure><a href="../Screenshots/Profiles.png"><img alt="Alphabetical chooser showing sixteen bongo pairs" src="../Screenshots/Profiles.png"></a><figcaption>Keep the heads linked or mix two different pairs.</figcaption></figure>
+</section>
+<section class="pair">
+<figure><a href="../Screenshots/Steps.png"><img alt="Two-bar step editor with a lane for each instrument" src="../Screenshots/Steps.png"></a></figure>
+<div class="text"><p class="eyebrow">03 &nbsp; / &nbsp; Phrasing</p><h2>Build a two-bar answer</h2>
+<p>In Dueto, press <strong>X</strong> for the martillo or <strong>M</strong> for the campana. Open Steps, pick a part and click a blank cell to add the selected stroke. Right-click to clear it. Export your phrase to MIDI.</p>
+<p>On the macho, set thumb pressure near 80% and open to zero over 45 ms. Increase the delay and listen for the shorter ring. The thumb absorbs energy while it rests on the skin.</p>
+<a href="https://github.com/lambdawalker/physical-modeling.bongos/blob/main/docs/Model.md">Read the model and listening notes ↗</a></div>
+</section>
+</main>
+<footer><span>Dueto 1.0.0 &nbsp; / &nbsp; Linux · Windows · macOS</span><a href="https://github.com/lambdawalker/physical-modeling.bongos#install">Installation and MIDI map ↗</a></footer>
+<script>
+const heads=['Open tone','Thumb','Fingertip','Martillo','Center','Muted finger','Open slap','Ghost','Rim','Choke','Press bend','Flam','Muted slap','Shell tap','Finger roll','Left open']
+const bell=['Mouth','Muted mouth','Half mouth','Body','Back','Muted body','Muted back','Dead lip','Edge','Choke','Glance','Flam','Half body','Shoulder','Roll','Side tap']
+const parts=['Macho','Hembra','Campana'],keys=['QWERTYUIOP','ASDFGHJKLZ','QWERTYUIOP']
+const now=document.getElementById('now'),pads=document.getElementById('pads')
+const tabs=Array.from(document.querySelectorAll('#parts button'))
+const src='../Demos/Strokes.wav'
+let context,buffer,active,timer,part=0
+function select(d){
+  part=d
+  tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===d?'true':'false'))
+  now.textContent=parts[d]+' · channel '+(d+1)
+  pads.replaceChildren()
+  const labels=d===2?bell:heads
+  labels.forEach((name,i)=>{
+    const button=document.createElement('button')
+    const hint=document.createElement('span')
+    hint.textContent=(keys[d][i]?keys[d][i]+'  /  ':'')+'MIDI '+(i<12?36+12*d+i:[24,25,26,28][i-12])
+    button.append(hint,document.createTextNode(name))
+    button.onclick=()=>strike(d,i)
+    pads.append(button)
+  })
+}
+tabs.forEach((t,d)=>t.onclick=()=>select(d))
+select(0)
+async function strike(d,i){
+  if(active)active.classList.remove('active')
+  clearTimeout(timer)
+  if(d===part){
+    active=pads.children[i]
+    active.classList.add('active')
+    timer=setTimeout(()=>active.classList.remove('active'),220)
+  }
+  now.textContent=parts[d]+' · '+(d===2?bell:heads)[i]
+  try{
+    context??=new AudioContext()
+    if(context.state==='suspended')await context.resume()
+    buffer??=fetch(src).then(r=>r.arrayBuffer()).then(raw=>context.decodeAudioData(raw))
+    const clip=await buffer
+    const voice=context.createBufferSource()
+    voice.buffer=clip
+    voice.connect(context.destination)
+    voice.start(0,16*d+i,.998)
+  }catch{
+    now.textContent='Open the audio link to hear the full sequence.'
+  }
+}
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
+  const k=e.key.toUpperCase()
+  const d=keys[1].includes(k)?1:part===2?2:0
+  const i=keys[d].indexOf(k)
+  if(i>=0)strike(d,i)
+})
+</script>
+</body>
+</html>

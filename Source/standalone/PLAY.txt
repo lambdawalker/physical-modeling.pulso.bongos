@@ -1,0 +1,65 @@
+Dueto 1.0.0   /   Bongos
+
+Start with Q for the macho and A for the hembra. Play R E Q W R E A W
+as eight even notes. Let the fingertips and thumb fall more quietly than
+the accents. Press X to hear a two-bar martillo, or M for the campana.
+
+  Q W E R T Y U I O P    macho, or the campana when selected
+  A S D F G H J K L Z    hembra
+  X C V B N M            Martillo, Son 2-3, Son 3-2, Bolero, Repique, Campana
+
+Click a part at the top to edit it. Click the profile name for a list.
+Pair linked changes both heads together when you pick a new pair. Unlink
+to mix them independently. The campana always has its own profile.
+
+Drag the view to rotate. Scroll to zoom. Try left and right clicks on the
+skins, rims and bell. Drag a mic to change its angle and distance. The four
+icons switch between 3D and pads, and toggle vibration, hands and mics.
+Drag the articulation slider and click the stroke name to hear it.
+Use the small Play switches to bypass individual variations.
+
+MIDI 36-47 plays the macho, 48-59 the hembra, 60-71 the campana.
+The first key plays the selected articulation. The default is open.
+Offset   Drum                     Campana
+  0      Selected (open tone)     Selected (mouth)
+  1      Thumb                    Muted mouth
+  2      Fingertip                Half mouth
+  3      Martillo accent          Body
+  4      Center                   Back
+  5      Muted finger             Muted body
+  6      Open slap                Muted back
+  7      Ghost                    Dead lip
+  8      Rim                      Edge
+  9      Choke                    Choke
+ 10      Press bend               Glance
+ 11      Flam                     Flam
+
+On channels 1, 2 and 3 respectively, these extra keys always play the
+specified stroke on that part. Use 27 for a fixed open note in a sequence.
+Note     Drum                     Campana
+ 24      Muted slap               Half body
+ 25      Shell tap                Shoulder
+ 26      Finger roll              Roll
+ 27      Open tone                Mouth
+ 28      Left open                Side tap
+
+Notes 30-35 start the six two-bar phrases in X through M order. Note-off
+lets the sound decay. Use P or Z for a choke. Library can enable GM on
+channel 10, where 60 and 61 play the two bongos and 56 plays the bell.
+
+On MIDI channels 1-3, CC1 sets thumb pressure or bell grip. CC20 moves the
+strike and CC21 changes angle. CC22-25 set opening time, hold, final pressure
+and release curve. CC26 selects one of 16 strokes in bands of 8, in offset
+order followed by notes 24, 25, 26 and 28. CC27-29 set hand, cup and snap.
+CC7 and CC10 set level and pan. CC64 or aftertouch adds damping.
+For MIDI Learn, choose Library, select MIDI Learn, touch a control and move
+a knob. Learned assignments work across channels and take priority.
+
+Try high initial pressure and a final pressure of zero, then vary the hold.
+In Steps, click a blank cell to insert a stroke, right-click to clear it
+and adjust timing or velocity below. Switch bars to reach all 32 steps.
+Choose the internal loop or host sync in Groove. Library saves eight kits.
+MIDI exports and kits are stored in the .dueto folder in your home directory.
+Dueto Multi sends stereo pairs 1-4 to macho, hembra, campana and room.
+
+https://github.com/lambdawalker/physical-modeling.bongos

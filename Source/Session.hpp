@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: MIT
+// Included in Workshop. Files and MIDI drags are confined to the editor.
+MidiDrag dragFile;
+int slot=1,learn=-1,ccCursor=0;
+const char* message="Kits and MIDI in ~/.dueto";
+char file[2160]{};
+bool path(const char* stem,const char* ext){
+#ifdef _WIN32
+    auto home=std::getenv("USERPROFILE");
+#else
+    auto home=std::getenv("HOME");
+#endif
+    if(!home||std::strlen(home)>2000){message="No home folder";return false;}
+    char dir[2070];snprintf(dir,sizeof dir,"%s/.dueto",home);
+#ifdef _WIN32
+    _mkdir(dir);
+#else
+    mkdir(dir,0700);
+#endif
+    snprintf(file,sizeof file,"%s/%s%d.%s",dir,stem,slot,ext);
+    return true;
+}
+template<class Write>void kit(int j,Write write){
+    if(j==0){slot=slot%8+1;return;}
+    if(j==4){learn=learn==-1?-2:-1;message=learn==-1?"Learn cancelled":"Touch a parameter, then move a controller";return;}
+    if(j==5){for(int i=mapStart;i<ccMeter;i++)write(i,0);learn=-1;message="Mappings cleared";return;}
+    if(j==6){write(Lefty,1-a[Lefty]);return;}
+    if(j==7){write(GMMode,1-a[GMMode]);return;}
+    if(j>=8){
+        for(int i=0;i<globalEnd;i++)if(!meter(i))write(i,spec(i).start);
+        for(int i=gridStart;i<mapStart;i++)write(i,0);
+        if(j==8){
+            write(Profile,14);write(stride+Profile,pairCount+14);
+            write(2*stride+Profile,bellBase+1);
+            message="Sol de Cuba loaded";
+        }else message="Studio II loaded";
+        current=0;reveal();return;
+    }
+    if(j==3){write(FactoryCC,1-a[FactoryCC]);return;}
+    if(!path("kit","txt"))return;
+    FILE* f=std::fopen(file,j==1?"w":"r");
+    if(!f){message="Slot missing or unavailable";return;}
+    if(j==1){
+        std::fprintf(f,"DUETO 1\n");
+        for(int i=0;i<ccMeter;i++)std::fprintf(f,"%.9g\n",meter(i)?0:a[i]);
+        bool failed=std::ferror(f);
+        message=std::fclose(f)||failed?"Could not save kit":"Kit saved";return;
+    }
+    std::array<float,ccMeter> data{};
+    int version=0;
+    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&version==1;
+    for(int i=0;i<ccMeter&&valid;i++)
+        valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];
+    std::fclose(f);
+    if(!valid){message="Invalid kit";return;}
+    for(int i=0;i<ccMeter;i++)if(!meter(i))write(i,data[i]);
+    reveal();message="Kit loaded";
+}
+template<class Write>void learnCC(Write write){
+    if(learn<0)return;
+    int k=(int(a[ccMeter])/128)%128,target=learn;learn=-1;
+    int free=-1;
+    for(int j=mapStart;j<ccMeter;j++){
+        int code=int(a[j]);
+        if(code&&(code%128==k||mapTarget(code)==target))write(j,0);
+        if(!a[j]&&free<0)free=j;
+    }
+    if(free<0)free=mapStart+(ccCursor++%16);
+    write(free,(target+1)*128+k);write(target,ccValue(target,int(a[ccMeter])%128));
+    message="Controller assigned";
+}
+void saveMidi(){
+    if(!path("groove","mid"))return;
+    struct Note{int tick,key,velocity;};
+    std::vector<Note> notes;
+    for(int b=0;b<slots(a);b++)for(int j=0;j<32;j++){
+        Step h=score(a,-1,b,j);
+        if(!h.velocity)continue;
+        int tick=int(std::lround(120*stepTime(a,h,b,j,a[Bpm])));
+        // Offset zero follows the live selector. Use the explicit open key
+        // in exported grooves so a later selector change cannot alter them.
+        int key=h.art==Open?27:h.art==LeftOpen?28:h.art<12?36+12*b+h.art:24+h.art-12;
+        notes.push_back({tick,key,h.velocity+128*b});notes.push_back({std::min(3840,tick+38),key,128*b});
+    }
+    std::stable_sort(notes.begin(),notes.end(),[](auto x,auto y){return x.tick<y.tick;});
+    using Byte=unsigned char;
+    int tempo=int(60000000/a[Bpm]);
+    std::vector<Byte> track={0,255,81,3,Byte(tempo>>16),Byte(tempo>>8),Byte(tempo)};
+    auto delta=[&](int t){if(t>=128)track.push_back(128+(t>>7));track.push_back(t&127);};
+    int prev=0;
+    for(auto n:notes){
+        delta(n.tick-prev);prev=n.tick;
+        track.push_back(144+n.velocity/128);track.push_back(n.key);track.push_back(n.velocity%128);
+    }
+    delta(3840-prev);track.insert(track.end(),{255,47,0});
+    unsigned n=track.size();
+    Byte head[]={'M','T','h','d',0,0,0,6,0,0,0,1,1,224,'M','T','r','k',0,0,Byte(n>>8),Byte(n)};
+    message="Could not write MIDI";
+    if(auto f=std::fopen(file,"wb")){
+        bool ok=std::fwrite(head,1,sizeof head,f)==sizeof head&&std::fwrite(track.data(),1,n,f)==n;
+        if(!std::fclose(f)&&ok){message="MIDI saved in ~/.dueto";dragFile.start(file);}
+    }
+}
