@@ -6,12 +6,20 @@ Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone inst
 
 ![Dueto with the Studio II pair and Bronze Son bell, variation controls and playable keyboard](Screenshots/Viewport.png)
 
+## Editing controls
+
+The top bar shows the full preset name and an abbreviation on each numbered slot. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4. Dim keys without a plus sign are outside the three playable parts.
+
+Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
+
+The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
+
 ## First minute
 
 1. Play **R E Q W R E A W** as eighth notes. R gives you a short accent, E a fingertip, Q an open high tone, W a thumb and A the low answer. Play the E and W notes gently on a velocity-sensitive keyboard.
 2. Press **X** to hear a two-bar martillo. Press **M** for the bell phrase. Some DAWs reserve letter keys. The on-screen piano works there too.
 3. Select **Macho** or **Hembra**, click the profile name and try [Mini Wood or Dandy Nine](Screenshots/Profiles.png). **Pair linked** changes both profiles together in the editor. Unlink to combine heads. A host can automate the two profiles independently. Campana has its own picker.
-4. Drag the articulation slider and click the stroke name to audition it. Adjust the variation beside a Play control or switch that variation off. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
+4. Drag the articulation knob and click the stroke name to audition it. Adjust the variation beside a Play control or switch that variation off. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
 5. Rotate the view by dragging, zoom with the wheel and click the skins, rims and bell. Right-click for alternate contacts. Drag a mic to change distance and angle. Toggle the cube for pads. Vibration, hands and mics have their own switches.
 
 ## Install
