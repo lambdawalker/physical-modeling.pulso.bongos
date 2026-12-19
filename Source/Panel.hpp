@@ -80,9 +80,16 @@ struct Workshop {
         dueto::Mesh mesh;
         return pm::ui::HandSurface::pick(mesh,pose,x-ui::stage.cx(),ui::stage.cy()-y,bellPart,picked);
     }
+    // On an untouched drum the dial displays Flat fingers. Capture that
+    // exact contact for new edits, including rim and shell. Legacy MIDI and
+    // v1 steps still go through their original surface-specific strokes.
+    int panelAction(int d)const{
+        int action=selectedAction(a,d);
+        return Gestures::drum(d)&&action==Open?int(gestures::flat):action;
+    }
     void tap(int part,bool alternate){
         auto& surface=surfaces[part];
-        int art=alternate?(part==Campana?Thumb:OpenSlap):selectedAction(a,part);
+        int art=alternate?(part==Campana?int(Thumb):int(gestures::slap)):panelAction(part);
         pending={surface.aim,part,art,surface.velocity};
         sendTouch=true;
         int key=actionKey(part,art);
@@ -90,9 +97,8 @@ struct Workshop {
         select(part);
     }
     int dialValue(int d)const{
-        int v=int(a[Gestures::id(d)]);
-        // A fresh classic open drum uses the same flat-finger contact.
-        return !v&&int(a[baseFor(d)+Art])==Open?1:v;
+        int action=panelAction(d);
+        return Gestures::direct(action)?action-gestures::flat+1:0;
     }
     int rows()const{return page==1?9:7;}
     int base()const{return baseFor(current);}
@@ -138,7 +144,7 @@ struct Workshop {
             int art=gestures::actionOf(int(v));
             hits[last]=Time::now();
             if(art<12)played[last*12+art]=hits[last];
-            if(art==selectedAction(a,last))played[last*12]=hits[last];
+            if(art==panelAction(last))played[last*12]=hits[last];
         }
     }
     static float age(Time::time_point from){return std::chrono::duration<float>(Time::now()-from).count();}
@@ -209,7 +215,7 @@ struct Workshop {
     }
     template<class Write>void changeStep(int field,float v,Write write){
         auto h=selectedStep();
-        if(!h.velocity)h={selectedAction(a,current),98};
+        if(!h.velocity)h={panelAction(current),98};
         if(field)h.ms=int(std::round(std::clamp(v,-24.f,24.f)));
         else h.velocity=int(std::round(std::clamp(v,1.f,127.f)));
         edit(h,write);
@@ -448,7 +454,7 @@ struct Workshop {
                 select(b);step=bar*16+j;
                 auto h=selectedStep();
                 if(reverse)edit({},write);
-                else if(!h.velocity)edit({selectedAction(a,current),100},write);
+                else if(!h.velocity)edit({panelAction(current),100},write);
             }
             if(in(stepButton(3))){
                 auto h=selectedStep();h.art=nextAction(current,h.art,reverse);

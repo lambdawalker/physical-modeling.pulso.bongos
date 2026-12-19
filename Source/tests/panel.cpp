@@ -145,6 +145,8 @@ int main(){
     assert(n>30&&!std::memcmp(bytes,"MThd",4));
     unsigned char aimX[]={0xb0,102,83};
     assert(std::search(bytes,bytes+n,aimX,aimX+3)!=bytes+n);
+    unsigned char flat[]={0x90,gestures::flat,108};
+    assert(std::search(bytes,bytes+n,flat,flat+3)!=bytes+n);
     assert(live.sendTouch&&live.pending.aim.point.x==83&&live.pending.velocity==108);
     live.sendTouch=false;
     press(Layout::area(0));live.pose.mics=false;
@@ -193,6 +195,8 @@ int main(){
     auto tap=[&](ui::Rect r){hand.down(r.cx(),r.cy(),false,-1,apply);hand.up(r.cx(),r.cy(),apply);};
     apply(Position,31);apply(Release,162);apply(Pressure,27);
     assert(hand.dialValue(0)==1&&hand.controller(Gestures::id(0))==110);
+    hand.tap(0,false);assert(hand.pending.art==gestures::flat);
+    hand.tap(0,true);assert(hand.pending.art==gestures::slap&&hand.panelAction(0)==gestures::flat);
     tap(ui::articulationStep(1));
     assert(selectedAction(hand.a,0)==gestures::palm&&int(hand.a[Art])==Open);
     tap(ui::articulationDial.value);hand.type('5',apply);hand.type(13,apply);
