@@ -119,7 +119,7 @@ int main(int argc,char** argv){
         SDL_Event e;
         if(SDL_WaitEventTimeout(&e,9)){
             Canvas canvas{};SDL_GetWindowSize(window,&canvas.w,&canvas.h);
-            if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)wk.studioPanel.blur();
+            if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.studioPanel.blur();wk.keyEditor.drag=-1;}
             if(e.type==SDL_KEYDOWN&&!wk.input.active()&&wk.stripVisible()&&
                !(e.key.keysym.mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI))&&
                wk.studioPanel.key(wk.pose,wk.threeD,e.key.keysym.sym==SDLK_HOME,
@@ -161,7 +161,7 @@ int main(int argc,char** argv){
                 break;}
             case SDL_MOUSEBUTTONDOWN:{
                 int x=canvas.localX(e.button.x),y=canvas.localY(e.button.y),tag=-1;
-                if(wk.threeD&&!wk.picking&&ui::stage.contains(x,y))tag=wk.hitTest(x,y);
+                if(wk.threeD&&!wk.picking&&!wk.keyEditor.open()&&ui::stage.contains(x,y))tag=wk.hitTest(x,y);
                 play(wk.down(x,y,e.button.button==3,tag,write));break;}
             case SDL_MOUSEBUTTONUP:
                 play(wk.up(canvas.localX(e.button.x),canvas.localY(e.button.y),write));break;

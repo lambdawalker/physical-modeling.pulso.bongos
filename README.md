@@ -28,7 +28,9 @@ Click the small rectangle above a key to edit it without playing it. Scroll to r
 
 Select Macho or Hembra for hand gestures, pressure and release. Campana has a separate bank of bell gestures, grip and release. In **Cha-cha**, A2 plays the mouth of the bell and B2 plays its body.
 
-![Position and variation for the selected key](Screenshots/Execution.png)
+**Edit on the 3D model.** With the key editor open, the amber point marks the saved offset before MIDI movement. The teal area shows the variation shape, radii and angle from **Position**. Click or drag on the assigned drum or bell to move the point without playing a note. A new click can select another playable face. A drag stays on the face where it started. Middle-drag to orbit, Shift + middle-drag to pan and scroll to zoom. If the point is hidden, rotate the model to bring it into view. Use **Copy** first to edit just this key.
+
+![A custom execution projected onto the 3D instrument and its square position map](Screenshots/Execution.png)
 
 - Select a destination or execution with the arrows to assign it, or click **Assign** to accept the displayed pair. **Silence** disables a key. **Default** restores that layout's original behavior for the key.
 - Slots 01–08 per bank start with factory executions. Edits affect every key using that execution, even in another layout. **Copy** assigns a free slot from 09–16 to the selected key for independent editing. **Rename** accepts up to 12 printable ASCII characters. Press Enter to save. Click **Reset** twice to restore the shared execution.

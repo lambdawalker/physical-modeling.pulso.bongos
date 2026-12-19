@@ -34,6 +34,24 @@ int main(){
         click(Keys::page(1));
         click(Keys::number(Keys::row(0,1)));p.type('8',write);p.type('1',write);p.type(13,write);
         assert(p.book().read(r)[pm::play::X]==81&&p.book().read({0,4})[pm::play::X]==64);
+        // Drag on the routed head, then pan and sample the same profile again.
+        struct Brush final : pm::ui::theme::Brush {
+            void fill(pm::ui::Rect,unsigned,int)override{}
+            void line(int,int,int,int,unsigned,double)override{}
+            int measure(const char*,pm::ui::Type)override{return 0;}
+            void text(int,int,const char*,unsigned,pm::ui::Type)override{}
+        } g;
+        p.scene(p.pose);p.draw(g,p.pose,false,true);
+        auto& guide=p.keyEditor.guide;
+        assert(guide.visible&&guide.part==r.part);
+        int x=guide.anchorX,y=guide.anchorY;
+        assert(p.down(x,y,false,-1,write)<0);
+        p.move(x-12,y,write);
+        assert(p.up(x-12,y,write)<0&&p.keyEditor.open()&&!p.sendTouch);
+        assert(p.book().read(r)[pm::play::X]<81&&p.book().read({0,4})[pm::play::X]==64);
+        p.pose.pan.x+=23;p.scene(p.pose);p.draw(g,p.pose,false,true);
+        assert(guide.visible&&std::abs(guide.anchorX-(x-12+23))<3);
+        p.pose.pan.x-=23;
         click(Keys::page(2));click(Keys::mode(1));assert(p.book().mode()==1);
         p.kit(1,write);click(Keys::layout(0));assert(!p.book().route(36).assigned());
         p.kit(2,write);assert(p.book().route(36).index==8&&p.book().mode()==1);
