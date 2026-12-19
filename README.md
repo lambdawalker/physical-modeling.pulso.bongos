@@ -6,6 +6,30 @@ Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone inst
 
 ![Dueto with the Studio II pair and Bronze Son bell, surface controls, hand gesture selector and playable keyboard](Screenshots/Viewport.png)
 
+## Execution profiles
+
+Click the small rectangle above a key to edit it without playing it. Scroll to reach any MIDI note from 0 to 127. The color at the tip matches the destination in the instrument selector. Play the key itself to audition the result.
+
+**Studio** starts with the live controls. **Rock**, **Cha-cha**, **Salsa** and **Timba** each suggest a different fingering for C2–B2 (MIDI 36–47). They are editable maps. You supply the rhythm. Changing an assignment affects only the current layout.
+
+Select Macho or Hembra for hand gestures, pressure and release. Campana has a separate bank of bell gestures, grip and release. In **Cha-cha**, A2 plays the mouth of the bell and B2 plays its body.
+
+![Position and variation for the selected key](Screenshots/Execution.png)
+
+- Select a destination or execution with the arrows to assign it, or click **Assign** to accept the displayed pair. **Silence** disables a key. **Default** restores that layout's original behavior for the key.
+- Slots 01–08 per bank start with factory executions. Edits affect every key using that execution, even in another layout. **Copy** assigns a free slot from 09–16 to the selected key for independent editing. **Rename** accepts up to 12 printable ASCII characters. Press Enter to save. Click **Reset** twice to restore the shared execution.
+- On **Position**, drag the point or set each coordinate from 0 to 127. Choose an ellipse or rectangle, adjust the two radii independently and rotate the area. Zero fixes an axis before rotation. Both radii at zero disable position variation. Each note adds the channel's signed movement to the offset, then samples within both the area and the playable bounds.
+
+### MIDI input for assigned keys
+
+| Mode | X | Y |
+| --- | --- | --- |
+| Switches (default) | CC102, negative if CC112 ≥ 64 | CC103, negative if CC113 ≥ 64 |
+| Bipolar | CC102 − 64 | CC103 − 64 |
+| Separate | CC102 − CC112 | CC103 − CC113 |
+
+Select the mode on **MIDI input**. It applies to every layout in the instance. CC121 resets movement on that channel. The host saves the maps and profiles with the project. Standalone keeps the mappings with the kit.
+
 ## Editing controls
 
 The top bar shows the full preset name and an abbreviation on each numbered slot. The piano shows note names and octaves alongside the typing shortcuts. MIDI note 60 is C4. Dim keys without a plus sign are outside the three playable parts.
@@ -20,7 +44,7 @@ Use Gesture, X, Y and Pressure to the left of the piano. Gesture selects the han
 
 Drag the amber point beside the piano. Click X or Y to type a coordinate. The arrow opens a larger view with separate sliders for X and Y variation. Click either teal percentage to type it or its badge to assign a controller. Right-click the pad to center it. Right-click a slider to reset that axis.
 
-Choose the ellipse for a rounded area or the rectangle for independent X and Y movement. The cross varies one axis at a time. The teal area stays within the current surface. Set one slider to zero to move along a line, or both to zero to repeat the same target.
+Choose the ellipse for a rounded area or the rectangle for independent X and Y movement. The teal area stays within the current surface. Set one slider to zero to move along a line, or both to zero to repeat the same target.
 
 ## Hand gestures
 

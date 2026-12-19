@@ -30,6 +30,8 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override{
+        auto& executionParam=a;
+#include "vendor/pulso/common/include/pm/play/parameter.inc"
         auto k=spec(i);
         char name[80],symbol[80];
         if(i>=Depths::route){

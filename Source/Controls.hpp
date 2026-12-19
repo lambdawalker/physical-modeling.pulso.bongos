@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/play/execution.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -55,9 +56,10 @@ using Depths=pm::dsp::DepthBank<Gestures::total+3*maxSlots,maxSlots,
     Span,Cup,Snap,Rebound,Slide,SlapDelay,Contact,Delay,FinalGrip,
     StrikeX,StrikeY,Strength,TurnAngle,FingerSpread>;
 constexpr int shapeId(int d){return Depths::route+d;}
-constexpr int total=Depths::route+maxSlots;
-constexpr const char* areaShapes[]={"Ellipse","Rectangle","Cross"};
-static_assert(total*128+127<=131071);
+using Executions=pm::play::Library<pm::play::Dueto,Depths::route+maxSlots>;
+constexpr int total=Executions::end;
+constexpr const char* areaShapes[]={"Ellipse","Rectangle"};
+static_assert(Executions::first*128+127<=131071);
 inline int variationId(int d,int field){
     if(field>=Tune&&field<=Volume)return baseFor(d)+VTune+field-Tune;
     if(field==Release)return baseFor(d)+ReleaseVar;
@@ -144,7 +146,8 @@ constexpr int slotOf(int i){return i<slotsId?i/stride:-1;}
 constexpr bool meter(int i){return (i>=ccMeter&&i<gestureStart)||(i<slotsId&&i%stride>=Hit);}
 constexpr int defaultPan[]={-25,28,6};
 inline Control spec(int i){
-    if(i>=Depths::route)return {"Point shape","point_shape","",0,2,0,areaShapes};
+    if(i>=Executions::first)return {"Execution","execution","",0,float(Executions::high(i)),0,nullptr,true};
+    if(i>=Depths::route)return {"Point shape","point_shape","",0,1,0,areaShapes};
     if(Depths::depth(i))return {"Variation","depth","%",0,100,0};
     if(i>=Gestures::total){
         int axis=(i-Gestures::total)%3;

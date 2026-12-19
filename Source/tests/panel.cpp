@@ -1,3 +1,4 @@
+#include <string>
 // SPDX-License-Identifier: MIT
 #include <cassert>
 #include <chrono>
@@ -16,8 +17,27 @@ int main(){
     for(int j=0;j<piano.count;++j){
         auto k=piano.keys[j].rect;
         int action=p.pianoAt(k.cx(),k.y+k.h-8);
-        if(j>=6+phraseBase)assert(action==-1);
-        else assert(action>=0&&noteForAction(action)==phraseNote+j);
+        if(!pm::ui::Piano::area.contains(k.cx(),k.y+k.h-8)||j<phraseNote||j>=firstNote+phraseBase)assert(action==-1);
+        else assert(action>=0&&noteForAction(action)==j);
+    }
+    {
+        using Keys=pm::ui::KeyEditor;
+        auto cap=piano.configure(36);
+        assert(p.down(cap.cx(),cap.cy(),false,-1,write)<0);
+        assert(p.up(cap.cx(),cap.cy(),write)<0&&p.keyEditor.note==36);
+        click(Keys::layout(3));
+        assert(p.book().layout()==3&&p.book().route(36).index==4);
+        click(Keys::footer(1));auto r=p.book().route(36);
+        assert(r.index==8);
+        click(Keys::footer(2));for(char c:std::string("My tap"))p.type(c,write);
+        p.type(13,write);char label[24];p.book().name(r,label);assert(!std::strcmp(label,"My tap"));
+        click(Keys::page(1));
+        click(Keys::number(Keys::row(0,1)));p.type('8',write);p.type('1',write);p.type(13,write);
+        assert(p.book().read(r)[pm::play::X]==81&&p.book().read({0,4})[pm::play::X]==64);
+        click(Keys::page(2));click(Keys::mode(1));assert(p.book().mode()==1);
+        p.kit(1,write);click(Keys::layout(0));assert(!p.book().route(36).assigned());
+        p.kit(2,write);assert(p.book().route(36).index==8&&p.book().mode()==1);
+        click(Keys::mode(0));click(Keys::layout(0));click(Keys::close);
     }
     auto enter=[&](ui::Rect r,const char* value){
         click(r);assert(p.input.active());
@@ -209,7 +229,7 @@ int main(){
     tap(pm::ui::PointPad::number(0));hand.type('9',apply);hand.type('1',apply);hand.type(13,apply);
     assert(hand.surfaces[0].value(0)==91&&hand.a[aimId(0,0)]==91&&hand.a[aimId(0,2)]==1);
     tap(pm::ui::PointPad::expand);assert(hand.pointPad.open);
-    tap(pm::ui::PointPad::shape(2,true));assert(hand.a[shapeId(0)]==2);
+    tap(pm::ui::PointPad::shape(1,true));assert(hand.a[shapeId(0)]==1);
     tap(pm::ui::PointPad::amount(1));hand.type('3',apply);hand.type('5',apply);hand.type(13,apply);
     assert(hand.a[Depths::id(StrikeY)]==35&&hand.surfaces[0].value(1)==64);
     hand.step=31;hand.edit({gestures::slap,104,-3},apply);
@@ -218,7 +238,7 @@ int main(){
     assert(hand.dialValue(0)==Gestures::count&&hand.selectedStep().art==gestures::slap);
     hand.kit(1,apply);apply(shapeId(0),0);hand.edit({Open,97},apply);apply(Gestures::id(0),1);
     assert(hand.selectedStep().art==Open);
-    hand.kit(2,apply);assert(hand.a[shapeId(0)]==2);
+    hand.kit(2,apply);assert(hand.a[shapeId(0)]==1);
     assert(hand.selectedStep().art==gestures::slap&&hand.dialValue(0)==Gestures::count);
     // A v1 kit must clear the appended selector and step flags.
     auto oldKit=std::fopen(hand.file,"w");assert(oldKit);

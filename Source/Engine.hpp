@@ -16,7 +16,8 @@ struct Engine {
     }
     bool spatialCC(int ch,int cc,int v,double rate){
         auto& aim=aims[ch];
-        if(cc==121){aim={};place(ch,{},rate);return true;}
+        if(cc==121){displacement.receive(book().mode(),ch,cc,v);aim={};place(ch,{},rate);return true;}
+        displacement.receive(book().mode(),ch,cc,v);
         if(!a[FactoryCC])return false;
         if(cc==20){aim.point={};if(ch<maxSlots){a[aimId(ch,2)]=0;changes.set(aimId(ch,2));}return false;}
         if(cc>=102&&cc<=104){aim.position(cc-102,v);return true;}
@@ -30,6 +31,8 @@ struct Engine {
         }
         return false;
     }
+    pm::play::Controls displacement;
+    pm::play::Book book()const{return Executions::book(a,slots(a));}
     float a[total]{};
     pm::dsp::Performance human[maxSlots];
     std::bitset<total> changes;
@@ -56,6 +59,7 @@ struct Engine {
         voices[b]=sound::Voice{};voices[b].seed(unsigned(a[Seed]),b);
     }
     void activate(){
+        displacement.reset();
         for(auto& aim:aims)aim={};
         for(int b=0;b<maxSlots;b++)resetVoice(b);
         space={};phase=0;lastRate=0;previousClock=0;
@@ -108,7 +112,7 @@ struct Engine {
             q.send=.01*p[Send];q.bleed=.0025*p[Bleed];
         }
     }
-    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={}){
+    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={},const pm::play::Profile* execution=nullptr){
         if(b<0||b>=slots(a)||!velocity)return;
         if(art>=strokes&&(!Gestures::drum(b)||!Gestures::direct(art)))return;
         // Sample transient controls on a private copy. Host automation,
@@ -124,7 +128,14 @@ struct Engine {
             aim.point.face=strikeHand::Area(std::max(1,int(a[aimId(b,2)])));
             aim.point.x=int(a[aimId(b,0)]);aim.point.y=int(a[aimId(b,1)]);
         }
-        if(aim.point.face){
+        if(execution){
+            namespace ep=pm::play;
+            aim.point.face=strikeHand::Area(1+(*execution)[ep::Face]);
+            aim.point.x=(*execution)[ep::X];aim.point.y=(*execution)[ep::Y];
+            patch[Pressure]=(*execution)[ep::Pressure];patch[VPressure]=0;
+            patch[Release]=std::max(1,(*execution)[ep::Release]);patch[ReleaseVar]=0;
+            patch[FinalGrip]=0;
+        }else if(aim.point.face){
             rng.point(aim.point.x,aim.point.y,depth(StrikeX),depth(StrikeY),int(a[shapeId(b)]));
             aim.turn=rng.midi(aim.turn,depth(TurnAngle));
             aim.spread=rng.midi(aim.spread,depth(FingerSpread));
@@ -232,8 +243,20 @@ struct Engine {
                         update(t);
                     }else if(k==64&&ch<maxSlots)voices[ch].aftertouch=v/127.;
                 }else if(s==208&&ch<maxSlots)voices[ch].aftertouch=k/127.;
-                else if(s==160&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
+                else if(s==160){
+                    auto r=book().route(k);
+                    if(r.assigned())voices[r.part].aftertouch=v/127.;
+                    else if(!r.silent()&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
+                }
                 else if(s==144&&v){
+                    auto r=book().route(k);
+                    if(r.silent())continue;
+                    if(r.assigned()){
+                        auto p=displacement.strike(book(),r,ch,human[r.part]);
+                        int art=p[pm::play::Gesture]+(Gestures::drum(r.part)?int(gestures::flat):0);
+                        hit(r.part,art,v,rate,aims[ch],&p);
+                        continue;
+                    }
                     if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){
                         hit(k==56?Campana:k-60,Open,v,rate,aims[ch]);
                     }else if(k>=phraseNote&&k<firstNote){

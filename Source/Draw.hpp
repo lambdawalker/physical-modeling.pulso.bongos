@@ -9,7 +9,7 @@ void piano(ui::Painter& g)const{
     const auto p=keyboard();
     p.paint(g,[&](int j)->pm::ui::PianoLabel{
         int n=p.action(j);
-        if(n<0)return {phraseNote+j,0,nullptr,false,true};
+        if(n<0)return {j,0,nullptr,false,true};
         bool phrase=n>=phraseBase,unused=!phrase&&n/12>=slots(a);
         bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:age(played[n])<.19;
         int k=shortcut(n);
@@ -19,8 +19,8 @@ void piano(ui::Painter& g)const{
             int art=n%12?n%12:panelAction(n/12);
             stroke=actionSymbol(n/12,art);
         }
-        return {noteForAction(n),key,stroke,phrase,unused,lit,!phrase&&n/12==current};
-    });
+        return {noteForAction(n),key,stroke,phrase,unused,lit,!phrase&&n/12==current,phrase?-1:n/12};
+    },book(),keyEditor.note,current);
     int part=pianoPart();
     bool bell=part==bellPart;
     g.frame(articulation,surface,10);
@@ -181,6 +181,7 @@ void draw(ui::Painter& g,dueto::Pose&,bool,bool){
         return;
     }
     toolbar(g);
+    if(keyEditor.open()){keyEditor.paint(g,input,book());return;}
     if(pointPad.open){pointPad.paint(g,input,pointData(pianoPart()),true);return;}
     snprintf(s,sizeof s,"%s    /    %s    /    CH %d",names[page],parts[current],current+1);
     g.text(665,99,s,sand,bold);
