@@ -16,7 +16,7 @@ Open **Mic + FX** in the upper left of the viewport. The microphone follows the 
 
 Start at the same distance and angle when comparing models. Turn a knob by dragging vertically or click its number, type a value and press Enter. Use **Bypass FX** to compare processing while keeping the mic and the existing room sound.
 
-Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In Multi, listen to the Room output for the returns. The new controls are available for host automation.
+Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero. In either split mode, listen to the Room output for the returns. The new controls are available for host automation.
 
 In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pan, and use Ctrl with the middle button or the wheel to zoom. Home resets the view when the editor has keyboard focus. Left and right buttons retain the playing gestures.
 
@@ -131,17 +131,17 @@ Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1
 
 ## Install
 
-[Download Dueto 1.1.0](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/tag/v1.1.0) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+[Download Dueto](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/latest) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
 
 Open a successful [build on main](https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml) and download the relevant artifact while signed into GitHub. `dueto-packages` contains Linux and Windows installers, a Linux VST3 archive and the portable apps. `dueto-macos-installer` contains the Mac DMG. `listening-guide` contains a single HTML file that works offline. Version tags also publish [release downloads](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases).
 
 | System | Plug-ins and application |
 |---|---|
-| Debian or Ubuntu x86-64 | Run `sudo apt install ./Dueto-1.1.0-Linux-amd64.deb`. Choose the VST3 path during installation or run `sudo dpkg-reconfigure dueto-bongos`. Launch `dueto`. For a local install, extract the two bundles from the VST3 ZIP into `~/.vst3` and unpack the portable tarball separately. Keep the SDL library alongside the application. |
+| Debian or Ubuntu x86-64 | Run `sudo apt install ./Dueto-1.2.0-Linux-amd64.deb`. Choose the VST3 path during installation or run `sudo dpkg-reconfigure dueto-bongos`. Launch `dueto`. For a local install, extract the two bundles from the VST3 ZIP into `~/.vst3` and unpack the portable tarball separately. Keep the SDL library alongside the application. |
 | Windows x64 | Run the unsigned Setup executable. Choose a writable plug-in path scanned by your host. Launch Dueto from the Start menu. The portable ZIP includes its required DLL. |
 | macOS 11+ on Apple silicon or Intel | Open the DMG and run Install Dueto. Choose a VST3 directory. The default is `~/Library/Audio/Plug-Ins/VST3`. The application goes in `~/Applications`. Mac binaries are ad hoc signed and unnotarized. |
 
-Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (four stereo buses in order of macho, hembra, campana and room). Enable the extra outputs on the instrument track when using Multi. For the standalone, connect MIDI before launch.
+Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (macho, hembra, campana and room in By instrument mode). Enable the extra outputs on the instrument track when using Multi. For the standalone, connect MIDI before launch.
 
 ## Play and sequence
 
@@ -200,3 +200,11 @@ The [DPF](https://github.com/DISTRHO/DPF) plug-in uses [bgfx](https://github.com
 ## Shared Pulso dependencies
 
 After cloning or pulling, run `git submodule update --init --recursive` from this repository. The product pins [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) for DSP, MIDI, editor and build code and [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) for procedural 3D models. Both are build-time dependencies under `Source/vendor/pulso/`. No separate library installation is needed to play the instrument.
+
+## Modeling and capture
+
+Open **Model + I/O** next to **Mic + FX**. Parts 1 and 2 use skin tension. Part 3 uses a metal wall model for the bell.
+
+**Dueto Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 4, or **By mic** to add the B capsules on pairs 5–7. The Multi build exposes 7 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
+
+See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).

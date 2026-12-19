@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/dsp/modelling.hpp"
 #include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
 #include "vendor/pulso/common/include/pm/dsp/radial_modes.hpp"
 #include "Controls.hpp"
@@ -54,6 +55,8 @@ constexpr Strike mallets[]={
 static_assert(std::size(techniques)==strokes&&std::size(mallets)==strokes);
 using Mode = pm::dsp::BoundedMembraneMode;
 struct Voice {
+    pm::model::Emission radiation;
+    pm::model::Response responseModel;
     double slideOffset=0;
     strikeHand::Aim strikePoint{};
     strikeHand::Location damper{},pressPoint{};
@@ -378,7 +381,16 @@ struct Voice {
                 transient*=.74+.26*std::sin(t*(430+19*p[Slide]));
         }
         double x=transient;
-        for(int j=0;j<N;j++)x+=m[j].tick(loss,j<16?bend:0.);
+        radiation={transient,0,0,0};
+        for(int j=0;j<N;j++){
+            auto& mode=m[j];
+            responseModel.rotate(mode.x,mode.y,j,-mode.s);
+            double part=mode.tick(loss,j<16?bend:0.);
+            x+=part;
+            if(!j)radiation.port+=part;
+            else if(j<16)radiation.body+=part;
+            else radiation.shell+=part;
+        }
         motion=std::max(motion*(1.-32/rate),std::abs(x));
         if(!--alive){for(auto& q:m)q.x=q.y=0;motion=env=0;}
         ++age;

@@ -12,5 +12,5 @@ done
 if [[ $(uname -sm) == 'Linux x86_64' && -d ../bin/Dueto.vst3 && -d ../bin/DuetoMulti.vst3 ]]; then
   "${CXX:-g++}" -std=c++20 -IDPF/distrho/src tests/buses.cpp -ldl -o build/buses-test
   build/buses-test ../bin/Dueto.vst3/Contents/x86_64-linux/Dueto.so 1
-  build/buses-test ../bin/DuetoMulti.vst3/Contents/x86_64-linux/DuetoMulti.so 4
+  build/buses-test ../bin/DuetoMulti.vst3/Contents/x86_64-linux/DuetoMulti.so 7
 fi

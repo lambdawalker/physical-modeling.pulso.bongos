@@ -101,7 +101,7 @@ struct Engine {
         space.setup(rate,int(a[RoomSize]));
         master=sound::gain(a[Master])*.39;
         room=a[Room]*.006;
-        double speed=a[Coupling]*1.42/rate;
+        double speed=double(studio.options.linked())*a[Coupling]*1.42/rate;
         bridgeSin=std::sin(speed);bridgeCos=std::cos(speed);
         bool solo=false;
         for(int d=0;d<slots(a);d++)solo|=bool(a[baseFor(d)+Solo]);
@@ -113,6 +113,7 @@ struct Engine {
             double axis=std::cos(p[Axis]*sound::pi/180);
             double distance=p[Distance];
             q.gain=(p[Muted]||(solo&&!p[Solo]))?0:sound::gain(p[Volume])*(studio.physical(d)?1:(.68+.32*axis)*41/(distance+20));
+            voices[d].responseModel.update(studio.options,d,rate);
             studio.prepare(d,int(p[Mic])+1,distance,p[Axis]);
             if(!studio.field.input[d].scene.half.x)radiate(d,p,{});
             q.send=.01*p[Send];q.bleed=.0025*p[Bleed];
@@ -156,6 +157,23 @@ struct Engine {
             aim.spread=rng.midi(aim.spread,depth(FingerSpread));
         }
         velocity=rng.midi(velocity,depth(Strength),1);
+        if(art!=Choke&&art!=gestures::press&&studio.options.kind!=pm::model::legacy){
+            auto g=studio.perform(b);
+            auto& voice=voices[b];
+            voice.responseModel=studio.emitters[b].response;
+            auto& m=voice.responseModel;
+            if(m.restart){
+                for(auto& mode:voice.m)mode.x=mode.y=0;
+                voice.env=0;
+            }
+            g.power*=m.drive;
+            velocity=g.velocity(velocity);
+            if(aim.point.face){
+                aim.point.x=g.shift(aim.point.x,g.dx);aim.point.y=g.shift(aim.point.y,g.dy);
+            }else patch[Position]=float(std::clamp(patch[Position]+g.dy,0.,100.));
+            patch[Contact]=float(std::clamp(patch[Contact]+m.soft*48.,0.,100.));
+            aim.turn=g.shift(aim.turn,g.tilt*40);
+        }
         voices[b].strike(patch,a,art,velocity,rate,aim);
         if(art!=Choke&&art!=gestures::press)radiate(b,patch,aim);
         if(art!=gestures::press&&art!=Choke)voices[b].slideOffset=patch[Slide]-a[baseFor(b)+Slide];
@@ -166,7 +184,7 @@ struct Engine {
             int serial=(int(a[playedMeter])/4+1)%65536;
             a[playedMeter]=float(4*serial+1+b);
         }
-        if(b!=Campana&&art!=Choke&&art!=gestures::press&&a[Coupling]>0)
+        if(b!=Campana&&art!=Choke&&art!=gestures::press&&studio.options.linked()&&a[Coupling]>0)
             voices[1-b].wake(a+baseFor(1-b),a,rate);
     }
     void bridge(){
@@ -310,19 +328,26 @@ struct Engine {
                 // Let the mic and compressor settle silently after a choke.
                 if(!voice.alive&&!studio.physical(d)){studio.process(d,0);continue;}
                 double value=voice.alive?voice.tick(a+baseFor(d),rate):0;
-                sum+=dry[d]=q.gain*studio.process(d,value);
+                sum+=dry[d]=q.gain*studio.process(d,value,voice.alive?voice.radiation:pm::model::Emission{});
             }
             for(int d=0;d<n;d++){
                 auto& q=mix[d];
                 if(!q.gain)continue;
                 double x=master*(dry[d]+q.bleed*(sum-dry[d]));
                 send+=x*q.send;
-                if(multi){double u=x*q.l,v=x*q.r;studio.limit(u,v,d);out[2*d][t]=protect(u);out[2*d+1][t]=protect(v);}
+                if(multi&&studio.options.split()){
+                    auto write=[&](int lane,double sample){
+                        double u=master*q.gain*sample*q.l,v=master*q.gain*sample*q.r;
+                        studio.limit(u,v,lane);out[2*lane][t]=protect(u);out[2*lane+1][t]=protect(v);
+                    };
+                    write(d,studio.capsuleA[d]);write(maxSlots+1+d,studio.capsuleB[d]);
+                }else if(multi){double u=x*q.l,v=x*q.r;studio.limit(u,v,d);out[2*d][t]=protect(u);out[2*d+1][t]=protect(v);}
                 l+=x*q.l;r+=x*q.r;
             }
             double wl=0,wr=0;space.tick(float(send),wl,wr,rate);
             wl*=room;wr*=room;
-            studio.wet.add(.5*(l+r),wl,wr);
+            studio.returns(.5*(l+r),wl,wr);
+            studio.monitor(.5*(l+r+wl+wr));
             if(multi)studio.limit(wl,wr);
             else {l+=wl;r+=wr;studio.limit(l,r);wl=wr=0;}
             if(multi){out[6][t]=protect(wl);out[7][t]=protect(wr);}
