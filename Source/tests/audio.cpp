@@ -248,7 +248,55 @@ static void surface(){
         assert(bell(area,34,24)!=bell(area,34,104));
     }
 }
+static void handGestures(){
+    auto play=[](Sequence events){
+        auto e=std::make_unique<Engine>();
+        return render(*e,events,5000);
+    };
+    int radius=-1;
+    std::vector<Samples> sounds;
+    for(int g=0;g<Gestures::count;g++){
+        auto cc=static_cast<unsigned char>((128*g+64)/Gestures::count);
+        auto key=static_cast<unsigned char>(gestures::flat+g);
+        auto e=std::make_unique<Engine>();
+        auto x=render(*e,{{0,{176,110,cc}},{0,{144,36,105}}},5000);
+        assert(selectedAction(e->a,0)==key&&x==play({{0,{144,key,105}}}));
+        assert((power(x)>0)==(key!=gestures::press));
+        for(auto& y:sounds)assert(y!=x);
+        sounds.push_back(x);
+        auto at=std::make_unique<Engine>();
+        auto xy=render(*at,{{0,{176,102,29}},{0,{176,103,81}},{0,{176,110,cc}},{0,{144,36,105}}},5000);
+        auto ui=std::make_unique<Engine>();
+        ui->auditions.push({{{strikeHand::head,29,81}},0,key,105});
+        assert(xy==render(*ui,{},5000));
+        assert(gestures::actionOf(at->voices[0].code)==key);
+        auto fixed=std::make_unique<Engine>();
+        fixed->setParameterValue(Pressure,46);fixed->setParameterValue(VPressure,0);
+        fixed->setParameterValue(Release,155);fixed->setParameterValue(ReleaseVar,0);
+        render(*fixed,{{0,{176,20,37}},{0,{176,110,cc}},{0,{144,36,105}}},1);
+        const auto& v=fixed->voices[0];
+        if(!g)radius=(v.code>>11)&255;
+        assert(int((v.code>>11)&255)==radius&&v.held==0);
+        assert(std::abs(v.from-.46)<1e-6&&std::abs(v.length-.155)<1e-6);
+        assert(fixed->a[Position]==ccValue(Position,37)&&fixed->a[Release]==155);
+        assert(!fixed->a[Gestures::id(1)]);
+    }
+    // Changing the selection cannot affect a ringing note. Press is a
+    // separate event that re-engages the configured pressure envelope.
+    Sequence seq={{0,{176,1,90}},{0,{176,22,1}},{0,{176,23,0}},{0,{144,16,107}}};
+    auto ring=play(seq);
+    seq.push_back({1100,{176,110,127}});assert(ring==play(seq));
+    seq.push_back({1200,{144,21,100}});auto damped=play(seq);
+    assert(ring!=damped&&std::equal(ring.begin(),ring.begin()+1200,damped.begin()));
+    assert(play({{0,{176,110,127}},{0,{176,26,0}},{0,{144,36,90}}})==play({{0,{144,27,90}}}));
+    assert(play({{0,{176,110,127}},{0,{144,37,90}}})==play({{0,{144,37,90}}}));
+    auto bell=std::make_unique<Engine>();
+    assert(mapped(bell->a,Campana,110)<0);
+    assert(play({{0,{178,110,127}},{0,{146,23,99}},{0,{146,60,96}}})==play({{0,{146,60,96}}}));
+    assert(play({{0,{177,110,127}},{0,{145,48,106}}})==play({{0,{145,23,106}}}));
+}
 int main(){
+    handGestures();
     playingOrder();surface();
     articulation();controllers();bridge();timing();parameters();
     std::puts("DSP, profiles, control endpoints, transport, MIDI, 8 outputs and sample rates passed");

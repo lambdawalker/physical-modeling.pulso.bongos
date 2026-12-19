@@ -5,7 +5,7 @@
 // without changing the pulse. The GUI, transport and MIDI writer share this.
 struct Step {
     int art=0,velocity=0,ms=0;
-    int pack()const{return velocity?art+16*velocity+2048*(ms+24):0;}
+    int pack()const{return velocity?(art&15)+16*velocity+2048*(ms+24):0;}
 };
 inline Step unpack(int x){return x?Step{std::min(x%16,int(strokes-1)),x/16%128,std::clamp(x/2048-24,-24,24)}:Step{};}
 inline Step factoryStep(int pattern,int d,int s,int){
@@ -63,7 +63,11 @@ inline Step factoryStep(int pattern,int d,int s,int){
     return martillo[t/2];
 }
 inline Step score(const float* a,int pattern,int drum,int step){
-    if(pattern<0&&a[custom])return unpack(int(a[grid(drum,step)]));
+    if(pattern<0&&a[custom]){
+        Step h=unpack(int(a[grid(drum,step)]));
+        if(h.velocity)h.art=Gestures::decode(a,drum,step,h.art);
+        return h;
+    }
     return factoryStep(pattern<0?int(a[Preset]):pattern,drum,step,slots(a));
 }
 inline double stepTime(const float* a,Step h,int d,int s,double bpm){

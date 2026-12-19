@@ -44,6 +44,8 @@ The [Woodcraft performance](https://www.youtube.com/watch?v=Q5gd8MwMU5w) and [po
 
 ## How a hit develops
 
+For the new [hand gestures](../README.md#hand-gestures), each contact supplies its own area, level, noise and mode weights. All gestures use the open strike as the reference radius, or the explicit X/Y point. Their residual hold is zero. Pressure, hold time, final pressure and release shape govern damping. Press reapplies this envelope without an impulse or sympathetic excitation. Rub adds a finite train of friction impulses. Classic strokes retain their original offsets and damping.
+
 The [engine](../Source/Engine.hpp) keeps one resonant state per physical instrument. Repeated contacts add to what is already vibrating.
 
 1. **Contact.** Velocity, hand, pad area, radius, angle and firmness shape a signed impulse and short filtered sound of the impact. A slap has two contacts. A flam changes hands. A roll places four impulses at different radii. Choke clears pending impulses.

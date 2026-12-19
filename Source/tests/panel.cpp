@@ -87,7 +87,7 @@ int main(){
     assert(bellTarget.aim.point.x>10&&p.surfaces[Macho].aim.point.x==64);
     assert(p.pianoPart()==Hembra&&p.current==Macho);
     click(ui::articulationStep(1));
-    assert(int(p.a[baseFor(Hembra)+Art])==Thumb&&int(p.a[Art])==Open);
+    assert(selectedAction(p.a,Hembra)==gestures::palm&&int(p.a[Art])==Open);
     assert(p.down(ui::fire.cx(),ui::fire.cy(),false,-1,write)==12);
     p.up(ui::fire.cx(),ui::fire.cy(),write);
     p.feedback(playedMeter,15);
@@ -145,6 +145,8 @@ int main(){
     assert(n>30&&!std::memcmp(bytes,"MThd",4));
     unsigned char aimX[]={0xb0,102,83};
     assert(std::search(bytes,bytes+n,aimX,aimX+3)!=bytes+n);
+    unsigned char flat[]={0x90,gestures::flat,108};
+    assert(std::search(bytes,bytes+n,flat,flat+3)!=bytes+n);
     assert(live.sendTouch&&live.pending.aim.point.x==83&&live.pending.velocity==108);
     live.sendTouch=false;
     press(Layout::area(0));live.pose.mics=false;
@@ -188,5 +190,31 @@ int main(){
         }
         assert(found);
     }
+    Workshop hand;
+    auto apply=[&](int i,float v){hand.feedback(i,clean(i,v));};
+    auto tap=[&](ui::Rect r){hand.down(r.cx(),r.cy(),false,-1,apply);hand.up(r.cx(),r.cy(),apply);};
+    apply(Position,31);apply(Release,162);apply(Pressure,27);
+    assert(hand.dialValue(0)==1&&hand.controller(Gestures::id(0))==110);
+    hand.tap(0,false);assert(hand.pending.art==gestures::flat);
+    hand.tap(0,true);assert(hand.pending.art==gestures::slap&&hand.panelAction(0)==gestures::flat);
+    tap(ui::articulationStep(1));
+    assert(selectedAction(hand.a,0)==gestures::palm&&int(hand.a[Art])==Open);
+    tap(ui::articulationDial.value);hand.type('5',apply);hand.type(13,apply);
+    hand.tap(0,false);
+    assert(hand.pending.art==gestures::slap&&hand.a[Position]==31&&hand.a[Release]==162&&hand.a[Pressure]==27);
+    hand.step=31;hand.edit({gestures::slap,104,-3},apply);
+    hand.learn=Gestures::id(0);hand.feedback(ccMeter,43*128+127);hand.learnCC(apply);
+    assert(mapped(hand.a,0,43)==Gestures::id(0)&&mapped(hand.a,0,110)<0);
+    assert(hand.dialValue(0)==Gestures::count&&hand.selectedStep().art==gestures::slap);
+    hand.kit(1,apply);hand.edit({Open,97},apply);apply(Gestures::id(0),1);
+    assert(hand.selectedStep().art==Open);
+    hand.kit(2,apply);
+    assert(hand.selectedStep().art==gestures::slap&&hand.dialValue(0)==Gestures::count);
+    // A v1 kit must clear the appended selector and step flags.
+    auto oldKit=std::fopen(hand.file,"w");assert(oldKit);
+    std::fprintf(oldKit,"DUETO 1\n");
+    for(int i=0;i<ccMeter;i++)std::fprintf(oldKit,"%.9g\n",i==Art?float(Bass):spec(i).start);
+    std::fclose(oldKit);hand.kit(2,apply);
+    assert(selectedAction(hand.a,0)==Bass&&!hand.a[Gestures::mask(0,31)]);
     std::puts("Picker, key range, knobs and entry, kit, CC Learn, grid, MIDI export and geometry passed");
 }

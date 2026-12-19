@@ -11,7 +11,8 @@ public:
     // Transient DPF editor messages. There are no new persistent state keys.
     void setState(const char* key,const char* value) override{
         strikeHand::Touch t;
-        if(!std::strcmp(key,"handContact")&&t.decode(value,maxSlots,strokes))
+        if(!std::strcmp(key,"handContact")&&t.decode(value,maxSlots,gestures::flat+Gestures::count)
+           &&(t.art<strokes||(Gestures::drum(t.part)&&Gestures::direct(t.art))))
             engine.auditions.push(t);
     }
     const char* getLabel() const override{return "Dueto";}
@@ -31,7 +32,11 @@ public:
     void initParameter(uint32_t i,Parameter& a) override{
         auto k=spec(i);
         char name[80],symbol[80];
-        if(i<slotsId){
+        if(Gestures::selector(i)){
+            int drum=int(i)-gestureStart+1;
+            snprintf(name,sizeof name,"%s Hand gesture",parts[drum-1]);
+            snprintf(symbol,sizeof symbol,"drum%d_gesture",drum);
+        }else if(i<slotsId){
             snprintf(name,sizeof name,"%s %s",parts[slotOf(i)],k.name);
             snprintf(symbol,sizeof symbol,"drum%d_%s",slotOf(i)+1,k.symbol);
         }else{
@@ -40,7 +45,8 @@ public:
         }
         a.name=name;a.symbol=symbol;a.unit=k.unit;
         a.hints=meter(i)?kParameterIsOutput|kParameterIsHidden:kParameterIsAutomatable;
-        if(i>=globalEnd)a.hints|=kParameterIsHidden;
+        if((i>=globalEnd&&!Gestures::selector(i))||
+           (i<slotsId&&i%stride==Art&&Gestures::drum(slotOf(i))))a.hints|=kParameterIsHidden;
         if(discrete(i))a.hints|=kParameterIsInteger;
         a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
         bool profile=i<slotsId&&i%stride==Profile;
@@ -61,7 +67,7 @@ public:
         bool valid=b.valid&&b.ticksPerBeat>0;
         engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
             valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==8);
-        if(engine.changes.any())for(int i=0;i<globalEnd;i++)
+        if(engine.changes.any())for(int i=0;i<Gestures::end;i++)
             if(engine.changes[i])requestParameterValueChange(i,engine.a[i]);
     }
 };
