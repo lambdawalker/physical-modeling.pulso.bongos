@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/play/execution.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -7,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <vector>
+#include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 #include "vendor/pulso/common/include/pm/engines/strike/gestures.hpp"
 
 #include "Models.hpp"
@@ -47,7 +49,22 @@ enum Global {
 };
 namespace gestures = pm::engines::strike::gesture;
 using Gestures = gestures::Bank<gestureStart,Campana,gestures::thumb>;
-constexpr int total=Gestures::total;
+// Append per-drum performance parameters after v2 kit and host IDs.
+enum AimField { StrikeX=stride, StrikeY, Strength, TurnAngle, FingerSpread };
+constexpr int aimId(int d,int axis){return Gestures::total+3*d+axis;}
+using Depths=pm::dsp::DepthBank<Gestures::total+3*maxSlots,maxSlots,
+    Span,Cup,Snap,Rebound,Slide,SlapDelay,Contact,Delay,FinalGrip,
+    StrikeX,StrikeY,Strength,TurnAngle,FingerSpread>;
+constexpr int shapeId(int d){return Depths::route+d;}
+using Executions=pm::play::Library<pm::play::Dueto,Depths::route+maxSlots>;
+constexpr int total=Executions::end;
+constexpr const char* areaShapes[]={"Ellipse","Rectangle"};
+static_assert(Executions::first*128+127<=131071);
+inline int variationId(int d,int field){
+    if(field>=Tune&&field<=Volume)return baseFor(d)+VTune+field-Tune;
+    if(field==Release)return baseFor(d)+ReleaseVar;
+    return Depths::id(field,d);
+}
 inline int selectedAction(const float* a,int d){
     return Gestures::selected(a,d,int(a[baseFor(d)+Art]));
 }
@@ -129,6 +146,14 @@ constexpr int slotOf(int i){return i<slotsId?i/stride:-1;}
 constexpr bool meter(int i){return (i>=ccMeter&&i<gestureStart)||(i<slotsId&&i%stride>=Hit);}
 constexpr int defaultPan[]={-25,28,6};
 inline Control spec(int i){
+    if(i>=Executions::first)return {"Execution","execution","",0,float(Executions::high(i)),0,nullptr,true};
+    if(i>=Depths::route)return {"Point shape","point_shape","",0,1,0,areaShapes};
+    if(Depths::depth(i))return {"Variation","depth","%",0,100,0};
+    if(i>=Gestures::total){
+        int axis=(i-Gestures::total)%3;
+        if(axis==2)return {"Target area","target_area","",0,3,0,nullptr,true};
+        return {axis?"Strike Y":"Strike X",axis?"strike_y":"strike_x","",0,127,64,nullptr,true};
+    }
     if(Gestures::selector(i))return {"Hand gesture","gesture","",0,Gestures::count,0,gestures::names};
     if(i>=Gestures::end)return {"Gesture steps","gesture_steps","",0,65535,0,nullptr,true};
     if(i<slotsId){
@@ -196,7 +221,7 @@ inline float pitch(const float* p){
 inline int noteForAction(int n){return n>=phraseBase?phraseNote+n-phraseBase:firstNote+n;}
 struct Mapping {int cc,field;};
 constexpr Mapping factory[]={{1,Pressure},{20,Position},{21,Angle},{22,Release},{23,Delay},{24,FinalGrip},{25,Curve},{26,Art},{27,Hand},{28,Cup},{29,Snap},{10,Pan},{7,Volume}};
-inline int mapTarget(int v){int i=v/128-1;return i>=0&&(i<globalEnd||Gestures::selector(i))&&!meter(i)?i:-1;}
+inline int mapTarget(int v){int i=v/128-1;return i>=0&&(i<globalEnd||Gestures::selector(i)||Depths::depth(i))&&!meter(i)?i:-1;}
 inline int mapped(const float* a,int ch,int cc){
     for(int j=mapStart;j<ccMeter;j++)if(a[j]&&int(a[j])%128==cc)return mapTarget(int(a[j]));
     if(!a[FactoryCC]||ch<0||ch>=slots(a))return -1;

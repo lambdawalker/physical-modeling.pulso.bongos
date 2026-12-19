@@ -54,6 +54,7 @@ constexpr Strike mallets[]={
 static_assert(std::size(techniques)==strokes&&std::size(mallets)==strokes);
 using Mode = pm::dsp::BoundedMembraneMode;
 struct Voice {
+    double slideOffset=0;
     strikeHand::Aim strikePoint{};
     strikeHand::Location damper{},pressPoint{};
     void place(strikeHand::Location point,const float* p,double rate){
@@ -307,6 +308,7 @@ struct Voice {
         // A stick on the bell and classic strokes need no finger projection.
         std::optional<strikeHand::Fingers> pads;
         if(!metal&&point.face==strikeHand::head)pads.emplace(aim,area);
+        slideOffset=0;
         brush=action==gestures::rub?int(rate*(.28-.0015*p[Slide])):0;
         next=0;nContacts=art==Roll?4:2;
         for(int i=0;i<nContacts;i++){
@@ -354,6 +356,7 @@ struct Voice {
             grip=from+(to-from)*u;
             if(u>=1)length=0;
         }
+        double slide=std::clamp(p[Slide]+slideOffset,0.,100.);
         double t=age/rate;
         double clamp=held;
         if(!metal&&(lastArt==Thumb||lastArt==Tip||lastArt==Touch))clamp*=std::max(0.,1-t*7);
@@ -362,10 +365,10 @@ struct Voice {
         double bend=stretch;
         if(!metal){
             bend+=.04*grip;
-            if(lastArt==Press)bend+=(.105+.0017*p[Slide])*std::min(1.,t*(4+.08*p[Slide]));
+            if(lastArt==Press)bend+=(.105+.0017*slide)*std::min(1.,t*(4+.08*slide));
         }
         stretch*=tight;
-        if(brush>0)bend+=gestures::friction(brush,phase,rate,p[Slide],rubAmp,m[1].y,env);
+        if(brush>0)bend+=gestures::friction(brush,phase,rate,slide,rubAmp,m[1].y,env);
         double transient=0;
         if(env>.000001){
             double white=randSigned();

@@ -93,8 +93,16 @@ int main(int argc,char** argv){
     auto play=[&](int n){
         flushContact();
         if(n<0)return;
-        if(n<phraseBase)wk.select(n/12);
-        trigger(noteForAction(n),108);
+        int k=n>=128?n-128:noteForAction(n);
+        auto route=wk.book().route(k);
+        if(route.silent())return;
+        int part=route.assigned()?route.part:n<phraseBase?n/12:-1;
+        if(part>=0){
+            if(route.assigned()){wk.current=part;wk.rackSlots.reveal(part);wk.dirty=true;}
+            else wk.select(part);
+        }
+        int velocity=part>=0?wk.surfaces[part].velocity:108;
+        trigger(k,velocity);
     };
     while(running){
         pollMidi();

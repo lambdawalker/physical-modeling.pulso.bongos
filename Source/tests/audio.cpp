@@ -295,7 +295,46 @@ static void handGestures(){
     assert(play({{0,{178,110,127}},{0,{146,23,99}},{0,{146,60,96}}})==play({{0,{146,60,96}}}));
     assert(play({{0,{177,110,127}},{0,{145,48,106}}})==play({{0,{145,23,106}}}));
 }
+static void strikeVariation(){
+    const Sequence notes={{0,{144,36,94}},{4021,{144,36,94}},{8099,{144,36,94}}};
+    auto perform=[&](float depth,int block){
+        auto e=std::make_unique<Engine>();
+        e->setParameterValue(aimId(0,0),40);
+        e->setParameterValue(aimId(0,2),1);
+        e->setParameterValue(Depths::id(StrikeX,0),depth);
+        e->setParameterValue(Depths::id(Strength,0),depth);
+        auto samples=render(*e,notes,16000,block);
+        assert(e->getParameterValue(aimId(0,0))==40);
+        assert(e->getParameterValue(Depths::id(StrikeX,1))==0);
+        return samples;
+    };
+    auto varied=perform(35,64);
+    assert(varied==perform(35,511)&&varied!=perform(0,64));
+}
+static void executionNotes(){
+    auto e=std::make_unique<Engine>();
+    auto b=e->book();
+    pm::play::Route r{1,0};
+    auto put=[&](int i,int v){e->setParameterValue(b.base+i,float(v));};
+    put(b.keyId(126),r.code());
+    put(b.start(r)+pm::play::SpreadX,1);put(b.start(r)+pm::play::SpreadY,1);
+    put(b.start(r)+pm::play::Pressure,74);
+    auto check=[&](int mode,int plus,int second,int target){
+        put(pm::play::Book::modeId,mode);
+        Sequence seq={{0,{178,102,(unsigned char)plus}},{0,{178,112,(unsigned char)second}},
+                      {1,{146,126,100}}};
+        assert(power(render(*e,seq,256))>0);
+        assert(int(e->getParameterValue(pointMeter+1))==1+target+16*128);
+        assert(e->getParameterValue(pointMeter)==0);
+        assert(e->getParameterValue(stride+Pressure)!=73);
+    };
+    check(0,10,127,54);check(1,76,0,76);check(2,10,15,59);
+    put(b.keyId(126),1);e->activate();
+    assert(power(render(*e,{{0,{146,126,100}}},256))==0);
+}
 int main(){
+    executionNotes();
+    strikeVariation();
     handGestures();
     playingOrder();surface();
     articulation();controllers();bridge();timing();parameters();

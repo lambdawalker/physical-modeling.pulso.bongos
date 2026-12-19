@@ -16,9 +16,10 @@ struct Engine {
     }
     bool spatialCC(int ch,int cc,int v,double rate){
         auto& aim=aims[ch];
-        if(cc==121){aim={};place(ch,{},rate);return true;}
+        if(cc==121){displacement.receive(book().mode(),ch,cc,v);aim={};place(ch,{},rate);return true;}
+        displacement.receive(book().mode(),ch,cc,v);
         if(!a[FactoryCC])return false;
-        if(cc==20){aim.point={};return false;}
+        if(cc==20){aim.point={};if(ch<maxSlots){a[aimId(ch,2)]=0;changes.set(aimId(ch,2));}return false;}
         if(cc>=102&&cc<=104){aim.position(cc-102,v);return true;}
         if(cc==108){aim.turn=v;return true;}
         if(cc==109){aim.spread=v;return true;}
@@ -30,8 +31,11 @@ struct Engine {
         }
         return false;
     }
+    pm::play::Controls displacement;
+    pm::play::Book book()const{return Executions::book(a,slots(a));}
     float a[total]{};
-    std::bitset<Gestures::end> changes;
+    pm::dsp::Performance human[maxSlots];
+    std::bitset<total> changes;
     sound::Voice voices[maxSlots];
     pm::dsp::Room space;
     double phase=0,groove=0;
@@ -51,9 +55,11 @@ struct Engine {
     }
     void stopPhrase(){a[phraseMeter]=0;hostPhrase=false;groove=0;a[stepMeter]=0;}
     void resetVoice(int b){
+        human[b].seed(unsigned(a[Seed]),b);
         voices[b]=sound::Voice{};voices[b].seed(unsigned(a[Seed]),b);
     }
     void activate(){
+        displacement.reset();
         for(auto& aim:aims)aim={};
         for(int b=0;b<maxSlots;b++)resetVoice(b);
         space={};phase=0;lastRate=0;previousClock=0;
@@ -106,10 +112,37 @@ struct Engine {
             q.send=.01*p[Send];q.bleed=.0025*p[Bleed];
         }
     }
-    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={}){
+    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={},const pm::play::Profile* execution=nullptr){
         if(b<0||b>=slots(a)||!velocity)return;
         if(art>=strokes&&(!Gestures::drum(b)||!Gestures::direct(art)))return;
-        voices[b].strike(a+baseFor(b),a,art,velocity,rate,aim);
+        // Sample transient controls on a private copy. Host automation,
+        // the player's aim and the other hand stay at their nominal values.
+        auto& rng=human[b];
+        float patch[stride];std::copy_n(a+baseFor(b),stride,patch);
+        auto depth=[&](int field){return a[Depths::id(field,b)];};
+        for(int field:Depths::fields)if(field<stride){
+            auto k=fields[field];
+            patch[field]=float(rng.apply(patch[field],k.low,k.high,depth(field)));
+        }
+        if(!aim.point.face&&art!=Choke&&(a[aimId(b,2)]||depth(StrikeX)||depth(StrikeY))){
+            aim.point.face=strikeHand::Area(std::max(1,int(a[aimId(b,2)])));
+            aim.point.x=int(a[aimId(b,0)]);aim.point.y=int(a[aimId(b,1)]);
+        }
+        if(execution){
+            namespace ep=pm::play;
+            aim.point.face=strikeHand::Area(1+(*execution)[ep::Face]);
+            aim.point.x=(*execution)[ep::X];aim.point.y=(*execution)[ep::Y];
+            patch[Pressure]=(*execution)[ep::Pressure];patch[VPressure]=0;
+            patch[Release]=std::max(1,(*execution)[ep::Release]);patch[ReleaseVar]=0;
+            patch[FinalGrip]=0;
+        }else if(aim.point.face){
+            rng.point(aim.point.x,aim.point.y,depth(StrikeX),depth(StrikeY),int(a[shapeId(b)]));
+            aim.turn=rng.midi(aim.turn,depth(TurnAngle));
+            aim.spread=rng.midi(aim.spread,depth(FingerSpread));
+        }
+        velocity=rng.midi(velocity,depth(Strength),1);
+        voices[b].strike(patch,a,art,velocity,rate,aim);
+        if(art!=gestures::press&&art!=Choke)voices[b].slideOffset=patch[Slide]-a[baseFor(b)+Slide];
         // Per-voice meters arrive in slot order, even for interleaved hits.
         // Preserve actual playing order and distinguish repeated hits after
         // a manual selection. Low bits 1..3 identify the part, zero is idle.
@@ -210,8 +243,20 @@ struct Engine {
                         update(t);
                     }else if(k==64&&ch<maxSlots)voices[ch].aftertouch=v/127.;
                 }else if(s==208&&ch<maxSlots)voices[ch].aftertouch=k/127.;
-                else if(s==160&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
+                else if(s==160){
+                    auto r=book().route(k);
+                    if(r.assigned())voices[r.part].aftertouch=v/127.;
+                    else if(!r.silent()&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
+                }
                 else if(s==144&&v){
+                    auto r=book().route(k);
+                    if(r.silent())continue;
+                    if(r.assigned()){
+                        auto p=displacement.strike(book(),r,ch,human[r.part]);
+                        int art=p[pm::play::Gesture]+(Gestures::drum(r.part)?int(gestures::flat):0);
+                        hit(r.part,art,v,rate,aims[ch],&p);
+                        continue;
+                    }
                     if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){
                         hit(k==56?Campana:k-60,Open,v,rate,aims[ch]);
                     }else if(k>=phraseNote&&k<firstNote){

@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   packages:
-    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@01bffa3a57a06b61466b05b27c4f1fc5ee7343ed
+    uses: lambdawalker/physical-modeling.pulso.common/.github/workflows/build-vst.yml@119a8f52ef377bce7aedb7058b642da06bc93a97
     with:
       product: Dueto
       slug: dueto

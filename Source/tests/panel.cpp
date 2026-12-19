@@ -1,3 +1,4 @@
+#include <string>
 // SPDX-License-Identifier: MIT
 #include <cassert>
 #include <chrono>
@@ -16,8 +17,27 @@ int main(){
     for(int j=0;j<piano.count;++j){
         auto k=piano.keys[j].rect;
         int action=p.pianoAt(k.cx(),k.y+k.h-8);
-        if(j>=6+phraseBase)assert(action==-1);
-        else assert(action>=0&&noteForAction(action)==phraseNote+j);
+        if(!pm::ui::Piano::area.contains(k.cx(),k.y+k.h-8)||j<phraseNote||j>=firstNote+phraseBase)assert(action==-1);
+        else assert(action>=0&&noteForAction(action)==j);
+    }
+    {
+        using Keys=pm::ui::KeyEditor;
+        auto cap=piano.configure(36);
+        assert(p.down(cap.cx(),cap.cy(),false,-1,write)<0);
+        assert(p.up(cap.cx(),cap.cy(),write)<0&&p.keyEditor.note==36);
+        click(Keys::layout(3));
+        assert(p.book().layout()==3&&p.book().route(36).index==4);
+        click(Keys::footer(1));auto r=p.book().route(36);
+        assert(r.index==8);
+        click(Keys::footer(2));for(char c:std::string("My tap"))p.type(c,write);
+        p.type(13,write);char label[24];p.book().name(r,label);assert(!std::strcmp(label,"My tap"));
+        click(Keys::page(1));
+        click(Keys::number(Keys::row(0,1)));p.type('8',write);p.type('1',write);p.type(13,write);
+        assert(p.book().read(r)[pm::play::X]==81&&p.book().read({0,4})[pm::play::X]==64);
+        click(Keys::page(2));click(Keys::mode(1));assert(p.book().mode()==1);
+        p.kit(1,write);click(Keys::layout(0));assert(!p.book().route(36).assigned());
+        p.kit(2,write);assert(p.book().route(36).index==8&&p.book().mode()==1);
+        click(Keys::mode(0));click(Keys::layout(0));click(Keys::close);
     }
     auto enter=[&](ui::Rect r,const char* value){
         click(r);assert(p.input.active());
@@ -30,8 +50,8 @@ int main(){
     assert(p.a[Volume]==-7.5f);
     enter(ui::playDial(3,true).value,"25");
     assert(p.a[VPosition]==25);
-    click(ui::variationSwitch(3));assert(!p.a[VPosition]);
-    click(ui::variationSwitch(3));assert(p.a[VPosition]==25);
+    enter(ui::playDial(3,true).value,"0");assert(!p.a[VPosition]);
+    enter(ui::playDial(3,true).value,"25");assert(p.a[VPosition]==25);
     auto badge=ui::playDial(2).cc;
     enter(badge,"43");assert(mapped(p.a,0,43)==Firm);
     click(badge);p.type(127,write);assert(mapped(p.a,0,43)<0);
@@ -63,9 +83,13 @@ int main(){
         click(ui::bellArea(j));
         assert(bellTarget.aim.point.face==j+1&&!p.pose.focus);
     }
-    enter(ui::bellDial(0).value,"10");
-    enter(ui::bellDial(1).value,"58");
-    enter(ui::bellDial(2).value,"122");
+    enter(pm::ui::PointPad::number(0),"10");
+    enter(pm::ui::PointPad::number(1),"58");
+    enter(ui::articulationDial.value,"1");assert(p.a[baseFor(Campana)+Art]==1);
+    enter(ui::articulationDial.value,"0");
+    click(ui::tab(10));
+    enter(pm::ui::HandSurface::dual(2,false).value,"122");
+    click(ui::tab(0));
     click(ui::bellStrike);
     assert(p.sendTouch&&p.pending.part==Campana&&p.pending.art==Open);
     assert(p.pending.aim.point.x==10&&p.pending.aim.point.y==58&&p.pending.velocity==122);
@@ -79,7 +103,7 @@ int main(){
     assert(p.pianoPart()==Macho);
     p.feedback(playedMeter,7);
     assert(p.pianoPart()==Campana&&p.current==Macho&&p.letter('q')==0);
-    auto dial=ui::bellDial(0).knob;
+    auto dial=p.pointPad.area(false);
     p.down(dial.cx(),dial.cy(),false,-1,write);
     p.feedback(playedMeter,10);
     assert(p.pianoPart()==Campana);
@@ -95,7 +119,7 @@ int main(){
     p.feedback(playedMeter,17);
     assert(p.pianoPart()==Macho);
     click(ui::slot(Campana));click(ui::tab(10));
-    enter(pm::ui::HandSurface::dial(1).value,"76");
+    enter(pm::ui::HandSurface::dual(1,false).value,"76");
     assert(bellTarget.value(1)==76);
     click(ui::bellStrike);
     assert(p.sendTouch&&p.pending.aim.point.y==76);
@@ -132,7 +156,7 @@ int main(){
     auto press=[&](ui::Rect r){live.down(r.cx(),r.cy(),false,-1,set);live.up(r.cx(),r.cy(),set);};
     press(ui::tab(10));assert(live.page==10);
     using Layout=pm::ui::HandSurface;
-    press(Layout::dial(0).value);live.type('8',set);live.type('3',set);live.type(13,set);
+    press(Layout::dual(0,false).value);live.type('8',set);live.type('3',set);live.type(13,set);
     press(Layout::record);
     press(Layout::fire);
     press(Layout::record);
@@ -202,19 +226,25 @@ int main(){
     tap(ui::articulationDial.value);hand.type('5',apply);hand.type(13,apply);
     hand.tap(0,false);
     assert(hand.pending.art==gestures::slap&&hand.a[Position]==31&&hand.a[Release]==162&&hand.a[Pressure]==27);
+    tap(pm::ui::PointPad::number(0));hand.type('9',apply);hand.type('1',apply);hand.type(13,apply);
+    assert(hand.surfaces[0].value(0)==91&&hand.a[aimId(0,0)]==91&&hand.a[aimId(0,2)]==1);
+    tap(pm::ui::PointPad::expand);assert(hand.pointPad.open);
+    tap(pm::ui::PointPad::shape(1,true));assert(hand.a[shapeId(0)]==1);
+    tap(pm::ui::PointPad::amount(1));hand.type('3',apply);hand.type('5',apply);hand.type(13,apply);
+    assert(hand.a[Depths::id(StrikeY)]==35&&hand.surfaces[0].value(1)==64);
     hand.step=31;hand.edit({gestures::slap,104,-3},apply);
     hand.learn=Gestures::id(0);hand.feedback(ccMeter,43*128+127);hand.learnCC(apply);
     assert(mapped(hand.a,0,43)==Gestures::id(0)&&mapped(hand.a,0,110)<0);
     assert(hand.dialValue(0)==Gestures::count&&hand.selectedStep().art==gestures::slap);
-    hand.kit(1,apply);hand.edit({Open,97},apply);apply(Gestures::id(0),1);
+    hand.kit(1,apply);apply(shapeId(0),0);hand.edit({Open,97},apply);apply(Gestures::id(0),1);
     assert(hand.selectedStep().art==Open);
-    hand.kit(2,apply);
+    hand.kit(2,apply);assert(hand.a[shapeId(0)]==1);
     assert(hand.selectedStep().art==gestures::slap&&hand.dialValue(0)==Gestures::count);
     // A v1 kit must clear the appended selector and step flags.
     auto oldKit=std::fopen(hand.file,"w");assert(oldKit);
     std::fprintf(oldKit,"DUETO 1\n");
     for(int i=0;i<ccMeter;i++)std::fprintf(oldKit,"%.9g\n",i==Art?float(Bass):spec(i).start);
-    std::fclose(oldKit);hand.kit(2,apply);
+    std::fclose(oldKit);hand.kit(2,apply);assert(hand.a[shapeId(0)]==0);
     assert(selectedAction(hand.a,0)==Bass&&!hand.a[Gestures::mask(0,31)]);
     std::puts("Picker, key range, knobs and entry, kit, CC Learn, grid, MIDI export and geometry passed");
 }

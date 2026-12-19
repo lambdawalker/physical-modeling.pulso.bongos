@@ -15,9 +15,8 @@ using namespace pm::ui::theme;
 using pm::ui::profile;
 using pm::ui::profileName;
 using pm::ui::playDial;
-using pm::ui::variationSwitch;
 using pm::ui::rowDial;
-using pm::ui::articulationDial;
+constexpr auto articulationDial=pm::ui::dockChoice();
 using pm::ui::stepDial;
 using Painter=pm::ui::theme::Brush;
 constexpr Rect linkPair{345,14,110,38};
@@ -31,14 +30,10 @@ constexpr Rect caption{stage.cx()-130,stage.y+stage.h-39,260,31};
 constexpr Rect tabs{16,584,1088,42};
 constexpr Rect tab(int j){return {21+j*98,589,96,32};}
 using pm::ui::Piano;
-constexpr Rect articulation=Piano::articulation,fire=Piano::fire;
-constexpr Rect articulationStep(int i){return Piano::step(i);}
-constexpr Rect bellArea(int i){return {28+59*i,650,54,29};}
-constexpr Rect bellStrike{205,650,59,29};
-constexpr pm::ui::Dial bellDial(int i){
-    int x=65+80*i;
-    return {{x-24,706,48,48},{x-35,754,70,23},{}};
-}
+constexpr Rect articulation=Piano::articulation,fire=pm::ui::dockName;
+constexpr Rect articulationStep(int i){return pm::ui::dockArrow(i);}
+constexpr Rect bellArea(int i){return {28+59*i,644,54,26};}
+constexpr Rect bellStrike{205,644,59,26};
 constexpr pm::ui::Dial bellStroke(){
     auto dial=pm::ui::HandSurface::dial(3);
     dial.cc={dial.knob.cx()-35,289,70,21};

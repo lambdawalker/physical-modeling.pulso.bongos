@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 #include "vendor/pulso/common/include/pm/engines/strike/gestures.hpp"
 #include "vendor/pulso/common/include/pm/ui/hand_surface.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
@@ -127,9 +128,16 @@ class Editor final : public UI {
     void play(int n){
         flushContact();
         if(n<0)return;
-        if(n<phraseBase)wk.select(n/12);
-        int k=noteForAction(n);
-        sendNote(0,k,108);sendNote(0,k,0);
+        int k=n>=128?n-128:noteForAction(n);
+        auto route=wk.book().route(k);
+        if(route.silent())return;
+        int part=route.assigned()?route.part:n<phraseBase?n/12:-1;
+        if(part>=0){
+            if(route.assigned()){wk.current=part;wk.rackSlots.reveal(part);wk.dirty=true;}
+            else wk.select(part);
+        }
+        int velocity=part>=0?wk.surfaces[part].velocity:108;
+        sendNote(0,k,velocity);sendNote(0,k,0);
     }
     void uiFocus(bool focus,CrossingMode) override {
         if(focus)return;
