@@ -57,7 +57,49 @@ int main(){
     assert(!p.a[Linked]&&p.a[stride+Profile]==other&&p.a[Profile]+pairCount!=other);
     click(ui::linkPair);assert(p.a[Profile]+pairCount==p.a[stride+Profile]);
     click(ui::slot(2));assert(p.current==2&&p.letter('q')==24&&noteForAction(24)==60);
-    auto knob=ui::articulationDial.knob;
+    assert(p.pianoPart()==Campana);
+    auto& bellTarget=p.surfaces[Campana];
+    for(int j:{0,2,1}){
+        click(ui::bellArea(j));
+        assert(bellTarget.aim.point.face==j+1&&!p.pose.focus);
+    }
+    enter(ui::bellDial(0).value,"10");
+    enter(ui::bellDial(1).value,"58");
+    enter(ui::bellDial(2).value,"122");
+    click(ui::bellStrike);
+    assert(p.sendTouch&&p.pending.part==Campana&&p.pending.art==Open);
+    assert(p.pending.aim.point.x==10&&p.pending.aim.point.y==58&&p.pending.velocity==122);
+    click(ui::bellStrike,true);
+    assert(p.pending.art==Thumb&&p.pending.aim.point==bellTarget.aim.point);
+    p.sendTouch=false;
+
+    // An external performance follows the most recent part beside the
+    // keyboard, while the right panel and typing bank stay put.
+    click(ui::slot(Macho));
+    assert(p.pianoPart()==Macho);
+    p.feedback(playedMeter,7);
+    assert(p.pianoPart()==Campana&&p.current==Macho&&p.letter('q')==0);
+    auto dial=ui::bellDial(0).knob;
+    p.down(dial.cx(),dial.cy(),false,-1,write);
+    p.feedback(playedMeter,10);
+    assert(p.pianoPart()==Campana);
+    p.move(dial.cx(),dial.cy()-30,write);p.up(dial.cx(),dial.cy()-30,write);
+    assert(bellTarget.aim.point.x>10&&p.surfaces[Macho].aim.point.x==64);
+    assert(p.pianoPart()==Hembra&&p.current==Macho);
+    click(ui::articulationStep(1));
+    assert(int(p.a[baseFor(Hembra)+Art])==Thumb&&int(p.a[Art])==Open);
+    assert(p.down(ui::fire.cx(),ui::fire.cy(),false,-1,write)==12);
+    p.up(ui::fire.cx(),ui::fire.cy(),write);
+    p.feedback(playedMeter,15);
+    assert(p.pianoPart()==Campana&&bellTarget.velocity==122);
+    p.feedback(playedMeter,17);
+    assert(p.pianoPart()==Macho);
+    click(ui::slot(Campana));click(ui::tab(10));
+    enter(pm::ui::HandSurface::dial(1).value,"76");
+    assert(bellTarget.value(1)==76);
+    click(ui::bellStrike);
+    assert(p.sendTouch&&p.pending.aim.point.y==76);
+    auto knob=ui::bellStroke().knob;
     p.down(knob.cx(),knob.cy(),false,-1,write);
     p.move(knob.cx(),knob.cy()-200,write);p.up(knob.cx(),knob.cy()-200,write);
     assert(int(p.values()[Art])==LeftOpen);

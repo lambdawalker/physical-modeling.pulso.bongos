@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "EditorLayout.hpp"
-#include "vendor/pulso/common/include/pm/ui/hand_surface.hpp"
 struct Workshop {
     using Time=std::chrono::steady_clock;
     Time::time_point hits[maxSlots]{},played[phraseBase]{};
@@ -23,6 +22,17 @@ struct Workshop {
         {ClockMode,Bpm,Preset,custom,Swing,Humanize,Master}
     };
     static constexpr int bellPart=Campana,surfacePage=10,firstDial=total+2;
+    static constexpr int firstBellDial=firstDial+8;
+    // Incoming notes follow the player beside the piano. Leave the editor,
+    // shortcut bank and camera on the part the user is working on.
+    int playedPart=-1;
+    int pianoPart()const{
+        // Finish typing or dragging on the control where the edit began.
+        int id=input.active()?input.id:drag==SurfaceDial||drag==Parameter?target:-1;
+        if(id>=firstBellDial)return Campana;
+        if(id>=0&&id<slotsId&&id%stride==Art&&slotOf(id)!=Campana)return slotOf(id);
+        return playedPart<0?current:playedPart;
+    }
     pm::ui::HandSurface surfaces[maxSlots];
     pm::engines::strike::hand::Location picked{};
     pm::engines::strike::hand::Touch pending{};
@@ -43,10 +53,26 @@ struct Workshop {
         pending={{surfaces[b].rest},b,0,0};sendTouch=true;
         take.add(pending,0);
     }
-    void setDial(int i,float v){
-        surfaces[current].set(i,v);
-        if(i==4||i==5)restHand(current);
+    void setDial(int id,float v){
+        if(id>=firstBellDial)surfaces[Campana].set(id-firstBellDial,v);
+        else{
+            int i=id-firstDial;
+            surfaces[current].set(i,v);
+            if(i==4||i==5)restHand(current);
+        }
         dirty=true;
+    }
+    void chooseArea(int part,int j,bool focus){
+        bool bell=part==Campana;
+        auto& surface=surfaces[part];
+        surface.aim.point.face=pm::engines::strike::hand::Area(j+1);
+        surface.placing=false;
+        select(part);
+        threeD=true;
+        if(focus)pose.focus=true;
+        pose.pitch=bell?(j==0?1.24f:j==1?.78f:.25f):(j==0?1.14f:j==1?.53f:.18f);
+        pose.yaw=bell?(j==0?0.f:j==1?.86f:1.45f):0.f;
+        pose.zoom=1;
     }
     int hitTest(int x,int y){
         scene(pose);
@@ -89,7 +115,9 @@ struct Workshop {
     void feedback(int id,float v){
         if(v==a[id])return;
         if(id<slotsId&&id%stride==Pressure)take.pressure(slotOf(id),v);
-        if(id>=handMeter){
+        if(id==playedMeter){
+            playedPart=(int(v+.5f)&3)-1;
+        }else if(id>=handMeter){
             auto& surface=surfaces[id-handMeter];
             surface.playedTurn=int(v+.5f)%128;surface.playedSpread=int(v+.5f)/128;
         }else if(id>=pointMeter){
@@ -129,7 +157,8 @@ struct Workshop {
             x.cup=p[Cup]*.01f;x.span=p[Span]*.01f;x.pressure=p[Pressure]*.01f;
             int code=int(p[Hit]);x.time=age(hits[b]);x.left=(code&(1<<19));
             x.art=(code>>7)&15;x.force=(code&127)/127.f;
-            surfaces[b].pose(x,b==current&&page==surfacePage,b==bellPart);
+            bool preview=(b==current&&page==surfacePage)||(b==Campana&&pianoPart()==Campana);
+            surfaces[b].pose(x,preview,b==bellPart);
             x.pos=x.time<.78f?((code>>11)&255)/255.f:std::clamp((b==Campana?.89f:.655f)+(p[Position]-50)*.0085f,.02f,.98f);
         }
     }
@@ -139,6 +168,7 @@ struct Workshop {
     }
     int pianoAt(int x,int y)const{return keyboard().actionAt(x,y);}
     void reveal(){
+        playedPart=-1;
         current=std::clamp(current,0,slots(a)-1);
         rackSlots.reveal(current);
         int j=6+current*keysPerDrum;
@@ -160,7 +190,7 @@ struct Workshop {
     }
     template<class Write>void type(unsigned key,Write write){
         input.key(key,[&](int i,float v){
-            if(i>=firstDial)setDial(i-firstDial,v);
+            if(i>=firstDial)setDial(i,v);
             else if(i<total)write(i,clean(i,v));
             else changeStep(i-total,v,write);
         },[&](int i,int cc){assign(i,cc,write);});
@@ -205,8 +235,8 @@ struct Workshop {
         if(std::abs(dx)+std::abs(dy)>=5)moved=true;
         dirty=true;
         if(drag==SurfaceDial){
-            int i=target-firstDial;
-            setDial(i,turn.value(y,pm::ui::HandSurface::low(i),pm::ui::HandSurface::high(i)));
+            int i=target-(target>=firstBellDial?firstBellDial:firstDial);
+            setDial(target,turn.value(y,pm::ui::HandSurface::low(i),pm::ui::HandSurface::high(i)));
         }
         if(drag==Parameter){
             auto k=spec(target);
@@ -251,6 +281,7 @@ struct Workshop {
     }
     template<class Write>int down(int x,int y,bool reverse,int contact,Write write){
         using namespace ui;
+        int part=pianoPart();
         input.cancel();
         downX=x;downY=y;right=reverse;pick=contact;moved=false;drag=Idle;target=-1;
         dirty=true;
@@ -280,8 +311,26 @@ struct Workshop {
         }
         for(int j=0;j<=surfacePage;j++)if(in(tab(j))){page=j;return -1;}
         if(in(mute)||in(solo)){cycle(base()+(in(mute)?Muted:Solo));return -1;}
-        if(in(articulationStep(0))||in(articulationStep(1))){cycle(base()+Art,in(articulationStep(0))?-1:1);return -1;}
-        if(in(fire))return current*12;
+        auto positionDial=[&](pm::ui::Dial dial,int first,int j,int part){
+            if(!dial.contains(x,y))return false;
+            int id=first+j;
+            if(dial.start(input,id,x,y))return true;
+            if(reverse)setDial(id,pm::ui::HandSurface{}.value(j));
+            else {drag=SurfaceDial;target=id;turn={y,float(surfaces[part].value(j))};}
+            return true;
+        };
+        if(part==Campana&&in(articulation)){
+            for(int j=0;j<3;j++){
+                if(in(bellArea(j)))chooseArea(Campana,j,false);
+                if(positionDial(bellDial(j),firstBellDial,j,Campana))return -1;
+            }
+            if(in(bellStrike))tap(Campana,reverse);
+            return -1;
+        }
+        if(in(articulationStep(0))||in(articulationStep(1))){
+            cycle(baseFor(part)+Art,in(articulationStep(0))?-1:1);return -1;
+        }
+        if(in(fire))return part*12;
         auto press=[&](pm::ui::Dial dial,int i){
             if(!dial.contains(x,y))return false;
             if(learn==-2){learn=i;message="Move a controller";return true;}
@@ -290,18 +339,13 @@ struct Workshop {
             else {drag=Parameter;target=i;turn={y,a[i]};}
             return true;
         };
-        if(press(articulationDial,base()+Art))return -1;
+        if(part!=Campana&&press(articulationDial,baseFor(part)+Art))return -1;
         if(page==surfacePage&&in(ui::side)){
             using Layout=pm::ui::HandSurface;
             auto& surface=surfaces[current];
             bool bell=current==bellPart;
-            for(int j=0;j<3;j++)if(in(Layout::area(j))){
-                surface.aim.point.face=pm::engines::strike::hand::Area(j+1);
-                surface.placing=false;threeD=true;pose.focus=true;
-                pose.pitch=bell?(j==0?1.24f:j==1?.78f:.25f):(j==0?1.14f:j==1?.53f:.18f);
-                pose.yaw=bell?(j==0?0.f:j==1?.86f:1.45f):0.f;
-                pose.zoom=1;
-            }
+            if(bell&&press(bellStroke(),base()+Art))return -1;
+            for(int j=0;j<3;j++)if(in(Layout::area(j)))chooseArea(current,j,true);
             if(!bell&&in(Layout::place)){
                 if(reverse){surface.rest={};restHand(current);surface.placing=false;}
                 else surface.placing=!surface.placing;
@@ -313,9 +357,7 @@ struct Workshop {
                 auto dial=Layout::dial(j);
                 if(!dial.contains(x,y))continue;
                 if(j==7){press(dial,base()+Pressure);break;}
-                if(dial.start(input,firstDial+j,x,y))break;
-                if(reverse)setDial(j,Layout{}.value(j));
-                else {drag=SurfaceDial;target=firstDial+j;turn={y,float(surface.value(j))};}
+                positionDial(dial,firstDial,j,current);
                 break;
             }
             return -1;

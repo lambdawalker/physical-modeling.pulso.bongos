@@ -16,6 +16,10 @@ The teal knob varies the adjacent value on each hit. A depth of 25% allows a cha
 
 ## Play the surface
 
+Select or play **Campana** and the panel beside the piano switches to **Front**, **Bend**, **Side** and **Strike**. Drag X, Y and Velocity or click a number to type it. Click **Strike** to play the target or right-click for a muted hit. Play **Macho** or **Hembra** to bring back that drum's articulation controls. Dueto remembers the bell target when you switch back.
+
+Incoming MIDI follows the last hit in this panel while leaving the main editor and typing shortcuts on your selected part. The compact controls share the bell target with **Surface**, where **Stroke** sets the bell articulation and its CC assignment.
+
 Open **Surface** and choose **Head**, **Rim** or **Shell** to focus the camera. Click the instrument or set X, Y and Velocity and press **Strike**. On a head, X runs left to right and Y runs near to far, relative to the drum. The center is (64, 64). Coordinates outside the disk land on its edge. On the rim and shell, X wraps around the drum with the seam at the back and Y runs bottom to top. Drag to orbit without triggering a stroke.
 
 The teal ring marks the target and amber shows a hit. Rotation and Spread turn and separate the four modeled finger contacts. The stroke still sets the hand technique. The rim and shell select their own impact. **Place damper** lets you click a separate point on the head (purple). Click **Aim strike** to return to hitting. Try holding Pressure high and moving Damp X during a ringing hit, then vary hold and release on the Release page. Right-click the placement button to clear the point.
@@ -40,7 +44,7 @@ Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1
 1. Play **R E Q W R E A W** as eighth notes. R gives you a short accent, E a fingertip, Q an open high tone, W a thumb and A the low answer. Play the E and W notes gently on a velocity-sensitive keyboard.
 2. Press **X** to hear a two-bar martillo. Press **M** for the bell phrase. Some DAWs reserve letter keys. The on-screen piano works there too.
 3. Select **Macho** or **Hembra**, click the profile name and try [Mini Wood or Dandy Nine](Screenshots/Profiles.png). **Pair linked** changes both profiles together in the editor. Unlink to combine heads. A host can automate the two profiles independently. Campana has its own picker.
-4. Drag the articulation knob and click the stroke name to audition it. Adjust the variation beside a Play control or switch that variation off. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
+4. On a bongo, drag the articulation knob and click the stroke name to audition it. Adjust the variation beside a Play control or switch that variation off. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
 5. Rotate the view by dragging, zoom with the wheel and click the skins, rims and bell. Right-click for alternate contacts. Drag a mic to change distance and angle. Toggle the cube for pads. Vibration, hands and mics have their own switches.
 
 ## Install

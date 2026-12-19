@@ -31,7 +31,12 @@ to mix them independently. The campana always has its own profile.
 Drag the view to rotate. Scroll to zoom. Try left and right clicks on the
 skins, rims and bell. Drag a mic to change its angle and distance. The four
 icons switch between 3D and pads, and toggle vibration, hands and mics.
-Drag the articulation knob and click the stroke name to hear it.
+On a bongo, drag the articulation knob and click the stroke name to hear it.
+Play Campana to switch that panel to Front, Bend, Side and Strike. Drag X,
+Y and Velocity or click a number to type it. Right-click Strike to mute.
+Play either bongo to restore its articulation panel. MIDI switches the
+panel without changing the part being edited. Surface shares the bell
+target and has a Stroke knob for the bell articulation.
 Use the small Play switches to bypass individual variations.
 
 MIDI 36-47 plays the macho, 48-59 the hembra, 60-71 the campana.

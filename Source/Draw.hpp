@@ -21,12 +21,25 @@ void piano(ui::Painter& g)const{
         }
         return {noteForAction(n),key,stroke,phrase,unused,lit,!phrase&&n/12==current};
     });
-    char label[32];snprintf(label,sizeof label,"%s",parts[current]);
-    int art=int(values()[Art]);
-    Piano::heading(g,label,strokeName(current,art));
-    int i=base()+Art;
+    int part=pianoPart();
+    if(part==Campana){
+        const auto& target=surfaces[Campana];
+        g.frame(articulation,surface,10);
+        constexpr const char* labels[]={"X","Y","Velocity"};
+        for(int j=0;j<3;j++){
+            g.button(bellArea(j),target.areaName(j,true),target.aim.point.face==j+1);
+            auto dial=bellDial(j);
+            g.center({dial.knob.cx()-38,685,76,21},labels[j],paper);
+            dial.paint(g,input,firstBellDial+j,target.value(j),target.low(j),target.high(j),{});
+        }
+        g.frame(bellStrike,raised,6,amber);
+        g.center(bellStrike,"Strike",amber);
+        return;
+    }
+    int i=baseFor(part)+Art,art=int(a[i]);
+    Piano::heading(g,parts[part],strokeName(part,art));
     articulationDial.paint(g,input,i,art,0,strokes-1,{},controller(i));
-    snprintf(label,sizeof label,"MIDI %d",noteForAction(current*12));
+    char label[32];snprintf(label,sizeof label,"MIDI %d",noteForAction(part*12));
     g.center({162,719,90,24},label,sand,mono);
 }
 void toolbar(ui::Painter& g)const{
@@ -169,6 +182,11 @@ void draw(ui::Painter& g,dueto::Pose&,bool,bool){
     g.frame(side,surface,11);
     if(page==surfacePage){
         surfaces[current].paint(g,input,firstDial,base()+Pressure,values()[Pressure],current==bellPart,take);
+        if(current==Campana){
+            auto dial=bellStroke();
+            g.center({dial.knob.cx()-50,dial.knob.y-19,100,20},"Stroke",paper,smallBold);
+            dial.paint(g,input,base()+Art,p[Art],0,strokes-1,{},controller(base()+Art));
+        }
         return;
     }
     if(page==8){steps(g);return;}

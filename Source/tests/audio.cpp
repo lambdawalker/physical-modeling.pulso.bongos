@@ -160,6 +160,27 @@ static void timing(){
     for(int j=0;j<450;j++)hits.push_back({unsigned(j*90),{144,(unsigned char)(36+j%36),127}});
     for(int rate:{22050,44100,48000,96000,192000})render(*e,hits,48000,127,rate);
 }
+static void playingOrder(){
+    auto e=std::make_unique<Engine>();
+    auto last=[&]{return (int(e->getParameterValue(playedMeter))&3)-1;};
+    assert(last()==-1);
+    render(*e,{{0,{144,60,110}},{1,{144,36,100}}},64);
+    assert(last()==Macho);
+    render(*e,{{0,{144,48,90}},{0,{144,60,101}}},64);
+    assert(last()==Campana);
+    float stamp=e->getParameterValue(playedMeter);
+    render(*e,{{0,{144,60,101}}},64);
+    assert(last()==Campana&&e->getParameterValue(playedMeter)!=stamp);
+    render(*e,{{0,{144,48,0}},{1,{176,123,0}}},64);
+    assert(last()==Campana);
+    e->setParameterValue(GMMode,1);
+    render(*e,{{0,{153,61,105}}},64);
+    assert(last()==Hembra);
+    e->auditions.push({{{strikeHand::rim,34,65}},Campana,Open,114});
+    render(*e,{},64);
+    assert(last()==Campana);
+    e->activate();assert(last()==-1);
+}
 static void surface(){
     auto play=[](Sequence events,int block=128){
         auto e=std::make_unique<Engine>();
@@ -228,7 +249,7 @@ static void surface(){
     }
 }
 int main(){
-    surface();
+    playingOrder();surface();
     articulation();controllers();bridge();timing();parameters();
     std::puts("DSP, profiles, control endpoints, transport, MIDI, 8 outputs and sample rates passed");
 }

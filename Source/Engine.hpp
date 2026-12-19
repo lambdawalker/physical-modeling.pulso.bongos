@@ -57,12 +57,13 @@ struct Engine {
         for(auto& aim:aims)aim={};
         for(int b=0;b<maxSlots;b++)resetVoice(b);
         space={};phase=0;lastRate=0;previousClock=0;
-        stopPhrase();a[Peak]=a[ccMeter]=0;
+        stopPhrase();a[Peak]=a[ccMeter]=a[playedMeter]=0;
     }
     float getParameterValue(int i)const{
         if(i<slotsId&&i%stride==Hit)return float(voices[slotOf(i)].code);
         if(i<slotsId&&i%stride==Energy)return float(std::min(1.,voices[slotOf(i)].motion));
         if(i>=total)return 0;
+        if(i==playedMeter)return a[playedMeter];
         if(i>=handMeter){
             auto& hit=voices[i-handMeter].strikePoint;
             return float(hit.turn+128*hit.spread);
@@ -107,6 +108,13 @@ struct Engine {
     void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={}){
         if(b>=slots(a)||!velocity)return;
         voices[b].strike(a+baseFor(b),a,art,velocity,rate,aim);
+        // Per-voice meters arrive in slot order, even for interleaved hits.
+        // Preserve actual playing order and distinguish repeated hits after
+        // a manual selection. Low bits 1..3 identify the part, zero is idle.
+        if(art!=Choke){
+            int serial=(int(a[playedMeter])/4+1)%65536;
+            a[playedMeter]=float(4*serial+1+b);
+        }
         if(b!=Campana&&art!=Choke&&a[Coupling]>0)
             voices[1-b].wake(a+baseFor(1-b),a,rate);
     }
