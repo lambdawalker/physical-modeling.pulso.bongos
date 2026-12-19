@@ -82,6 +82,12 @@ int main(int argc,char** argv){
     Uint32 last=0,next=0;
     int testIndex=0;
     auto write=[&](int i,float v){
+        if(i>=total){
+            int field=i-total;
+            wk.studioPanel.values.set(field,v,pm::dsp::studio::microphone);
+            SDL_LockAudioDevice(device);synth.studio.set(field,v,pm::dsp::studio::microphone);SDL_UnlockAudioDevice(device);
+            wk.dirty=true;return;
+        }
         if(i==ClockMode&&v==2)v=0;
         v=clean(i,v);
         wk.feedback(i,v);
@@ -113,7 +119,21 @@ int main(int argc,char** argv){
         SDL_Event e;
         if(SDL_WaitEventTimeout(&e,9)){
             Canvas canvas{};SDL_GetWindowSize(window,&canvas.w,&canvas.h);
-            switch(e.type){
+            if(e.type==SDL_WINDOWEVENT&&e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)wk.studioPanel.blur();
+            if(e.type==SDL_KEYDOWN&&!wk.input.active()&&wk.stripVisible()&&
+               !(e.key.keysym.mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI))&&
+               wk.studioPanel.key(wk.pose,wk.threeD,e.key.keysym.sym==SDLK_HOME,
+                    pm::ui::editorKey(e.key.keysym.sym,SDLK_KP_0,SDLK_KP_1,SDLK_KP_ENTER,SDLK_KP_PERIOD,SDLK_KP_MINUS),write)){
+                wk.dirty=true;
+            }else if((e.type==SDL_MOUSEBUTTONDOWN||e.type==SDL_MOUSEBUTTONUP)&&
+                     wk.studioPanel.mouse(wk.micStrip(),wk.stripVisible(),wk.threeD,
+                         canvas.localX(e.button.x),canvas.localY(e.button.y),e.type==SDL_MOUSEBUTTONDOWN,e.button.button==SDL_BUTTON_MIDDLE,
+                         SDL_GetModState()&KMOD_SHIFT,SDL_GetModState()&KMOD_CTRL,write)){
+                if(e.type==SDL_MOUSEBUTTONDOWN)wk.input.cancel();
+                wk.dirty=true;
+            }else if(e.type==SDL_MOUSEMOTION&&wk.studioPanel.move(wk.pose,canvas.localX(e.motion.x),canvas.localY(e.motion.y),write)){
+                wk.dirty=true;
+            }else switch(e.type){
             case SDL_QUIT:running=false;break;
             case SDL_WINDOWEVENT:
                 if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST){wk.input.cancel();wk.drag=Workshop::Idle;wk.target=-1;wk.dirty=true;}

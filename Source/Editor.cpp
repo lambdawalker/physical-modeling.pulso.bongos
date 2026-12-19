@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "vendor/pulso/common/include/pm/dsp/performance.hpp"
 #include "vendor/pulso/common/include/pm/engines/strike/gestures.hpp"
 #include "vendor/pulso/common/include/pm/ui/hand_surface.hpp"
@@ -103,7 +104,22 @@ class Editor final : public UI {
     std::vector<uint32_t> pixels;
     bool available=false;
 #endif
+
+    int studioEdit=-1;
+    void endStudio(){
+        if(studioEdit>=0)editParameter(studioEdit,false);
+        studioEdit=-1;
+    }
+    void writeStudio(int i,float v){
+        if(studioEdit!=i){endStudio();editParameter(i,true);studioEdit=i;}
+        parameterChanged(i,v);setParameterValue(i,v);
+        if(wk.studioPanel.drag<0)endStudio();
+    }
     void parameterChanged(uint32_t i,float value) override {
+        if(i>=total){
+            wk.studioPanel.values.set(i-total,value,pm::dsp::studio::microphone);
+            dirty=true;repaint();return;
+        }
         if(i>=total)return;
         wk.feedback(i,clean(i,value));
     }
@@ -140,12 +156,20 @@ class Editor final : public UI {
         sendNote(0,k,velocity);sendNote(0,k,0);
     }
     void uiFocus(bool focus,CrossingMode) override {
+        if(!focus){endStudio();wk.studioPanel.blur();}
         if(focus)return;
         finish();wk.drag=Workshop::Idle;wk.target=-1;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
     bool onKeyboard(const KeyboardEvent& e) override {
+        if(e.press&&!wk.input.active()&&wk.stripVisible()&&
+           !(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))&&
+           wk.studioPanel.key(pose,threeD,e.key==kKeyHome,
+               pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),
+               [this](int i,float v){writeStudio(i,v);})){
+            dirty=true;repaint();return true;
+        }
         if(wk.input.active()&&e.press){
             if(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))return false;
             wk.type(pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),[this](int i,float v){write(i,v);});
@@ -171,13 +195,20 @@ class Editor final : public UI {
     }
     bool onMouse(const MouseEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.studioPanel.mouse(wk.micStrip(),wk.stripVisible(),threeD,x,y,e.press,
+                           e.button==kMouseButtonMiddle,e.mod&kModifierShift,e.mod&kModifierControl,
+                           [this](int i,float v){writeStudio(i,v);})){
+            if(e.press)wk.input.cancel();
+            else endStudio();
+            dirty=true;repaint();return true;
+        }
         auto update=[&](int i,float v){write(i,v);};
         if(e.press){
             finish();
             bool before=threeD;
             int item=-1;
             if(threeD&&!wk.picking&&ui::stage.contains(x,y))item=wk.hitTest(x,y);
-            play(wk.down(x,y,e.button==3,item,update));
+            play(wk.down(x,y,e.button==kMouseButtonRight,item,update));
 #ifndef DUETO_PORTABLE_UI
             if(before!=threeD){if(threeD)renderer.open();else renderer.close(&viewport);}
 #else
@@ -190,6 +221,9 @@ class Editor final : public UI {
     }
     bool onMotion(const MotionEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+        if(wk.studioPanel.move(pose,x,y,[this](int i,float v){writeStudio(i,v);})){
+            dirty=true;repaint();return true;
+        }
         wk.move(x,y,[&](int i,float v){write(i,v);});
         flushContact();
         if(dirty)repaint();

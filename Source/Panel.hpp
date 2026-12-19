@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "EditorLayout.hpp"
 struct Workshop {
+    pm::ui::StudioPanel studioPanel{total,ui::stage,false,.45f,2.1f};
+    bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
+    pm::ui::MicStrip micStrip()const{
+        int i=base()+Mic,j=base()+Distance,k=base()+Axis;
+        return {current,i,j,k,a[i],a[j],a[k],1,4,100,85};
+    }
+
     using Time=std::chrono::steady_clock;
     Time::time_point hits[maxSlots]{},played[phraseBase]{};
     int current=0,page=0,last=-1,hover=-1,bar=0,step=0;
@@ -103,7 +111,7 @@ struct Workshop {
         if(focus)pose.focus=true;
         pose.pitch=bell?(j==0?1.24f:j==1?.78f:.25f):(j==0?1.14f:j==1?.53f:.18f);
         pose.yaw=bell?(j==0?0.f:j==1?.86f:1.45f):0.f;
-        pose.zoom=1;
+        pose.zoom=1;pose.pan={};
     }
     int hitTest(int x,int y){
         scene(pose);
@@ -212,6 +220,7 @@ struct Workshop {
             x.belly=model(p).belly*p[Belly]*.01f;
             x.rgb=model(p).color;x.skin=skin(p);x.wood=wood(p);
             x.tilt=p[Angle]*.01745f;x.axis=p[Axis];x.dist=p[Distance];x.mic=int(p[Mic]);
+            studioPanel.place(x,b,x.axis,x.dist,x.mic,{x.r,x.h*.5,x.r},1,.78);
             x.hz=pitch(p);x.decay=model(p).decay*p[Decay]*.01f;
             x.cup=p[Cup]*.01f;x.span=p[Span]*.01f;x.pressure=p[Pressure]*.01f;
             int code=int(p[Hit]);x.time=age(hits[b]);x.left=(code&(1<<19));

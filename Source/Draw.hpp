@@ -97,7 +97,7 @@ void toolbar(ui::Painter& g)const{
         }
         g.text(32,532,s,amber,bold);
     }else{
-        g.text(32,532,threeD?"Drag to rotate   /   Scroll to zoom   /   Right-click for alternate hit":"Play a pad or press the letters on the keyboard",sand);
+        g.text(32,532,threeD?"MMB orbit  /  Shift + MMB pan  /  Ctrl + MMB or wheel zoom":"Play a pad or press the letters on the keyboard",sand);
     }
     auto p=values();auto& d=model(p);
     snprintf(s,sizeof s,"%s   /   %.4g in   /   %.0f Hz",d.name,diameter(p),pitch(p));
@@ -138,7 +138,11 @@ void steps(ui::Painter& g)const{
     g.button(audition,a[ClockMode]?"Stop":"Play loop",a[ClockMode]);
     g.button(exportMidi,"Drag or save MIDI");
 }
-void draw(ui::Painter& g,dueto::Pose&,bool,bool){
+void draw(ui::Painter& g,dueto::Pose& camera,bool activeNote,bool modelView){
+    drawContent(g,camera,activeNote,modelView);
+    if(stripVisible())studioPanel.paint(g,micStrip());
+}
+void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
     using namespace ui;
     char s[120];
     auto p=values();
