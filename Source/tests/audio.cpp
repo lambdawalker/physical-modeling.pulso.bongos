@@ -160,7 +160,96 @@ static void timing(){
     for(int j=0;j<450;j++)hits.push_back({unsigned(j*90),{144,(unsigned char)(36+j%36),127}});
     for(int rate:{22050,44100,48000,96000,192000})render(*e,hits,48000,127,rate);
 }
+static void playingOrder(){
+    auto e=std::make_unique<Engine>();
+    auto last=[&]{return (int(e->getParameterValue(playedMeter))&3)-1;};
+    assert(last()==-1);
+    render(*e,{{0,{144,60,110}},{1,{144,36,100}}},64);
+    assert(last()==Macho);
+    render(*e,{{0,{144,48,90}},{0,{144,60,101}}},64);
+    assert(last()==Campana);
+    float stamp=e->getParameterValue(playedMeter);
+    render(*e,{{0,{144,60,101}}},64);
+    assert(last()==Campana&&e->getParameterValue(playedMeter)!=stamp);
+    render(*e,{{0,{144,48,0}},{1,{176,123,0}}},64);
+    assert(last()==Campana);
+    e->setParameterValue(GMMode,1);
+    render(*e,{{0,{153,61,105}}},64);
+    assert(last()==Hembra);
+    e->auditions.push({{{strikeHand::rim,34,65}},Campana,Open,114});
+    render(*e,{},64);
+    assert(last()==Campana);
+    e->activate();assert(last()==-1);
+}
+static void surface(){
+    auto play=[](Sequence events,int block=128){
+        auto e=std::make_unique<Engine>();
+        return render(*e,events,6000,block);
+    };
+    Sequence a={{0,{185,102,29}},{0,{185,103,81}},{0,{153,36,105}}};
+    auto target=play(a);
+    assert(power(target)>0&&target==play(a,19));
+    auto engine=std::make_unique<Engine>();
+    engine->auditions.push({{{strikeHand::head,29,81}},0,Open,105});
+    assert(target==render(*engine,{},6000));
+    assert(engine->getParameterValue(pointMeter)==1+29+81*128);
+    // A later aim never moves the strike already propagating in the head.
+    auto b=a;b.push_back({344,{185,102,99}});assert(target==play(b));
+    for(unsigned char cc:{102,103,104,108,109}){
+        b=a;b.insert(b.end()-1,{0,{185,cc,111}});
+        assert(target!=play(b));
+    }
+    auto classic=play({{0,{144,36,105}}});
+    b=a;b.back().data[0]=144;assert(classic==play(b));
+    for(unsigned char reset:{20,121}){
+        b=a;b.insert(b.end()-1,{0,{185,reset,0}});
+        assert(classic==play(b));
+    }
+    // Move the resting hand during the ring. Prior samples must not change.
+    b=a;b.push_back({200,{176,1,110}});
+    auto fixed=play(b);
+    b.push_back({600,{176,106,80}});b.push_back({600,{176,107,86}});
+    auto moved=play(b);
+    assert(std::equal(moved.begin(),moved.begin()+600,fixed.begin())&&fixed!=moved);
+    b.back().data[2]=41;assert(moved!=play(b));
+    for(unsigned char area:{0,64,127}){
+        auto at=[&](unsigned char x,unsigned char y){
+            return play({{0,{176,104,area}},{0,{176,102,x}},{0,{176,103,y}},{0,{144,36,100}}});
+        };
+        auto middle=at(64,64);
+        assert(power(middle)>0&&middle!=at(111,64)&&middle!=at(64,111));
+    }
+    auto mappedHit=std::make_unique<Engine>();
+    mappedHit->setParameterValue(mapStart,(Snap+1)*128+102);
+    render(*mappedHit,{{0,{176,102,99}},{0,{144,36,100}}},1024);
+    assert(!mappedHit->getParameterValue(pointMeter));
+    auto bell=[&](unsigned char area,unsigned char x,unsigned char y){
+        return play({{0,{178,104,area}},{0,{178,102,x}},{0,{178,103,y}},{0,{146,60,105}}});
+    };
+    // GM remaps the note number, preserving the channel's XY target.
+    for(int part=0;part<3;part++){
+        auto gm=std::make_unique<Engine>();
+        gm->setParameterValue(GMMode,1);
+        unsigned char key=part==Campana?56:60+part;
+        auto signal=render(*gm,{{0,{185,104,64}},{0,{185,102,83}},{0,{185,103,72}},
+            {0,{153,key,105}}},6000);
+        unsigned char note=firstNote+12*part;
+        assert(signal==play({{0,{176,104,64}},{0,{176,102,83}},{0,{176,103,72}},
+            {0,{144,note,105}}}));
+    }
+    for(unsigned char y:{0,48,127}){
+        assert(bell(0,0,y)==bell(64,127,y));
+        assert(bell(127,127,y)==bell(64,0,y));
+        auto fold=bell(64,64,y);
+        assert(power(fold)>0&&fold!=bell(0,64,y)&&fold!=bell(127,64,y));
+    }
+    for(unsigned char area:{0,64,127}){
+        assert(bell(area,34,64)!=bell(area,94,64));
+        assert(bell(area,34,24)!=bell(area,34,104));
+    }
+}
 int main(){
+    playingOrder();surface();
     articulation();controllers();bridge();timing();parameters();
     std::puts("DSP, profiles, control endpoints, transport, MIDI, 8 outputs and sample rates passed");
 }

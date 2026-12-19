@@ -58,7 +58,8 @@ template<class Write>void kit(int j,Write write){
 }
 int controller(int i)const{
     for(int n=mapStart;n<ccMeter;++n)if(mapTarget(int(a[n]))==i)return int(a[n])%128;
-    for(auto m:factory)if(mapped(a,current,m.cc)==i)return m.cc;
+    int part=slotOf(i);
+    for(auto m:factory)if(mapped(a,part<0?current:part,m.cc)==i)return m.cc;
     return -1;
 }
 template<class Write>void assign(int i,int cc,Write write){

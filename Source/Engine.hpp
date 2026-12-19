@@ -5,7 +5,31 @@
 #include "Membrane.hpp"
 
 #include "vendor/pulso/common/include/pm/dsp/room.hpp"
+#include "vendor/pulso/common/include/pm/audio/event_queue.hpp"
 struct Engine {
+    pm::audio::EventQueue<strikeHand::Touch,64> auditions;
+    strikeHand::Aim aims[16]{};
+    // Strike coordinates follow the note channel. A resting hand belongs
+    // to a physical drum, like its existing live pressure controller.
+    void place(int d,strikeHand::Location p,double rate){
+        if(d>=0&&d<slots(a)&&d!=Campana)voices[d].place(p,a+baseFor(d),rate);
+    }
+    bool spatialCC(int ch,int cc,int v,double rate){
+        auto& aim=aims[ch];
+        if(cc==121){aim={};place(ch,{},rate);return true;}
+        if(!a[FactoryCC])return false;
+        if(cc==20){aim.point={};return false;}
+        if(cc>=102&&cc<=104){aim.position(cc-102,v);return true;}
+        if(cc==108){aim.turn=v;return true;}
+        if(cc==109){aim.spread=v;return true;}
+        if((cc==106||cc==107)&&ch<slots(a)){
+            auto point=voices[ch].damper;
+            point.face=strikeHand::head;
+            if(cc==106)point.x=v;else point.y=v;
+            place(ch,point,rate);return true;
+        }
+        return false;
+    }
     float a[total]{};
     std::bitset<globalEnd> changes;
     sound::Voice voices[maxSlots];
@@ -30,13 +54,22 @@ struct Engine {
         voices[b]=sound::Voice{};voices[b].seed(unsigned(a[Seed]),b);
     }
     void activate(){
+        for(auto& aim:aims)aim={};
         for(int b=0;b<maxSlots;b++)resetVoice(b);
         space={};phase=0;lastRate=0;previousClock=0;
-        stopPhrase();a[Peak]=a[ccMeter]=0;
+        stopPhrase();a[Peak]=a[ccMeter]=a[playedMeter]=0;
     }
     float getParameterValue(int i)const{
         if(i<slotsId&&i%stride==Hit)return float(voices[slotOf(i)].code);
         if(i<slotsId&&i%stride==Energy)return float(std::min(1.,voices[slotOf(i)].motion));
+        if(i>=total)return 0;
+        if(i==playedMeter)return a[playedMeter];
+        if(i>=handMeter){
+            auto& hit=voices[i-handMeter].strikePoint;
+            return float(hit.turn+128*hit.spread);
+        }
+        if(i>=restMeter)return float(voices[i-restMeter].damper.pack());
+        if(i>=pointMeter)return float(voices[i-pointMeter].strikePoint.point.pack());
         return a[i];
     }
     void setParameterValue(int i,float value){
@@ -44,6 +77,10 @@ struct Engine {
         float v=clean(i,value);
         if(v==a[i])return;
         if(i<slotsId&&i%stride==Pressure)voices[slotOf(i)].takeover(v);
+        if(i==FactoryCC&&!v){
+            for(auto& aim:aims)aim={};
+            for(int b=0;b<maxSlots;b++)place(b,{},lastRate?lastRate:48000.);
+        }
         if(i==Seed)for(int b=0;b<maxSlots;b++)voices[b].seed(unsigned(v),b);
         a[i]=v;
     }
@@ -68,9 +105,16 @@ struct Engine {
             q.send=.01*p[Send];q.bleed=.0025*p[Bleed];
         }
     }
-    void hit(int b,int art,int velocity,double rate){
+    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={}){
         if(b>=slots(a)||!velocity)return;
-        voices[b].strike(a+baseFor(b),a,art,velocity,rate);
+        voices[b].strike(a+baseFor(b),a,art,velocity,rate,aim);
+        // Per-voice meters arrive in slot order, even for interleaved hits.
+        // Preserve actual playing order and distinguish repeated hits after
+        // a manual selection. Low bits 1..3 identify the part, zero is idle.
+        if(art!=Choke){
+            int serial=(int(a[playedMeter])/4+1)%65536;
+            a[playedMeter]=float(4*serial+1+b);
+        }
         if(b!=Campana&&art!=Choke&&a[Coupling]>0)
             voices[1-b].wake(a+baseFor(1-b),a,rate);
     }
@@ -129,6 +173,10 @@ struct Engine {
             if(a[phraseMeter]||running)scheduleAll(a[phraseMeter]?groove:phase,int(a[phraseMeter])-1,bpm);
         };
         update(0);
+        if(frames)auditions.drain([&](const strikeHand::Touch& t){
+            if(t.velocity)hit(t.part,t.art,t.velocity,rate,t.aim);
+            else place(t.part,t.aim.point,rate);
+        });
         double peak=0;
         unsigned e=0;
         for(unsigned t=0;t<frames;t++){
@@ -143,9 +191,11 @@ struct Engine {
                         if(k==120){space={};space.setup(rate,int(a[RoomSize]));}
                         update(t);continue;
                     }
+                    if(k==121){spatialCC(ch,k,v,rate);continue;}
                     if(k>=120)continue;
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+v);
                     int id=mapped(a,ch,k);
+                    if((id<0||(k==20&&id==baseFor(ch)+Position))&&spatialCC(ch,k,v,rate))continue;
                     if(id>=0){
                         float value=ccValue(id,v);
                         if(id<slotsId&&id%stride==Pressure&&a[id]==value)voices[slotOf(id)].takeover(value);
@@ -156,15 +206,15 @@ struct Engine {
                 else if(s==160&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
                 else if(s==144&&v){
                     if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){
-                        hit(k==56?Campana:k-60,Open,v,rate);
+                        hit(k==56?Campana:k-60,Open,v,rate,aims[ch]);
                     }else if(k>=phraseNote&&k<firstNote){
                         a[phraseMeter]=k-phraseNote+1;groove=0;phraseVelocity=v/110.f;
                         hostPhrase=playing&&hostBpm>0&&a[ClockMode]!=1;
                         update(t);
                     }else if(k>=firstNote&&k<firstNote+phraseBase){
                         int d=(k-firstNote)/12,art=(k-firstNote)%12;
-                        hit(d,art?art:int(a[baseFor(d)+Art]),v,rate);
-                    }else if(k>=24&&k<=28&&ch<maxSlots)hit(ch,k==27?Open:k==28?LeftOpen:MutedSlap+k-24,v,rate);
+                        hit(d,art?art:int(a[baseFor(d)+Art]),v,rate,aims[ch]);
+                    }else if(k>=24&&k<=28&&ch<maxSlots)hit(ch,k==27?Open:k==28?LeftOpen:MutedSlap+k-24,v,rate,aims[ch]);
                 }
             }
             if(running||a[phraseMeter]){

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include "vendor/pulso/common/include/pm/ui/hand_surface.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include <vector>
 #ifdef DUETO_PORTABLE_UI
@@ -117,7 +118,13 @@ class Editor final : public UI {
         wk.feedback(i,value);setParameterValue(i,value);
         if(!drag)finish();
     }
+    void flushContact(){
+        if(!wk.sendTouch)return;
+        char value[64];wk.pending.encode(value);
+        setState("handContact",value);wk.sendTouch=false;
+    }
     void play(int n){
+        flushContact();
         if(n<0)return;
         if(n<phraseBase)wk.select(n/12);
         int k=noteForAction(n);
@@ -133,6 +140,7 @@ class Editor final : public UI {
         if(wk.input.active()&&e.press){
             if(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))return false;
             wk.type(pm::ui::editorKey(e.key,kKeyPad0,kKeyPad1,kKeyPadEnter,kKeyPadDecimal,kKeyPadSubtract),[this](int i,float v){write(i,v);});
+            flushContact();
             dirty=true;repaint();return true;
         }
         if(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))return false;
@@ -152,24 +160,6 @@ class Editor final : public UI {
         if(wk.moving()||wk.fading)dirty=true;
         if(dirty)repaint();
     }
-    // Pick the nearest projected triangle.
-    int pick(int x,int y){
-        Mesh mesh;mesh.build(pose);
-        float best=1;int hit=-1;
-        for(unsigned i=0;i<mesh.triangles.size();i+=3){
-            auto a=mesh.triangles[i],b=mesh.triangles[i+1],c=mesh.triangles[i+2];
-            float dx=x-ui::stage.cx()-a.x,dy=ui::stage.cy()-y-a.y;
-            float det=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-            if(fabsf(det)<.001f)continue;
-            float u=(dx*(c.y-a.y)-dy*(c.x-a.x))/det;
-            float v=(dy*(b.x-a.x)-dx*(b.y-a.y))/det;
-            float depth=a.z+u*(b.z-a.z)+v*(c.z-a.z);
-            if(u<0||v<0||u+v>1||depth>=best)continue;
-            best=depth;
-            hit=mesh.articulation(i);
-        }
-        return hit;
-    }
     bool onMouse(const MouseEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         auto update=[&](int i,float v){write(i,v);};
@@ -177,7 +167,7 @@ class Editor final : public UI {
             finish();
             bool before=threeD;
             int item=-1;
-            if(threeD&&!wk.picking&&ui::stage.contains(x,y)){wk.scene(pose);item=pick(x,y);}
+            if(threeD&&!wk.picking&&ui::stage.contains(x,y))item=wk.hitTest(x,y);
             play(wk.down(x,y,e.button==3,item,update));
 #ifndef DUETO_PORTABLE_UI
             if(before!=threeD){if(threeD)renderer.open();else renderer.close(&viewport);}
@@ -192,6 +182,7 @@ class Editor final : public UI {
     bool onMotion(const MotionEvent& e) override {
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
         wk.move(x,y,[&](int i,float v){write(i,v);});
+        flushContact();
         if(dirty)repaint();
         return wk.drag!=Workshop::Idle;
     }

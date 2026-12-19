@@ -57,7 +57,49 @@ int main(){
     assert(!p.a[Linked]&&p.a[stride+Profile]==other&&p.a[Profile]+pairCount!=other);
     click(ui::linkPair);assert(p.a[Profile]+pairCount==p.a[stride+Profile]);
     click(ui::slot(2));assert(p.current==2&&p.letter('q')==24&&noteForAction(24)==60);
-    auto knob=ui::articulationDial.knob;
+    assert(p.pianoPart()==Campana);
+    auto& bellTarget=p.surfaces[Campana];
+    for(int j:{0,2,1}){
+        click(ui::bellArea(j));
+        assert(bellTarget.aim.point.face==j+1&&!p.pose.focus);
+    }
+    enter(ui::bellDial(0).value,"10");
+    enter(ui::bellDial(1).value,"58");
+    enter(ui::bellDial(2).value,"122");
+    click(ui::bellStrike);
+    assert(p.sendTouch&&p.pending.part==Campana&&p.pending.art==Open);
+    assert(p.pending.aim.point.x==10&&p.pending.aim.point.y==58&&p.pending.velocity==122);
+    click(ui::bellStrike,true);
+    assert(p.pending.art==Thumb&&p.pending.aim.point==bellTarget.aim.point);
+    p.sendTouch=false;
+
+    // An external performance follows the most recent part beside the
+    // keyboard, while the right panel and typing bank stay put.
+    click(ui::slot(Macho));
+    assert(p.pianoPart()==Macho);
+    p.feedback(playedMeter,7);
+    assert(p.pianoPart()==Campana&&p.current==Macho&&p.letter('q')==0);
+    auto dial=ui::bellDial(0).knob;
+    p.down(dial.cx(),dial.cy(),false,-1,write);
+    p.feedback(playedMeter,10);
+    assert(p.pianoPart()==Campana);
+    p.move(dial.cx(),dial.cy()-30,write);p.up(dial.cx(),dial.cy()-30,write);
+    assert(bellTarget.aim.point.x>10&&p.surfaces[Macho].aim.point.x==64);
+    assert(p.pianoPart()==Hembra&&p.current==Macho);
+    click(ui::articulationStep(1));
+    assert(int(p.a[baseFor(Hembra)+Art])==Thumb&&int(p.a[Art])==Open);
+    assert(p.down(ui::fire.cx(),ui::fire.cy(),false,-1,write)==12);
+    p.up(ui::fire.cx(),ui::fire.cy(),write);
+    p.feedback(playedMeter,15);
+    assert(p.pianoPart()==Campana&&bellTarget.velocity==122);
+    p.feedback(playedMeter,17);
+    assert(p.pianoPart()==Macho);
+    click(ui::slot(Campana));click(ui::tab(10));
+    enter(pm::ui::HandSurface::dial(1).value,"76");
+    assert(bellTarget.value(1)==76);
+    click(ui::bellStrike);
+    assert(p.sendTouch&&p.pending.aim.point.y==76);
+    auto knob=ui::bellStroke().knob;
     p.down(knob.cx(),knob.cy(),false,-1,write);
     p.move(knob.cx(),knob.cy()-200,write);p.up(knob.cx(),knob.cy()-200,write);
     assert(int(p.values()[Art])==LeftOpen);
@@ -84,6 +126,67 @@ int main(){
         p.scene(p.pose);mesh.build(p.pose);
         assert(!mesh.triangles.empty()&&mesh.ids.size()*3==mesh.triangles.size());
         for(auto v:mesh.triangles)assert(std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z));
+    }
+    Workshop live;
+    auto set=[&](int i,float v){live.feedback(i,v);};
+    auto press=[&](ui::Rect r){live.down(r.cx(),r.cy(),false,-1,set);live.up(r.cx(),r.cy(),set);};
+    press(ui::tab(10));assert(live.page==10);
+    using Layout=pm::ui::HandSurface;
+    press(Layout::dial(0).value);live.type('8',set);live.type('3',set);live.type(13,set);
+    press(Layout::record);
+    press(Layout::fire);
+    press(Layout::record);
+    assert(!live.take.bpm);
+    auto midi=std::fopen(live.file,"rb");
+    unsigned char bytes[512]{};
+    assert(midi);
+    auto n=std::fread(bytes,1,sizeof bytes,midi);
+    std::fclose(midi);
+    assert(n>30&&!std::memcmp(bytes,"MThd",4));
+    unsigned char aimX[]={0xb0,102,83};
+    assert(std::search(bytes,bytes+n,aimX,aimX+3)!=bytes+n);
+    assert(live.sendTouch&&live.pending.aim.point.x==83&&live.pending.velocity==108);
+    live.sendTouch=false;
+    press(Layout::area(0));live.pose.mics=false;
+    // Find a point on the head using projected triangles, then repeat the
+    // same click as a resting hand and as a drag that should only orbit.
+    int x=ui::stage.cx(),y=ui::stage.cy(),part=-1;
+    for(int t=ui::stage.y+10;t<ui::stage.y+ui::stage.h;t+=6){
+        part=live.hitTest(x,t);
+        if(part==0&&live.picked.face==1){y=t;break;}
+    }
+    assert(part==0&&live.picked.face==1);
+    auto location=live.picked;
+    live.down(x,y,false,part,set);live.up(x,y,set);
+    assert(live.sendTouch&&live.pending.aim.point==location);
+    live.sendTouch=false;press(Layout::place);
+    live.down(x,y,false,part,set);live.up(x,y,set);
+    assert(live.sendTouch&&!live.pending.velocity&&live.pending.aim.point==location);
+    live.sendTouch=false;live.down(x,y,false,part,set);live.move(x+30,y,set);live.up(x+30,y,set);
+    assert(!live.sendTouch);
+    // A visible triangle on each bell face must be playable from the
+    // corresponding camera preset. A secondary click keeps that location.
+    live.select(Campana);
+    for(int area=1;area<=3;area++){
+        press(Layout::area(area-1));
+        live.scene(live.pose);
+        dueto::Mesh bell;
+        bell.capture=true;
+        bell.build(live.pose);
+        bool found=false;
+        for(const auto& p:bell.patches){
+            if(p.area!=area||p.uv[0].y!=.5f)continue;
+            auto t=bell.triangles.data()+p.first;
+            int bx=ui::stage.cx()+std::lround((t[0].x+t[1].x+t[2].x)/3);
+            int by=ui::stage.cy()-std::lround((t[0].y+t[1].y+t[2].y)/3);
+            if(!ui::stage.contains(bx,by)||live.hitTest(bx,by)!=Campana||live.picked.face!=area)continue;
+            live.sendTouch=false;
+            live.down(bx,by,true,Campana,set);live.up(bx,by,set);
+            assert(live.sendTouch&&live.pending.part==Campana&&live.pending.art==Thumb);
+            assert(live.pending.aim.point==live.picked);
+            found=true;break;
+        }
+        assert(found);
     }
     std::puts("Picker, key range, knobs and entry, kit, CC Learn, grid, MIDI export and geometry passed");
 }

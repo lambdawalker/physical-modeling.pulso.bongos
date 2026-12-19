@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
+#include "vendor/pulso/common/include/pm/ui/hand_surface.hpp"
 
 using Canvas = pm::ui::Canvas<1120, 800>;
 namespace ui {
@@ -28,10 +29,21 @@ constexpr Rect toggle(int j){
 constexpr Rect flatPad(int i){return {29+i%4*151,135+i/4*92,145,86};}
 constexpr Rect caption{stage.cx()-130,stage.y+stage.h-39,260,31};
 constexpr Rect tabs{16,584,1088,42};
-constexpr Rect tab(int j){return {21+j*108,589,106,32};}
+constexpr Rect tab(int j){return {21+j*98,589,96,32};}
 using pm::ui::Piano;
 constexpr Rect articulation=Piano::articulation,fire=Piano::fire;
 constexpr Rect articulationStep(int i){return Piano::step(i);}
+constexpr Rect bellArea(int i){return {28+59*i,650,54,29};}
+constexpr Rect bellStrike{205,650,59,29};
+constexpr pm::ui::Dial bellDial(int i){
+    int x=65+80*i;
+    return {{x-24,706,48,48},{x-35,754,70,23},{}};
+}
+constexpr pm::ui::Dial bellStroke(){
+    auto dial=pm::ui::HandSurface::dial(3);
+    dial.cc={dial.knob.cx()-35,289,70,21};
+    return dial;
+}
 constexpr Rect keyboard=Piano::frame,keys=Piano::area,rail=Piano::rail;
 constexpr Rect side{660,120,444,452},mute{954,79,70,30},solo{1030,79,72,30};
 constexpr Rect row(int j,int count=7){return {674,129+j*(434/count),416,434/count-1};}

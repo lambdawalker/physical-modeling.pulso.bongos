@@ -31,7 +31,12 @@ to mix them independently. The campana always has its own profile.
 Drag the view to rotate. Scroll to zoom. Try left and right clicks on the
 skins, rims and bell. Drag a mic to change its angle and distance. The four
 icons switch between 3D and pads, and toggle vibration, hands and mics.
-Drag the articulation knob and click the stroke name to hear it.
+On a bongo, drag the articulation knob and click the stroke name to hear it.
+Play Campana to switch that panel to Front, Bend, Side and Strike. Drag X,
+Y and Velocity or click a number to type it. Right-click Strike to mute.
+Play either bongo to restore its articulation panel. MIDI switches the
+panel without changing the part being edited. Surface shares the bell
+target and has a Stroke knob for the bell articulation.
 Use the small Play switches to bypass individual variations.
 
 MIDI 36-47 plays the macho, 48-59 the hembra, 60-71 the campana.
@@ -79,3 +84,17 @@ MIDI exports and kits are stored in the .dueto folder in your home directory.
 Dueto Multi sends stereo pairs 1-4 to macho, hembra, campana and room.
 
 https://github.com/lambdawalker/physical-modeling.bongos
+
+
+Surface
+Choose Head, Rim or Shell. Click in 3D or set X, Y and Velocity and press
+Strike. On Head, (64,64) is the center. On Rim and Shell, X goes around
+the drum and Y goes from bottom to top. Place damper sets a second point
+on the head. Use Pressure to hear it. Right-click Place damper to clear.
+On Campana, use Front, Bend or Side. X runs across each face and Y goes
+from lip to crown. Right-click for a muted hit.
+Send CC104 (0, 64 or 127), CC102 (X) and CC103 (Y) before a note.
+CC108/109 turn and spread the fingers. CC106/107 position the damping
+hand on the drum channel. CC20 restores classic strike position. CC121
+clears both targets. Record MIDI then Stop & save writes the editor take
+to ~/.dueto/surface1.mid for slot 1. Keep channels and factory CCs on playback.
