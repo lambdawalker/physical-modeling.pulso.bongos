@@ -15,7 +15,7 @@ The Dueto martillo articulation combines an accented finger strike and a planted
 - Compare [four dry pairs](../Demos/Pairs.wav) in order of Studio II, Coral Glass, Mini Wood and Sol de Cuba. Each plays an open macho followed by an open hembra at velocity 101. Listen for the tonal ring just after the initial attack and the time it takes to fade.
 - [Strokes](../Demos/Strokes.wav) plays one second per articulation, ordered by the selector. The hembra starts at 16 seconds and the bell at 32. Each choke follows an open note by 65 ms.
 - On Studio II, compare the center with a fingertip near the edge. Raise **Contact area** to average over a wider region of the skin. Change **Lug imbalance** to hear a split resonance. Compare the tail of two open notes with different thumb release times.
-- Set room return and mic bleed to zero in Multi. Play the macho and listen only to the hembra bus. Raise bridge coupling, then turn it off. This small mechanical transfer is independent of microphone bleed. It never drives the bell.
+- Choose By instrument in Multi, enable Sympathetic and set room return and mic bleed to zero. Play the macho and listen only to the hembra bus. Raise bridge coupling, then turn it off. This small mechanical transfer is independent of microphone bleed. It never drives the bell.
 
 ## Building the profiles
 
@@ -52,7 +52,7 @@ The [engine](../Source/Engine.hpp) keeps one resonant state per physical instrum
 2. **Skin and body.** Sixteen membrane modes use tabulated circular membrane shapes. [The voice model](../Source/Membrane.hpp) fits selected modal frequencies to the pair and estimates higher modes from Bessel roots. The main frequency scales inversely with diameter and with the square root of head mass. Two shell modes and two air modes add body. Temperature, port opening and shell dimensions affect the air response.
 3. **Damping.** Thumb position changes how strongly the hand absorbs each mode. The pressure envelope applies loss every sample. Release can preserve part of the remaining vibration. It cannot regenerate lost energy. Moving CC1 takes over from the instantaneous pressure over 5 ms. Stroke-specific muting and aftertouch add to the pressure.
 4. **Bridge.** A rotation between selected quadrature components of the two voices transfers energy while conserving their combined squared magnitude before loss. This approximates weak coupling in a joined pair. The steel or bronze bell has an independent set of 20 inharmonic modes and stick contacts.
-5. **Recording.** Mic response, distance, axis, bleed, panning and room send feed the stereo mix or four stereo buses. The room is a four-delay feedback network. The output uses a soft saturator. Summing a loud Multi mix externally may differ from the stereo limiter.
+5. **Recording.** Mic response, distance, axis, bleed, panning and room send feed the stereo mix. In [Dueto Multi](../README.md#dueto-multi-routing), By instrument sends the three parts to pairs 1–3 and Room to 4. By mic uses pairs 5–7 for B. The room is a four-delay feedback network. The output uses a soft saturator. Summing a loud Multi mix externally may differ from the stereo limiter.
 
 This reduced modal model approximates skin stretch, stick rebound and the vibrating air column. It does not solve the full fluid and structure interaction. The animated head motion is exaggerated for visibility.
 

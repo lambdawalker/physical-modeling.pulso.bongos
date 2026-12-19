@@ -150,9 +150,25 @@ In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pa
 
 MODEL + I/O
 
-Use Bodies, Contact and Player to enable the models individually. Inspect
-shows the live spectrum and an animated mode diagram. Drop a room WAV
-onto the standalone window, enable Custom IR and drag IR level vertically.
-The standalone always mixes to stereo. In the Multi plug-in, click One mix
-in Outputs to choose By instrument or By mic. Room uses pair 4 in both
-split modes. By mic adds the B capsules on pairs 5 through 7.
+Play the martillo as even eighths. In the factory map use MIDI 39, 38, 36,
+37, 39, 38, 48, 37. Listen for the low hembra answering on beat four. P (45)
+chokes the macho. Play MIDI 60 on channel 1 for a campana answer. The high
+drum, low drum and bell have independent ranges.
+
+Play MIDI 60 while changing Wall in Bodies. Return to the heads for Tension.
+The bridge couples the two drums and leaves the bell independent.
+
+Open Model + I/O beside Mic + FX. Player starts on Experienced with Humanize
+enabled. In Inspect, compare the live spectrum with the slow-motion mode
+illustration.
+
+In Outputs, try Close or Overhead. Live stage enables microphone B. Turn on
+Pickup 3D to see each pattern. Drop a room WAV on the standalone window,
+enable Custom IR and drag IR level vertically. In the VST3 use Import WAV.
+
+The standalone and regular VST3 mix to stereo. Multi starts on One mix on
+pair 1. In Outputs keep Independent outs on and click the route name.
+
+By instrument combines A and B. Macho, hembra and campana use pairs 1, 2 and
+3. Room uses pair 4. By mic leaves A in place and adds B on pairs 5 through
+7. If B is silent, check its pattern and enable the pair in the host.

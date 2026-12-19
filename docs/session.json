@@ -1,0 +1,22 @@
+{
+  "title": "Answer the high drum",
+  "keys": "R E Q W R E A W",
+  "phrase": "Play the martillo as even eighths. In the factory map use MIDI 39, 38, 36, 37, 39, 38, 48, 37. Listen for the low hembra answering on beat four.",
+  "stop": "P (45) chokes the macho. Play MIDI 60 on channel 1 for a campana answer. The high drum, low drum and bell have independent ranges.",
+  "alt": "Dueto instrument view showing the macho, hembra and campana",
+  "steps": [
+    [
+      "Compare the heads",
+      "With the room and mic bleed down, hit the macho. Listen to the hembra return as you enable Sympathetic and raise coupling."
+    ],
+    [
+      "Try metal",
+      "Play MIDI 60 while changing Wall in Bodies. Return to the heads for Tension. The bridge couples the two drums and leaves the bell independent."
+    ],
+    [
+      "Inspect the bell",
+      "Set damper Pressure to zero and select Part 3 in Bodies. In Inspect, cycle Mode to compare the approximate bell shape with the membranes on Parts 1 and 2."
+    ]
+  ],
+  "pairs": "Macho, hembra and campana use pairs 1, 2 and 3."
+}
