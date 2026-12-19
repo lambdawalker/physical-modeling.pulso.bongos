@@ -39,6 +39,11 @@ struct CairoPainter final : ui::Painter {
     void color(unsigned rgb){
         cairo_set_source_rgb(c,(rgb>>16)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.);
     }
+    void tint(ui::Rect r,unsigned rgb,int opacity) override {
+        cairo_set_source_rgba(c,(rgb>>16)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.,opacity/255.);
+        cairo_rectangle(c,r.x,r.y,r.w,r.h);
+        cairo_fill(c);
+    }
     void fill(ui::Rect r,unsigned rgb,int radius=0) override {
         if(r.w<=0||r.h<=0)return;
         color(rgb);
@@ -156,7 +161,7 @@ class Editor final : public UI {
         sendNote(0,k,velocity);sendNote(0,k,0);
     }
     void uiFocus(bool focus,CrossingMode) override {
-        if(!focus){endStudio();wk.studioPanel.blur();}
+        if(!focus){endStudio();wk.studioPanel.blur();wk.keyEditor.drag=-1;}
         if(focus)return;
         finish();wk.drag=Workshop::Idle;wk.target=-1;
         std::fill_n(held,std::size(held),false);
@@ -207,7 +212,7 @@ class Editor final : public UI {
             finish();
             bool before=threeD;
             int item=-1;
-            if(threeD&&!wk.picking&&ui::stage.contains(x,y))item=wk.hitTest(x,y);
+            if(threeD&&!wk.picking&&!wk.keyEditor.open()&&ui::stage.contains(x,y))item=wk.hitTest(x,y);
             play(wk.down(x,y,e.button==kMouseButtonRight,item,update));
 #ifndef DUETO_PORTABLE_UI
             if(before!=threeD){if(threeD)renderer.open();else renderer.close(&viewport);}
