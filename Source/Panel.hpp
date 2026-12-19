@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "EditorLayout.hpp"
 struct Workshop {
+    pm::ui::StudioPanel studioPanel{total,ui::stage,false,.45f,2.1f};
+    bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
+    pm::ui::MicStrip micStrip()const{
+        int i=base()+Mic,j=base()+Distance,k=base()+Axis;
+        return {current,i,j,k,a[i],a[j],a[k],1,4,100,85};
+    }
+
     using Time=std::chrono::steady_clock;
     Time::time_point hits[maxSlots]{},played[phraseBase]{};
     int current=0,page=0,last=-1,hover=-1,bar=0,step=0;
@@ -103,7 +111,7 @@ struct Workshop {
         if(focus)pose.focus=true;
         pose.pitch=bell?(j==0?1.24f:j==1?.78f:.25f):(j==0?1.14f:j==1?.53f:.18f);
         pose.yaw=bell?(j==0?0.f:j==1?.86f:1.45f):0.f;
-        pose.zoom=1;
+        pose.zoom=1;pose.pan={};
     }
     int hitTest(int x,int y){
         scene(pose);

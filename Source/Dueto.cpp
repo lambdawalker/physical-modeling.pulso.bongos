@@ -4,10 +4,11 @@
 #include "vendor/pulso/common/include/pm/midi/order.hpp"
 START_NAMESPACE_DISTRHO
 class Dueto final : public Plugin {
+    static constexpr unsigned fxStart=total;
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Dueto():Plugin(total,0,0){}
+    Dueto():Plugin(fxStart+pm::dsp::studio::microphone,0,0){}
     // Transient DPF editor messages. There are no new persistent state keys.
     void setState(const char* key,const char* value) override{
         strikeHand::Touch t;
@@ -30,6 +31,12 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override{
+        if(i>=fxStart){
+            auto& control=a;
+            unsigned field=i-fxStart;
+#include "vendor/pulso/common/include/pm/dsp/studio_parameter.inc"
+            return;
+        }
         auto& executionParam=a;
 #include "vendor/pulso/common/include/pm/play/parameter.inc"
         auto k=spec(i);
@@ -74,8 +81,12 @@ public:
             }
         }
     }
-    float getParameterValue(uint32_t i) const override{return engine.getParameterValue(i);}
-    void setParameterValue(uint32_t i,float v) override{engine.setParameterValue(i,v);}
+    float getParameterValue(uint32_t i) const override{
+        if(i>=fxStart)return engine.studio.get(i-fxStart);
+        return engine.getParameterValue(i);}
+    void setParameterValue(uint32_t i,float v) override{
+        if(i>=fxStart){engine.studio.set(i-fxStart,v);return;}
+        engine.setParameterValue(i,v);}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
         auto& pos=getTimePosition();auto& b=pos.bbt;

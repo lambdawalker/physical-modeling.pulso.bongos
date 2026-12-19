@@ -85,7 +85,7 @@ struct Voice {
     double f0=0,tail=0,drift=0,env=0,high=0,bite=0,air=0;
     double from=0,to=0,held=0,at=0,wait=0,length=0,aftertouch=0;
     double curve=0,grip=0,contact=0,stretch=0,tight=0,burst=0,hiPass=0,loPass=0;
-    double micLP=0,motion=0;
+    double motion=0;
     bool left=false,metal=false;
     double randSigned(){
         rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;
