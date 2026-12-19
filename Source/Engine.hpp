@@ -295,7 +295,9 @@ struct Engine {
             int n=slots(a);
             for(int d=0;d<n;d++){
                 auto& q=mix[d];auto& voice=voices[d];
-                double value=voice.alive?voice.tick(a+baseFor(d),rate):0;
+                // Let the mic and compressor settle silently after a choke.
+                if(!voice.alive){studio.process(d,0);continue;}
+                double value=voice.tick(a+baseFor(d),rate);
                 sum+=dry[d]=q.gain*studio.process(d,value);
             }
             for(int d=0;d<n;d++){
