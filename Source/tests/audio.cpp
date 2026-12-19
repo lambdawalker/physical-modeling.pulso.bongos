@@ -205,6 +205,17 @@ static void surface(){
     auto bell=[&](unsigned char area,unsigned char x,unsigned char y){
         return play({{0,{178,104,area}},{0,{178,102,x}},{0,{178,103,y}},{0,{146,60,105}}});
     };
+    // GM remaps the note number, preserving the channel's XY target.
+    for(int part=0;part<3;part++){
+        auto gm=std::make_unique<Engine>();
+        gm->setParameterValue(GMMode,1);
+        unsigned char key=part==Campana?56:60+part;
+        auto signal=render(*gm,{{0,{185,104,64}},{0,{185,102,83}},{0,{185,103,72}},
+            {0,{153,key,105}}},6000);
+        unsigned char note=firstNote+12*part;
+        assert(signal==play({{0,{176,104,64}},{0,{176,102,83}},{0,{176,103,72}},
+            {0,{144,note,105}}}));
+    }
     for(unsigned char y:{0,48,127}){
         assert(bell(0,0,y)==bell(64,127,y));
         assert(bell(127,127,y)==bell(64,0,y));

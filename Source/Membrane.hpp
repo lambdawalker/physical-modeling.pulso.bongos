@@ -3,6 +3,7 @@
 #include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
 #include "vendor/pulso/common/include/pm/dsp/radial_modes.hpp"
 #include "Controls.hpp"
+#include <optional>
 #include "vendor/pulso/common/include/pm/engines/strike/hand.hpp"
 #include "vendor/pulso/common/include/pm/engines/strike/excitation.hpp"
 namespace strikeHand = pm::engines::strike::hand;
@@ -152,16 +153,14 @@ struct Voice {
         return side(1)*std::cos(.5*pi*x)+front(0)*std::sin(.5*pi*x);
     }
     void project(Impulse& hit,const float* p,const Strike& h,int art,double r,double angle,
-                 double area,double firm,double power,double side,double rate){
+                 double area,double firm,double power,double side,double rate,
+                 const std::optional<strikeHand::Fingers>& pads,double shift){
         double tilt=std::sin(angle);
         double tone=power*h.tone*(1-.23*grip)*(.98-.21*tilt);
         double phi=side*(.39+.41*angle),cup=p[Cup]*.01;
         auto point=strikePoint.point;
-        bool head=!metal&&point.face==strikeHand::head;
-        strikeHand::Fingers pads(strikePoint,area);
-        double shift=head?r-.987*strikeHand::Disk(point).radius():0;
-        double edge=head?pm::engines::strike::edgeOverlap(1-r,.06+.17*area):0;
-        if(!metal&&point.face&&!head)phi=strikeHand::tau*(point.x/127.-.5);
+        double edge=pads?pm::engines::strike::edgeOverlap(1-r,.06+.17*area):0;
+        if(!metal&&point.face&&!pads)phi=strikeHand::tau*(point.x/127.-.5);
         for(int j=0;j<N;j++){
             double weight;
             if(metal){
@@ -185,8 +184,8 @@ struct Voice {
                     j==3?1.02*model(p).edge*h.bright:
                     (.44+firm)*h.bright*.98/std::pow(mode.root/3.83,1.2);
                 if(art==Martillo&&j==3)dist*=1.38;
-                if(head){
-                    double contactWeight=pads.project([&](double pos,double azimuth){
+                if(pads){
+                    double contactWeight=pads->project([&](double pos,double azimuth){
                         return shape(j,pos+shift)*angular(azimuth);
                     });
                     weight=tone*contactWeight*roll*dist;
@@ -275,6 +274,10 @@ struct Voice {
             burst=std::exp(-1./(rate*(.0064+.0022*area)));
             noise*=1.53;
         }
+        // Reuse one footprint across the delayed contacts of a roll or flam.
+        // A stick on the bell and classic strokes need no finger projection.
+        std::optional<strikeHand::Fingers> pads;
+        if(!metal&&point.face==strikeHand::head)pads.emplace(aim,area);
         next=0;nContacts=art==Roll?4:2;
         for(int i=0;i<nContacts;i++){
             auto& k=contacts[i];
@@ -296,7 +299,7 @@ struct Voice {
                 if(art==Flam)hand=-hand;
             }
             k.tap=noise*power;
-            project(k,p,h,art,pos,angle,area,firm,power,hand,rate);
+            project(k,p,h,art,pos,angle,area,firm,power,hand,rate,pads,pos-r);
         }
         code=((count&15)<<20)|(int(left)<<19)|(int(r*255)<<11)|(art<<7)|velocity;
     }
