@@ -31,7 +31,7 @@ struct Engine {
         return false;
     }
     float a[total]{};
-    std::bitset<globalEnd> changes;
+    std::bitset<Gestures::end> changes;
     sound::Voice voices[maxSlots];
     pm::dsp::Room space;
     double phase=0,groove=0;
@@ -63,6 +63,7 @@ struct Engine {
         if(i<slotsId&&i%stride==Hit)return float(voices[slotOf(i)].code);
         if(i<slotsId&&i%stride==Energy)return float(std::min(1.,voices[slotOf(i)].motion));
         if(i>=total)return 0;
+        if(i>=gestureStart)return a[i];
         if(i==playedMeter)return a[playedMeter];
         if(i>=handMeter){
             auto& hit=voices[i-handMeter].strikePoint;
@@ -106,7 +107,8 @@ struct Engine {
         }
     }
     void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={}){
-        if(b>=slots(a)||!velocity)return;
+        if(b<0||b>=slots(a)||!velocity)return;
+        if(art>=strokes&&(!Gestures::drum(b)||!Gestures::direct(art)))return;
         voices[b].strike(a+baseFor(b),a,art,velocity,rate,aim);
         // Per-voice meters arrive in slot order, even for interleaved hits.
         // Preserve actual playing order and distinguish repeated hits after
@@ -115,7 +117,7 @@ struct Engine {
             int serial=(int(a[playedMeter])/4+1)%65536;
             a[playedMeter]=float(4*serial+1+b);
         }
-        if(b!=Campana&&art!=Choke&&a[Coupling]>0)
+        if(b!=Campana&&art!=Choke&&art!=gestures::press&&a[Coupling]>0)
             voices[1-b].wake(a+baseFor(1-b),a,rate);
     }
     void bridge(){
@@ -199,6 +201,11 @@ struct Engine {
                     if(id>=0){
                         float value=ccValue(id,v);
                         if(id<slotsId&&id%stride==Pressure&&a[id]==value)voices[slotOf(id)].takeover(value);
+                        // An explicit legacy selection wins even if CC26 repeats its value.
+                        if(id<slotsId&&id%stride==Art&&Gestures::drum(slotOf(id))){
+                            int g=Gestures::id(slotOf(id));
+                            setParameterValue(g,0);changes.set(g);
+                        }
                         setParameterValue(id,value);changes.set(id);
                         update(t);
                     }else if(k==64&&ch<maxSlots)voices[ch].aftertouch=v/127.;
@@ -213,7 +220,9 @@ struct Engine {
                         update(t);
                     }else if(k>=firstNote&&k<firstNote+phraseBase){
                         int d=(k-firstNote)/12,art=(k-firstNote)%12;
-                        hit(d,art?art:int(a[baseFor(d)+Art]),v,rate,aims[ch]);
+                        hit(d,art?art:selectedAction(a,d),v,rate,aims[ch]);
+                    }else if(Gestures::drum(ch)&&Gestures::direct(k)){
+                        hit(ch,k,v,rate,aims[ch]);
                     }else if(k>=24&&k<=28&&ch<maxSlots)hit(ch,k==27?Open:k==28?LeftOpen:MutedSlap+k-24,v,rate,aims[ch]);
                 }
             }

@@ -30,6 +30,7 @@ struct Workshop {
         // Finish typing or dragging on the control where the edit began.
         int id=input.active()?input.id:drag==SurfaceDial||drag==Parameter?target:-1;
         if(id>=firstBellDial)return Campana;
+        if(Gestures::selector(id))return id-gestureStart;
         if(id>=0&&id<slotsId&&id%stride==Art&&slotOf(id)!=Campana)return slotOf(id);
         return playedPart<0?current:playedPart;
     }
@@ -81,12 +82,17 @@ struct Workshop {
     }
     void tap(int part,bool alternate){
         auto& surface=surfaces[part];
-        int art=alternate?(part==Campana?Thumb:OpenSlap):int(a[baseFor(part)+Art]);
+        int art=alternate?(part==Campana?Thumb:OpenSlap):selectedAction(a,part);
         pending={surface.aim,part,art,surface.velocity};
         sendTouch=true;
-        int key=art==Open?27:art==LeftOpen?28:art<12?firstNote+12*part+art:24+art-12;
+        int key=actionKey(part,art);
         take.add(pending,key);
         select(part);
+    }
+    int dialValue(int d)const{
+        int v=int(a[Gestures::id(d)]);
+        // A fresh classic open drum uses the same flat-finger contact.
+        return !v&&int(a[baseFor(d)+Art])==Open?1:v;
     }
     int rows()const{return page==1?9:7;}
     int base()const{return baseFor(current);}
@@ -114,6 +120,7 @@ struct Workshop {
     }
     void feedback(int id,float v){
         if(v==a[id])return;
+        if(id>=gestureStart){a[id]=v;dirty=true;return;}
         if(id<slotsId&&id%stride==Pressure)take.pressure(slotOf(id),v);
         if(id==playedMeter){
             playedPart=(int(v+.5f)&3)-1;
@@ -128,10 +135,10 @@ struct Workshop {
         a[id]=v;dirty=true;
         if(id<slotsId&&id%stride==Hit&&v){
             last=slotOf(id);
-            int art=(int(v)>>7)&15;
+            int art=gestures::actionOf(int(v));
             hits[last]=Time::now();
             if(art<12)played[last*12+art]=hits[last];
-            if(art==a[baseFor(last)+Art])played[last*12]=hits[last];
+            if(art==selectedAction(a,last))played[last*12]=hits[last];
         }
     }
     static float age(Time::time_point from){return std::chrono::duration<float>(Time::now()-from).count();}
@@ -139,8 +146,8 @@ struct Workshop {
     bool moving()const{return last>=0&&age(hits[last])<(pose.mode==3?1.9f:1.f);}
     void caption(ui::Painter& g)const{
         int v=int(a[baseFor(last)+Hit]);char txt[80];
-        int art=(v>>7)&15;
-        snprintf(txt,sizeof txt,"%s   /   %s   /   %s",parts[last],strokeName(last,art),v&(1<<19)?"L":"R");
+        int art=gestures::actionOf(v);
+        snprintf(txt,sizeof txt,"%s   /   %s   /   %s",parts[last],actionName(last,art),v&(1<<19)?"L":"R");
         g.frame(ui::caption,ui::well,6);g.center(ui::caption,txt,ui::amber,ui::bold);
     }
     void scene(dueto::Pose& camera){
@@ -156,7 +163,11 @@ struct Workshop {
             x.hz=pitch(p);x.decay=model(p).decay*p[Decay]*.01f;
             x.cup=p[Cup]*.01f;x.span=p[Span]*.01f;x.pressure=p[Pressure]*.01f;
             int code=int(p[Hit]);x.time=age(hits[b]);x.left=(code&(1<<19));
-            x.art=(code>>7)&15;x.force=(code&127)/127.f;
+            x.art=gestures::actionOf(code);
+            // Use the renderer's non-impact contact and sliding hand poses.
+            if(x.art==gestures::press)x.art=Choke;
+            if(x.art==gestures::rub)x.art=14;
+            x.force=(code&127)/127.f;
             bool preview=(b==current&&page==surfacePage)||(b==Campana&&pianoPart()==Campana);
             surfaces[b].pose(x,preview,b==bellPart);
             x.pos=x.time<.78f?((code>>11)&255)/255.f:std::clamp((b==Campana?.89f:.655f)+(p[Position]-50)*.0085f,.02f,.98f);
@@ -185,20 +196,20 @@ struct Workshop {
         if(i==base()+Diameter)return {"in",2,model(p).diameter*.01};
         if(i==base()+Height)return {"in",2,model(p).height*.01};
         if(i==base()+Decay)return {"s",2,model(p).decay*.01};
-        if(i==base()+Art)return {};
+        if(i==base()+Art||Gestures::selector(i))return {};
         return {k.unit,(k.high<=10||i==Master||i==base()+Volume||i==Humanize)?1:0};
     }
     template<class Write>void type(unsigned key,Write write){
         input.key(key,[&](int i,float v){
             if(i>=firstDial)setDial(i,v);
-            else if(i<total)write(i,clean(i,v));
+            else if(i<total)write(i,clean(i,Gestures::selector(i)?std::max(1.f,v):v));
             else changeStep(i-total,v,write);
         },[&](int i,int cc){assign(i,cc,write);});
         dirty=true;
     }
     template<class Write>void changeStep(int field,float v,Write write){
         auto h=selectedStep();
-        if(!h.velocity)h={Open,98};
+        if(!h.velocity)h={selectedAction(a,current),98};
         if(field)h.ms=int(std::round(std::clamp(v,-24.f,24.f)));
         else h.velocity=int(std::round(std::clamp(v,1.f,127.f)));
         edit(h,write);
@@ -219,10 +230,12 @@ struct Workshop {
     Step selectedStep()const{return score(a,-1,current,step);}
     template<class Write>void edit(Step h,Write write){
         if(!a[custom]){
+            for(int i=Gestures::end;i<total;i++)write(i,0);
             for(int b=0;b<maxSlots;b++)for(int s=0;s<32;s++)
                 write(grid(b,s),factoryStep(int(a[Preset]),b,s,slots(a)).pack());
             write(custom,1);
         }
+        Gestures::mark(a,current,step,h.art,write);
         write(grid(current,step),h.pack());
     }
     template<class Write>void move(int x,int y,Write write){
@@ -240,7 +253,7 @@ struct Workshop {
         }
         if(drag==Parameter){
             auto k=spec(target);
-            write(target,clean(target,turn.value(y,k.low,k.high)));
+            write(target,clean(target,turn.value(y,Gestures::selector(target)?1.f:k.low,k.high)));
         }
         if(drag==Velocity)changeStep(0,turn.value(y,1,127),write);
         if(drag==Timing)changeStep(1,turn.value(y,-24,24),write);
@@ -327,19 +340,23 @@ struct Workshop {
             if(in(bellStrike))tap(Campana,reverse);
             return -1;
         }
+        int gestureId=Gestures::id(part);
         if(in(articulationStep(0))||in(articulationStep(1))){
-            cycle(baseFor(part)+Art,in(articulationStep(0))?-1:1);return -1;
+            if(learn==-2){learn=gestureId;message="Move a controller";return -1;}
+            int dir=in(articulationStep(0))?-1:1;
+            write(gestureId,Gestures::step(dialValue(part),reverse?-dir:dir));
+            return -1;
         }
         if(in(fire))return part*12;
         auto press=[&](pm::ui::Dial dial,int i){
             if(!dial.contains(x,y))return false;
             if(learn==-2){learn=i;message="Move a controller";return true;}
             if(dial.start(input,i,x,y,units(i)))return true;
-            if(reverse)write(i,spec(i).start);
-            else {drag=Parameter;target=i;turn={y,a[i]};}
+            if(reverse)write(i,Gestures::selector(i)?1.f:spec(i).start);
+            else {drag=Parameter;target=i;turn={y,Gestures::selector(i)?float(dialValue(part)):a[i]};}
             return true;
         };
-        if(part!=Campana&&press(articulationDial,baseFor(part)+Art))return -1;
+        if(part!=Campana&&press(articulationDial,gestureId))return -1;
         if(page==surfacePage&&in(ui::side)){
             using Layout=pm::ui::HandSurface;
             auto& surface=surfaces[current];
@@ -409,7 +426,10 @@ struct Workshop {
         if(in(stage)){
             if(!threeD){
                 for(int j=0;j<strokes;j++)if(in(flatPad(j))){
-                    if(j==0||j>=12){write(base()+Art,j);return current*12;}
+                    if(j==0||j>=12){
+                        if(Gestures::drum(current))write(Gestures::id(current),0);
+                        write(base()+Art,j);return current*12;
+                    }
                     return current*12+j;
                 }
             }else if(contact>=100){
@@ -428,15 +448,16 @@ struct Workshop {
                 select(b);step=bar*16+j;
                 auto h=selectedStep();
                 if(reverse)edit({},write);
-                else if(!h.velocity)edit({int(values()[Art]),100},write);
+                else if(!h.velocity)edit({selectedAction(a,current),100},write);
             }
             if(in(stepButton(3))){
-                auto h=selectedStep();h.art=(h.art+(reverse?strokes-1:1))%strokes;
+                auto h=selectedStep();h.art=nextAction(current,h.art,reverse);
                 if(!h.velocity)h.velocity=98;
                 edit(h,write);
             }
             if(in(stepButton(4)))edit({},write);
             if(in(stepButton(5))){
+                for(int i=Gestures::end;i<total;i++)write(i,0);
                 for(int b=0;b<maxSlots;b++)for(int s=0;s<32;s++)write(grid(b,s),factoryStep(int(a[Preset]),b,s,slots(a)).pack());
                 write(custom,1);
             }

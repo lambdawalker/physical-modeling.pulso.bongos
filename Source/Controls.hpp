@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <vector>
+#include "vendor/pulso/common/include/pm/engines/strike/gestures.hpp"
 
 #include "Models.hpp"
 enum Stroke {Open,Thumb,Tip,Martillo,Bass,Muffled,OpenSlap,Touch,Rim,Choke,Press,Flam,MutedSlap,ShellTap,Roll,LeftOpen,strokes};
@@ -42,8 +43,36 @@ enum Global {
     Bpm,ClockMode,Preset,Swing,Humanize,Accent,Drift,Fatigue,VelocityCurve,Seed,FactoryCC,
     custom,Lefty,GMMode,globalEnd,gridStart=globalEnd,mapStart=gridStart+32*maxSlots,ccMeter=mapStart+16,
     phraseMeter,stepMeter,Peak,pointMeter,restMeter=pointMeter+maxSlots,handMeter=restMeter+maxSlots,
-    playedMeter=handMeter+maxSlots,total
+    playedMeter=handMeter+maxSlots,gestureStart
 };
+namespace gestures = pm::engines::strike::gesture;
+using Gestures = gestures::Bank<gestureStart,Campana,gestures::thumb>;
+constexpr int total=Gestures::total;
+inline int selectedAction(const float* a,int d){
+    return Gestures::selected(a,d,int(a[baseFor(d)+Art]));
+}
+inline const char* actionName(int d,int action){
+    if(Gestures::direct(action))return gestures::names[action-gestures::flat+1];
+    if(action<0||action>=strokes)return "?";
+    return strokeName(d,action);
+}
+inline const char* actionSymbol(int d,int action){
+    if(Gestures::direct(action))return gestures::symbols[action-gestures::flat];
+    if(action<0||action>=strokes)return "?";
+    return symbolFor(d,action);
+}
+inline int actionKey(int d,int action){
+    if(Gestures::direct(action))return action;
+    if(action==Open)return 27;
+    if(action==LeftOpen)return 28;
+    return action<12?firstNote+12*d+action:24+action-12;
+}
+inline int nextAction(int d,int action,bool reverse){
+    int count=strokes+(Gestures::drum(d)?Gestures::count:0);
+    int index=Gestures::direct(action)?strokes+action-gestures::flat:action;
+    index=(index+(reverse?count-1:1))%count;
+    return index<strokes?index:gestures::flat+index-strokes;
+}
 struct Control {
     const char *name,*symbol,*unit;
     float low,high,start;
@@ -97,9 +126,11 @@ static_assert(std::size(fields)==stride&&std::size(globals)==globalEnd-slotsId);
 constexpr int slots(const float*){return maxSlots;}
 constexpr int grid(int d,int step){return gridStart+32*d+step;}
 constexpr int slotOf(int i){return i<slotsId?i/stride:-1;}
-constexpr bool meter(int i){return i>=ccMeter||(i<slotsId&&i%stride>=Hit);}
+constexpr bool meter(int i){return (i>=ccMeter&&i<gestureStart)||(i<slotsId&&i%stride>=Hit);}
 constexpr int defaultPan[]={-25,28,6};
 inline Control spec(int i){
+    if(Gestures::selector(i))return {"Hand gesture","gesture","",0,Gestures::count,0,gestures::names};
+    if(i>=Gestures::end)return {"Gesture steps","gesture_steps","",0,65535,0,nullptr,true};
     if(i<slotsId){
         int b=i/stride,f=i%stride;auto k=fields[f];
         if(f==Profile){
@@ -165,10 +196,15 @@ inline float pitch(const float* p){
 inline int noteForAction(int n){return n>=phraseBase?phraseNote+n-phraseBase:firstNote+n;}
 struct Mapping {int cc,field;};
 constexpr Mapping factory[]={{1,Pressure},{20,Position},{21,Angle},{22,Release},{23,Delay},{24,FinalGrip},{25,Curve},{26,Art},{27,Hand},{28,Cup},{29,Snap},{10,Pan},{7,Volume}};
-inline int mapTarget(int v){int i=v/128-1;return i>=0&&i<globalEnd&&!meter(i)?i:-1;}
+inline int mapTarget(int v){int i=v/128-1;return i>=0&&(i<globalEnd||Gestures::selector(i))&&!meter(i)?i:-1;}
 inline int mapped(const float* a,int ch,int cc){
     for(int j=mapStart;j<ccMeter;j++)if(a[j]&&int(a[j])%128==cc)return mapTarget(int(a[j]));
     if(!a[FactoryCC]||ch<0||ch>=slots(a))return -1;
+    if(cc==gestures::cc&&Gestures::drum(ch)){
+        int i=Gestures::id(ch);
+        for(int j=mapStart;j<ccMeter;j++)if(mapTarget(int(a[j]))==i)return -1;
+        return i;
+    }
     for(auto m:factory)if(m.cc==cc){
         int i=baseFor(ch)+m.field;
         for(int j=mapStart;j<ccMeter;j++)if(mapTarget(int(a[j]))==i)return -1;
@@ -177,6 +213,7 @@ inline int mapped(const float* a,int ch,int cc){
     return -1;
 }
 inline float ccValue(int i,int v){
+    if(Gestures::selector(i))return Gestures::fromCC(v);
     auto k=spec(i);
     return clean(i,k.choices?std::floor((k.high+1)*v/128.f):k.low+(k.high-k.low)*v/127.f);
 }

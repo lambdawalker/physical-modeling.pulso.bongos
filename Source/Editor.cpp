@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoUI.hpp"
+#include "vendor/pulso/common/include/pm/engines/strike/gestures.hpp"
 #include "vendor/pulso/common/include/pm/ui/hand_surface.hpp"
 #include "vendor/pulso/common/include/pm/ui/piano.hpp"
 #include <vector>

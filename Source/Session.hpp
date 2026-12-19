@@ -29,6 +29,7 @@ template<class Write>void kit(int j,Write write){
     if(j>=8){
         for(int i=0;i<globalEnd;i++)if(!meter(i))write(i,spec(i).start);
         for(int i=gridStart;i<mapStart;i++)write(i,0);
+        for(int i=gestureStart;i<total;i++)write(i,0);
         if(j==8){
             write(Profile,14);write(stride+Profile,pairCount+14);
             write(2*stride+Profile,bellBase+1);
@@ -41,24 +42,29 @@ template<class Write>void kit(int j,Write write){
     FILE* f=std::fopen(file,j==1?"w":"r");
     if(!f){message="Slot missing or unavailable";return;}
     if(j==1){
-        std::fprintf(f,"DUETO 1\n");
+        std::fprintf(f,"DUETO 2\n");
         for(int i=0;i<ccMeter;i++)std::fprintf(f,"%.9g\n",meter(i)?0:a[i]);
+        for(int i=gestureStart;i<total;i++)std::fprintf(f,"%.9g\n",a[i]);
         bool failed=std::ferror(f);
         message=std::fclose(f)||failed?"Could not save kit":"Kit saved";return;
     }
-    std::array<float,ccMeter> data{};
+    std::array<float,total> data{};
     int version=0;
-    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&version==1;
+    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&(version==1||version==2);
     for(int i=0;i<ccMeter&&valid;i++)
+        valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];
+    if(version==2)for(int i=gestureStart;i<total&&valid;i++)
         valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];
     std::fclose(f);
     if(!valid){message="Invalid kit";return;}
     for(int i=0;i<ccMeter;i++)if(!meter(i))write(i,data[i]);
+    for(int i=gestureStart;i<total;i++)write(i,data[i]);
     reveal();message="Kit loaded";
 }
 int controller(int i)const{
     for(int n=mapStart;n<ccMeter;++n)if(mapTarget(int(a[n]))==i)return int(a[n])%128;
     int part=slotOf(i);
+    if(Gestures::selector(i))return mapped(a,i-gestureStart,gestures::cc)==i?gestures::cc:-1;
     for(auto m:factory)if(mapped(a,part<0?current:part,m.cc)==i)return m.cc;
     return -1;
 }
@@ -83,7 +89,7 @@ void saveMidi(){
         int tick=int(std::lround(120*stepTime(a,h,b,j,a[Bpm])));
         // Offset zero follows the live selector. Use the explicit open key
         // in exported grooves so a later selector change cannot alter them.
-        int key=h.art==Open?27:h.art==LeftOpen?28:h.art<12?36+12*b+h.art:24+h.art-12;
+        int key=actionKey(b,h.art);
         notes.push_back({tick,key,h.velocity+128*b});notes.push_back({std::min(3840,tick+38),key,128*b});
     }
     std::stable_sort(notes.begin(),notes.end(),[](auto x,auto y){return x.tick<y.tick;});

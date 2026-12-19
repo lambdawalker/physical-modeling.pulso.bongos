@@ -31,16 +31,22 @@ to mix them independently. The campana always has its own profile.
 Drag the view to rotate. Scroll to zoom. Try left and right clicks on the
 skins, rims and bell. Drag a mic to change its angle and distance. The four
 icons switch between 3D and pads, and toggle vibration, hands and mics.
-On a bongo, drag the articulation knob and click the stroke name to hear it.
+Hand gesture changes the hand contact. Set Position or Surface X/Y and
+Release separately. On channels 1-2, CC110 selects in equal bands.
+Notes 16-23 play flat fingers, palm, heel, fingertips, slap, press, rub
+and thumb directly. Press needs a ringing drum and pressure above zero.
+CC26 restores classic strokes. Use CC110 to return to gestures.
+
+On a bongo, drag the gesture knob and click the gesture name to hear it.
 Play Campana to switch that panel to Front, Bend, Side and Strike. Drag X,
 Y and Velocity or click a number to type it. Right-click Strike to mute.
-Play either bongo to restore its articulation panel. MIDI switches the
+Play either bongo to restore its hand gestures. MIDI switches the
 panel without changing the part being edited. Surface shares the bell
 target and has a Stroke knob for the bell articulation.
 Use the small Play switches to bypass individual variations.
 
 MIDI 36-47 plays the macho, 48-59 the hembra, 60-71 the campana.
-The first key plays the selected articulation. The default is open.
+The first key plays the selected gesture or bell stroke. The default is open.
 Offset   Drum                     Campana
   0      Selected (open tone)     Selected (mouth)
   1      Thumb                    Muted mouth
@@ -70,7 +76,7 @@ channel 10, where 60 and 61 play the two bongos and 56 plays the bell.
 
 On MIDI channels 1-3, CC1 sets thumb pressure or bell grip. CC20 moves the
 strike and CC21 changes angle. CC22-25 set opening time, hold, final pressure
-and release curve. CC26 selects one of 16 strokes in bands of 8, in offset
+and release curve. CC26 recalls one of 16 strokes in bands of 8, in offset
 order followed by notes 24, 25, 26 and 28. CC27-29 set hand, cup and snap.
 CC7 and CC10 set level and pan. CC64 or aftertouch adds damping.
 For MIDI Learn, choose Library, select MIDI Learn, touch a control and move
