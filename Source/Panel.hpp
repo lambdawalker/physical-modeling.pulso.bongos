@@ -220,6 +220,7 @@ struct Workshop {
             x.belly=model(p).belly*p[Belly]*.01f;
             x.rgb=model(p).color;x.skin=skin(p);x.wood=wood(p);
             x.tilt=p[Angle]*.01745f;x.axis=p[Axis];x.dist=p[Distance];x.mic=int(p[Mic]);
+            studioPanel.place(x,b,x.axis,x.dist,x.mic,{x.r,x.h*.5,x.r},1,.78);
             x.hz=pitch(p);x.decay=model(p).decay*p[Decay]*.01f;
             x.cup=p[Cup]*.01f;x.span=p[Span]*.01f;x.pressure=p[Pressure]*.01f;
             int code=int(p[Hit]);x.time=age(hits[b]);x.left=(code&(1<<19));

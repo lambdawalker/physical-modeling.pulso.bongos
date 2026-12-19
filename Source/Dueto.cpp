@@ -4,11 +4,12 @@
 #include "vendor/pulso/common/include/pm/midi/order.hpp"
 START_NAMESPACE_DISTRHO
 class Dueto final : public Plugin {
+    static constexpr unsigned fxCount=pm::dsp::studio::microphone;
     static constexpr unsigned fxStart=total;
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Dueto():Plugin(fxStart+pm::dsp::studio::microphone,0,0){}
+    Dueto():Plugin(fxStart+fxCount+pm::dsp::studio::extension(maxSlots),0,0){}
     // Transient DPF editor messages. There are no new persistent state keys.
     void setState(const char* key,const char* value) override{
         strikeHand::Touch t;
@@ -82,10 +83,10 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
-        if(i>=fxStart)return engine.studio.get(i-fxStart);
+        if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         return engine.getParameterValue(i);}
     void setParameterValue(uint32_t i,float v) override{
-        if(i>=fxStart){engine.studio.set(i-fxStart,v);return;}
+        if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         engine.setParameterValue(i,v);}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{

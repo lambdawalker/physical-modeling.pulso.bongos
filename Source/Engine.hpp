@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "vendor/pulso/common/include/pm/dsp/studio.hpp"
+#include "vendor/pulso/common/include/pm/dsp/radiation.hpp"
 #include <bitset>
 #include "Patterns.hpp"
 #include "Membrane.hpp"
@@ -58,7 +59,7 @@ struct Engine {
     void stopPhrase(){a[phraseMeter]=0;hostPhrase=false;groove=0;a[stepMeter]=0;}
     void resetVoice(int b){
         human[b].seed(unsigned(a[Seed]),b);
-        studio.channels[b]={};
+        studio.reset(b);
         voices[b]=sound::Voice{};voices[b].seed(unsigned(a[Seed]),b);
     }
     void activate(){
@@ -111,10 +112,20 @@ struct Engine {
             q.l=std::sqrt(.5-.5*pan);q.r=std::sqrt(.5+.5*pan);
             double axis=std::cos(p[Axis]*sound::pi/180);
             double distance=p[Distance];
-            q.gain=(p[Muted]||(solo&&!p[Solo]))?0:sound::gain(p[Volume])*(.68+.32*axis)*41/(distance+20);
+            q.gain=(p[Muted]||(solo&&!p[Solo]))?0:sound::gain(p[Volume])*(studio.physical(d)?1:(.68+.32*axis)*41/(distance+20));
             studio.prepare(d,int(p[Mic])+1,distance,p[Axis]);
+            if(!studio.field.input[d].scene.half.x)radiate(d,p,{});
             q.send=.01*p[Send];q.bleed=.0025*p[Bleed];
         }
+    }
+    void radiate(int b,const float* p,strikeHand::Aim aim){
+        auto q=aim.point;
+        double x=q.face?q.x/127.:.5,y=q.face?q.y/127.:.5-.5*p[Position]*.01;
+        if(b==Campana){
+            studio.emit(b,pm::acoustic::bell({height(p)*1.27,diameter(p)*1.27,height(p)*.68},q.face,x,y));
+            return;
+        }
+        studio.emit(b,pm::acoustic::drum(diameter(p)*1.27,height(p)*2.54,q.face,x,y));
     }
     void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={},const pm::play::Profile* execution=nullptr){
         if(b<0||b>=slots(a)||!velocity)return;
@@ -146,6 +157,7 @@ struct Engine {
         }
         velocity=rng.midi(velocity,depth(Strength),1);
         voices[b].strike(patch,a,art,velocity,rate,aim);
+        if(art!=Choke&&art!=gestures::press)radiate(b,patch,aim);
         if(art!=gestures::press&&art!=Choke)voices[b].slideOffset=patch[Slide]-a[baseFor(b)+Slide];
         // Per-voice meters arrive in slot order, even for interleaved hits.
         // Preserve actual playing order and distinguish repeated hits after
@@ -197,7 +209,7 @@ struct Engine {
         double bpm=0,inc=0;
         bool running=false;
         auto update=[&](int frame){
-            route(rate);
+            studio.bpm=hostBpm>0?hostBpm:a[Bpm];route(rate);
             bool sync=a[ClockMode]==2&&hostBpm>0;
             running=a[ClockMode]==1||(sync&&playing);
             bpm=(sync||(a[phraseMeter]&&hostBpm>0&&a[ClockMode]!=1))?std::clamp(hostBpm,20.,400.):a[Bpm];
@@ -296,8 +308,8 @@ struct Engine {
             for(int d=0;d<n;d++){
                 auto& q=mix[d];auto& voice=voices[d];
                 // Let the mic and compressor settle silently after a choke.
-                if(!voice.alive){studio.process(d,0);continue;}
-                double value=voice.tick(a+baseFor(d),rate);
+                if(!voice.alive&&!studio.physical(d)){studio.process(d,0);continue;}
+                double value=voice.alive?voice.tick(a+baseFor(d),rate):0;
                 sum+=dry[d]=q.gain*studio.process(d,value);
             }
             for(int d=0;d<n;d++){
@@ -305,12 +317,14 @@ struct Engine {
                 if(!q.gain)continue;
                 double x=master*(dry[d]+q.bleed*(sum-dry[d]));
                 send+=x*q.send;
-                if(multi){out[2*d][t]=protect(x*q.l);out[2*d+1][t]=protect(x*q.r);}
+                if(multi){double u=x*q.l,v=x*q.r;studio.limit(u,v,d);out[2*d][t]=protect(u);out[2*d+1][t]=protect(v);}
                 l+=x*q.l;r+=x*q.r;
             }
             double wl=0,wr=0;space.tick(float(send),wl,wr,rate);
             wl*=room;wr*=room;
             studio.wet.add(.5*(l+r),wl,wr);
+            if(multi)studio.limit(wl,wr);
+            else {l+=wl;r+=wr;studio.limit(l,r);wl=wr=0;}
             if(multi){out[6][t]=protect(wl);out[7][t]=protect(wr);}
             else {out[0][t]=protect(l+wl);out[1][t]=protect(r+wr);}
             peak=std::max({peak,std::abs(l+wl),std::abs(r+wr)});

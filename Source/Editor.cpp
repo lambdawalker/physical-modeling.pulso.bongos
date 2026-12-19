@@ -117,7 +117,7 @@ class Editor final : public UI {
     }
     void parameterChanged(uint32_t i,float value) override {
         if(i>=total){
-            wk.studioPanel.values.set(i-total,value);
+            wk.studioPanel.values.set(i-total,value,pm::dsp::studio::microphone);
             dirty=true;repaint();return;
         }
         if(i>=total)return;

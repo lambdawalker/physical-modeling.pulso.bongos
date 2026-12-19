@@ -84,8 +84,8 @@ int main(int argc,char** argv){
     auto write=[&](int i,float v){
         if(i>=total){
             int field=i-total;
-            wk.studioPanel.values.set(field,v);
-            SDL_LockAudioDevice(device);synth.studio.set(field,v);SDL_UnlockAudioDevice(device);
+            wk.studioPanel.values.set(field,v,pm::dsp::studio::microphone);
+            SDL_LockAudioDevice(device);synth.studio.set(field,v,pm::dsp::studio::microphone);SDL_UnlockAudioDevice(device);
             wk.dirty=true;return;
         }
         if(i==ClockMode&&v==2)v=0;
