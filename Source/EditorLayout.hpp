@@ -34,7 +34,6 @@ constexpr Rect articulation=Piano::articulation,fire=pm::ui::dockName;
 constexpr Rect articulationStep(int i){return pm::ui::dockArrow(i);}
 constexpr Rect bellArea(int i){return {28+59*i,644,54,26};}
 constexpr Rect bellStrike{205,644,59,26};
-constexpr pm::ui::Dial bellDial(int i){return pm::ui::dockDial(i+1);}
 constexpr pm::ui::Dial bellStroke(){
     auto dial=pm::ui::HandSurface::dial(3);
     dial.cc={dial.knob.cx()-35,289,70,21};

@@ -125,8 +125,7 @@ struct Engine {
             aim.point.x=int(a[aimId(b,0)]);aim.point.y=int(a[aimId(b,1)]);
         }
         if(aim.point.face){
-            aim.point.x=rng.midi(aim.point.x,depth(StrikeX));
-            aim.point.y=rng.midi(aim.point.y,depth(StrikeY));
+            rng.point(aim.point.x,aim.point.y,depth(StrikeX),depth(StrikeY),int(a[shapeId(b)]));
             aim.turn=rng.midi(aim.turn,depth(TurnAngle));
             aim.spread=rng.midi(aim.spread,depth(FingerSpread));
         }

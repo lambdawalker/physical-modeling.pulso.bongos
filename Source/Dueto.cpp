@@ -32,7 +32,11 @@ public:
     void initParameter(uint32_t i,Parameter& a) override{
         auto k=spec(i);
         char name[80],symbol[80];
-        if(Depths::depth(i)){
+        if(i>=Depths::route){
+            int part=int(i)-Depths::route+1;
+            snprintf(name,sizeof name,"Drum %d point shape",part);
+            snprintf(symbol,sizeof symbol,"drum%d_point_shape",part);
+        }else if(Depths::depth(i)){
             const char* extra[]={"Strike X","Strike Y","Velocity","Rotation","Spread"};
             int field=Depths::source(i),part=Depths::part(i)+1;
             snprintf(name,sizeof name,"Drum %d %s variation",part,field<stride?fields[field].name:extra[field-stride]);

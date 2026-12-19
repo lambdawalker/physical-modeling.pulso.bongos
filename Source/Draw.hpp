@@ -23,10 +23,9 @@ void piano(ui::Painter& g)const{
     });
     int part=pianoPart();
     bool bell=part==bellPart;
-    auto& target=surfaces[part];
     g.frame(articulation,surface,10);
     if(bell){
-        for(int j=0;j<3;++j)g.button(bellArea(j),target.areaName(j,true),target.aim.point.face==j+1);
+        for(int j=0;j<3;++j)g.button(bellArea(j),surfaces[part].areaName(j,true),surfaces[part].aim.point.face==j+1);
         g.button(bellStrike,"Strike");
         int id=baseFor(part)+Art;
         g.center(pm::ui::dockLabel(0),"Stroke",sand);
@@ -40,16 +39,11 @@ void piano(ui::Painter& g)const{
         g.center(pm::ui::dockLabel(0),"Gesture",sand);
         articulationDial.paint(g,input,id,dialValue(part),1,Gestures::count,{},controller(id));
     }
-    constexpr const char* names[]={"X","Y"};
-    for(int j=1;j<4;++j){
-        int axis=j-1;
-        bool grip=j==3;
-        int i=grip?baseFor(part)+Pressure:firstDock+axis;
-        int v=grip?baseFor(part)+VPressure:Depths::id(StrikeX+axis,part);
-        g.center(pm::ui::dockLabel(j),grip?(bell?"Grip":"Pressure"):names[axis],sand);
-        pm::ui::dockDial(j).paint(g,input,i,grip?a[i]:target.value(axis),grip?0:target.low(axis),grip?100:127,{grip?"%":""});
-        pm::ui::dockDial(j,true).paint(g,input,v,a[v],0,100,{"%"});
-    }
+    pointPad.paint(g,input,pointData(part));
+    int i=baseFor(part)+Pressure,v=baseFor(part)+VPressure;
+    g.center(pm::ui::dockLabel(3),bell?"Grip":"Pressure",sand);
+    pm::ui::dockDial(3).paint(g,input,i,a[i],0,100,{"%"});
+    pm::ui::dockDial(3,true).paint(g,input,v,a[v],0,100,{"%"});
 }
 void toolbar(ui::Painter& g)const{
     using namespace ui;
@@ -187,6 +181,7 @@ void draw(ui::Painter& g,dueto::Pose&,bool,bool){
         return;
     }
     toolbar(g);
+    if(pointPad.open){pointPad.paint(g,input,pointData(pianoPart()),true);return;}
     snprintf(s,sizeof s,"%s    /    %s    /    CH %d",names[page],parts[current],current+1);
     g.text(665,99,s,sand,bold);
     g.button(mute,"Mute",p[Muted]);g.button(solo,"Solo",p[Solo]);

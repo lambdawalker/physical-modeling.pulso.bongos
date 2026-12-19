@@ -16,6 +16,12 @@ Drag the amber center up or down to change a value. Drag the teal outer ring to 
 
 Use Gesture, X, Y and Pressure to the left of the piano. Gesture selects the hand shape. X and Y place the strike. Pressure sets the damping. Set Velocity on Surface, Decay on Play and Microtiming on Groove. The release controls stay independent. Playing Campana replaces these controls with Stroke, X, Y and Grip. Play a bongo to return to its hand controls.
 
+### Surface point
+
+Drag the amber point beside the piano. Click X or Y to type a coordinate. The arrow opens a larger view with separate sliders for X and Y variation. Click either teal percentage to type it or its badge to assign a controller. Right-click the pad to center it. Right-click a slider to reset that axis.
+
+Choose the ellipse for a rounded area or the rectangle for independent X and Y movement. The cross varies one axis at a time. The teal area stays within the current surface. Set one slider to zero to move along a line, or both to zero to repeat the same target.
+
 ## Hand gestures
 
 Select a drum and use **Hand gesture** beside the piano. Click its name to hear it. Keep the target fixed and switch between Palm and Slap, then keep Slap and move from the center to the edge. For a muted slap, raise Pressure and lengthen Hold on **Release**. Switching gestures leaves the radius, X/Y target, resting hand and pressure envelope alone.
