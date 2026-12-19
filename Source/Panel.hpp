@@ -3,7 +3,7 @@
 #include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "EditorLayout.hpp"
 struct Workshop {
-    pm::ui::StudioPanel studioPanel{total,ui::stage,false,.45f,2.1f};
+    pm::ui::StudioPanel studioPanel{total,ui::stage,false,.45f,2.1f,pm::model::bongo,total+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots))};
     bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
     pm::ui::MicStrip micStrip()const{
         int i=base()+Mic,j=base()+Distance,k=base()+Axis;

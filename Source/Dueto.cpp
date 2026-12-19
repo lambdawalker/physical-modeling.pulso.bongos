@@ -6,12 +6,19 @@ START_NAMESPACE_DISTRHO
 class Dueto final : public Plugin {
     static constexpr unsigned fxCount=pm::dsp::studio::microphone;
     static constexpr unsigned fxStart=total;
+    static constexpr unsigned modelStart=total+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots));
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Dueto():Plugin(fxStart+fxCount+pm::dsp::studio::extension(maxSlots),0,0){}
+    Dueto():Plugin(modelStart+pm::model::count,0,1) {
+        engine.studio.options.setup(pm::model::bongo,modelStart,DISTRHO_PLUGIN_NUM_OUTPUTS>2);
+    }
+    void initState(uint32_t,State& state) override{
+        state.key="pulsoIR";state.label="Room impulse WAV";state.hints=kStateIsFilenamePath;
+    }
     // Transient DPF editor messages. There are no new persistent state keys.
     void setState(const char* key,const char* value) override{
+        if(!std::strcmp(key,"pulsoIR")){engine.studio.measured.load(value,getSampleRate());return;}
         strikeHand::Touch t;
         if(!std::strcmp(key,"handContact")&&t.decode(value,maxSlots,gestures::flat+Gestures::count)
            &&(t.art<strokes||(Gestures::drum(t.part)&&Gestures::direct(t.art))))
@@ -23,7 +30,7 @@ public:
     uint32_t getVersion() const override{return d_version(1,1,0);}
 #ifdef DUETO_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
-        const char* names[]={"Macho","Hembra","Campana","Room"};
+        const char* names[]={"Macho","Hembra","Campana","Room","Mic_B_1","Mic_B_2","Mic_B_3"};
         g.name=g.symbol=names[i];
     }
     void initAudioPort(bool,uint32_t i,AudioPort& p) override{
@@ -32,6 +39,10 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override{
+        if(i>=modelStart){
+            auto& control=a;
+#include "vendor/pulso/common/include/pm/dsp/model_parameter.inc"
+        }
         if(i>=fxStart){
             auto& control=a;
             unsigned field=i-fxStart;
@@ -83,17 +94,22 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
+        if(i>=modelStart)return engine.studio.options.v[i-modelStart];
         if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         return engine.getParameterValue(i);}
     void setParameterValue(uint32_t i,float v) override{
+        if(i>=modelStart){if(i<modelStart+pm::model::fields)engine.studio.options.set(i-modelStart,v);return;}
         if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         engine.setParameterValue(i,v);}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
+        // Preserve the original A/room pair indices. In one-mix mode all
+        // additional buses, including the newly appended B pairs, are silent.
+        for(unsigned ch=2;ch<DISTRHO_PLUGIN_NUM_OUTPUTS;++ch)std::fill_n(out[ch],n,0.f);
         auto& pos=getTimePosition();auto& b=pos.bbt;
         bool valid=b.valid&&b.ticksPerBeat>0;
         engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
-            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==8);
+            valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,engine.studio.options.grouped());
         if(engine.changes.any())for(int i=0;i<total;i++)
             if(engine.changes[i])requestParameterValueChange(i,engine.a[i]);
     }

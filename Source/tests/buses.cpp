@@ -29,10 +29,10 @@ int main(int argc,char** argv){
     v3_audio_processor_cpp** audio=nullptr;
     assert((*c)->query_interface(c,v3_audio_processor_iid,(void**)&audio)==0);
     auto& proc=(*audio)->proc;
-    float buf[8][256]={};
-    float* chans[8];
-    for(int i=0;i<8;i++)chans[i]=buf[i];
-    v3_audio_bus_buffers buses[4]={};
+    float buf[14][256]={};
+    float* chans[14];
+    for(int i=0;i<14;i++)chans[i]=buf[i];
+    v3_audio_bus_buffers buses[7]={};
     for(int b=0;b<count;b++){
         v3_bus_info bus;
         assert(comp.get_bus_info(c,V3_AUDIO,V3_OUTPUT,b,&bus)==0&&bus.channel_count==2);
@@ -66,7 +66,7 @@ int main(int argc,char** argv){
     };
     data.output_params=(v3_param_changes**)&op;
     for(int d=0;d<3;d++){
-        double en[4]={};
+        double en[7]={};
         for(int j=0;j<510;j++){
             pitch=j?0:36+d*12;
             memset(buf,0,sizeof buf);
@@ -81,10 +81,8 @@ int main(int argc,char** argv){
         printf("Drum %d energy",d+1);
         for(int b=0;b<count;b++)printf(" %.6g",en[b]);
         puts("");
-        if(count==4){
-            for(int b=0;b<3;b++)if(d!=b)assert(en[d]>en[b]*100);
-            assert(en[3]>.00001);
-        }else assert(en[0]>1.);
+        assert(en[0]>1.);
+        for(int b=1;b<count;b++)assert(en[b]==0); // One mix by default
     }
     assert(proc.set_processing(audio,0)==0);
     assert(comp.set_active(c,0)==0);

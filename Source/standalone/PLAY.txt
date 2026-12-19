@@ -116,7 +116,7 @@ In Steps, click a blank cell to insert a stroke, right-click to clear it
 and adjust timing or velocity below. Switch bars to reach all 32 steps.
 Choose the internal loop or host sync in Groove. Library saves eight kits.
 MIDI exports and kits are stored in the .dueto folder in your home directory.
-Dueto Multi sends stereo pairs 1-4 to macho, hembra, campana and room.
+In By instrument mode, Dueto Multi sends stereo pairs 1-4 to macho, hembra, campana and room.
 
 https://github.com/lambdawalker/physical-modeling.bongos
 
@@ -147,3 +147,12 @@ Start at the same distance and angle when comparing models. Turn a knob by dragg
 Low cut, tone and compression operate on each source with shared settings. Reverb adds a stereo tail with adjustable decay. Echo has time in milliseconds and feedback. Both returns start at zero.
 
 In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pan, and use Ctrl with the middle button or the wheel to zoom. Home resets the view when the editor has keyboard focus. Left and right buttons retain the playing gestures.
+
+MODEL + I/O
+
+Use Bodies, Contact and Player to enable the models individually. Inspect
+shows the live spectrum and an animated mode diagram. Drop a room WAV
+onto the standalone window, enable Custom IR and drag IR level vertically.
+The standalone always mixes to stereo. In the Multi plug-in, click One mix
+in Outputs to choose By instrument or By mic. Room uses pair 4 in both
+split modes. By mic adds the B capsules on pairs 5 through 7.
