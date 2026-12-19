@@ -179,6 +179,8 @@ The six triggers play **Martillo, Son 2-3, Son 3-2, Bolero, Repique and Campana*
 
 ## Build and verify
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python tools. Run scripts with `uv run`. The first run can download the interpreter and dependencies declared in each script.
+
 Clone with submodules. Linux needs a C++20 compiler, GNU Make, pkg-config, Cairo, X11/XCB, Xext, Xrandr, OpenGL and EGL development files. The Linux graphics build targets SSE4.2. The [workflow](.github/workflows/release.yml) lists the Ubuntu dependencies.
 
 ```sh
@@ -186,12 +188,12 @@ git submodule update --init --recursive
 make -C Source -j2 vst3
 make -C Source -j2 MULTI=1 vst3
 scripts/test.sh
-python3 scripts/check-vst3.py bin
-python3 Source/tools/demo.py
+uv run scripts/check-vst3.py bin
+uv run Source/tools/demo.py
 scripts/site.sh
 ```
 
-The C++ tests cover the profiles, strokes, control endpoints, timing, sample rates, coupling, MIDI, kit recall, editor geometry and Linux VST3 buses. Additional checks are available with `python3 Source/tests/host.py bin/Dueto.vst3` (Pedalboard, mido, NumPy) and `python3 Source/tools/measure.py` (NumPy, SciPy).
+The C++ tests cover the profiles, strokes, control endpoints, timing, sample rates, coupling, MIDI, kit recall, editor geometry and Linux VST3 buses. Additional checks are available with `uv run Source/tests/host.py bin/Dueto.vst3` (Pedalboard, mido, NumPy) and `uv run Source/tools/measure.py` (NumPy, SciPy).
 
 For portable builds use the workflow toolchain and `uv`, set `DEPS` to a new temporary directory, then run `Source/standalone/setup.sh`, `scripts/build.sh` and `packaging/linux-windows.sh`. The native macOS job builds both VST3s and the universal DMG. A matching version tag publishes release assets. The Pages deployment is manual. Run `scripts/site.sh` to produce `_site` and `Downloads/Dueto-Listening-Guide.html`.
 

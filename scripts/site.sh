@@ -6,4 +6,4 @@ cp Screenshots/{Viewport,Steps,Profiles}.png _site/Screenshots/
 cp Demos/{Dueto.wav,Dueto.mid,Strokes.wav,Pairs.wav} _site/Demos/
 cp Source/standalone/PLAY.txt _site/Source/standalone/
 sed -E 's@\.\./(Demos|Screenshots|Source)/@./\1/@g' docs/index.html >_site/index.html
-python3 scripts/portable-guide.py
+uv run scripts/portable-guide.py
