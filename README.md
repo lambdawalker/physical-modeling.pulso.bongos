@@ -131,11 +131,13 @@ Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1
 
 ## Install
 
-Open a successful [build on main](https://github.com/lambdawalker/physical-modeling.bongos/actions/workflows/release.yml) and download the relevant artifact while signed into GitHub. `dueto-packages` contains Linux and Windows installers, a Linux VST3 archive and the portable apps. `dueto-macos-installer` contains the Mac DMG. `listening-guide` contains a single HTML file that works offline. Version tags also publish [release downloads](https://github.com/lambdawalker/physical-modeling.bongos/releases).
+[Download Dueto 1.1.0](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/tag/v1.1.0) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+
+Open a successful [build on main](https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml) and download the relevant artifact while signed into GitHub. `dueto-packages` contains Linux and Windows installers, a Linux VST3 archive and the portable apps. `dueto-macos-installer` contains the Mac DMG. `listening-guide` contains a single HTML file that works offline. Version tags also publish [release downloads](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases).
 
 | System | Plug-ins and application |
 |---|---|
-| Debian or Ubuntu x86-64 | Run `sudo apt install ./Dueto-1.0.0-Linux-amd64.deb`. Choose the VST3 path during installation or run `sudo dpkg-reconfigure dueto-bongos`. Launch `dueto`. For a local install, extract the two bundles from the VST3 ZIP into `~/.vst3` and unpack the portable tarball separately. Keep the SDL library alongside the application. |
+| Debian or Ubuntu x86-64 | Run `sudo apt install ./Dueto-1.1.0-Linux-amd64.deb`. Choose the VST3 path during installation or run `sudo dpkg-reconfigure dueto-bongos`. Launch `dueto`. For a local install, extract the two bundles from the VST3 ZIP into `~/.vst3` and unpack the portable tarball separately. Keep the SDL library alongside the application. |
 | Windows x64 | Run the unsigned Setup executable. Choose a writable plug-in path scanned by your host. Launch Dueto from the Start menu. The portable ZIP includes its required DLL. |
 | macOS 11+ on Apple silicon or Intel | Open the DMG and run Install Dueto. Choose a VST3 directory. The default is `~/Library/Audio/Plug-Ins/VST3`. The application goes in `~/Applications`. Mac binaries are ad hoc signed and unnotarized. |
 
