@@ -30,8 +30,8 @@ int main(){
     assert(p.a[Volume]==-7.5f);
     enter(ui::playDial(3,true).value,"25");
     assert(p.a[VPosition]==25);
-    click(ui::variationSwitch(3));assert(!p.a[VPosition]);
-    click(ui::variationSwitch(3));assert(p.a[VPosition]==25);
+    enter(ui::playDial(3,true).value,"0");assert(!p.a[VPosition]);
+    enter(ui::playDial(3,true).value,"25");assert(p.a[VPosition]==25);
     auto badge=ui::playDial(2).cc;
     enter(badge,"43");assert(mapped(p.a,0,43)==Firm);
     click(badge);p.type(127,write);assert(mapped(p.a,0,43)<0);
@@ -65,7 +65,11 @@ int main(){
     }
     enter(ui::bellDial(0).value,"10");
     enter(ui::bellDial(1).value,"58");
-    enter(ui::bellDial(2).value,"122");
+    enter(ui::articulationDial.value,"1");assert(p.a[baseFor(Campana)+Art]==1);
+    enter(ui::articulationDial.value,"0");
+    click(ui::tab(10));
+    enter(pm::ui::HandSurface::dual(2,false).value,"122");
+    click(ui::tab(0));
     click(ui::bellStrike);
     assert(p.sendTouch&&p.pending.part==Campana&&p.pending.art==Open);
     assert(p.pending.aim.point.x==10&&p.pending.aim.point.y==58&&p.pending.velocity==122);
@@ -95,7 +99,7 @@ int main(){
     p.feedback(playedMeter,17);
     assert(p.pianoPart()==Macho);
     click(ui::slot(Campana));click(ui::tab(10));
-    enter(pm::ui::HandSurface::dial(1).value,"76");
+    enter(pm::ui::HandSurface::dual(1,false).value,"76");
     assert(bellTarget.value(1)==76);
     click(ui::bellStrike);
     assert(p.sendTouch&&p.pending.aim.point.y==76);
@@ -132,7 +136,7 @@ int main(){
     auto press=[&](ui::Rect r){live.down(r.cx(),r.cy(),false,-1,set);live.up(r.cx(),r.cy(),set);};
     press(ui::tab(10));assert(live.page==10);
     using Layout=pm::ui::HandSurface;
-    press(Layout::dial(0).value);live.type('8',set);live.type('3',set);live.type(13,set);
+    press(Layout::dual(0,false).value);live.type('8',set);live.type('3',set);live.type(13,set);
     press(Layout::record);
     press(Layout::fire);
     press(Layout::record);
@@ -202,6 +206,10 @@ int main(){
     tap(ui::articulationDial.value);hand.type('5',apply);hand.type(13,apply);
     hand.tap(0,false);
     assert(hand.pending.art==gestures::slap&&hand.a[Position]==31&&hand.a[Release]==162&&hand.a[Pressure]==27);
+    tap(pm::ui::dockDial(1).value);hand.type('9',apply);hand.type('1',apply);hand.type(13,apply);
+    assert(hand.surfaces[0].value(0)==91&&hand.a[aimId(0,0)]==91&&hand.a[aimId(0,2)]==1);
+    tap(pm::ui::dockDial(2,true).value);hand.type('3',apply);hand.type('5',apply);hand.type(13,apply);
+    assert(hand.a[Depths::id(StrikeY)]==35&&hand.surfaces[0].value(1)==64);
     hand.step=31;hand.edit({gestures::slap,104,-3},apply);
     hand.learn=Gestures::id(0);hand.feedback(ccMeter,43*128+127);hand.learnCC(apply);
     assert(mapped(hand.a,0,43)==Gestures::id(0)&&mapped(hand.a,0,110)<0);

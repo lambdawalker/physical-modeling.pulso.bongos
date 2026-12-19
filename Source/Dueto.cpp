@@ -32,7 +32,16 @@ public:
     void initParameter(uint32_t i,Parameter& a) override{
         auto k=spec(i);
         char name[80],symbol[80];
-        if(Gestures::selector(i)){
+        if(Depths::depth(i)){
+            const char* extra[]={"Strike X","Strike Y","Velocity","Rotation","Spread"};
+            int field=Depths::source(i),part=Depths::part(i)+1;
+            snprintf(name,sizeof name,"Drum %d %s variation",part,field<stride?fields[field].name:extra[field-stride]);
+            snprintf(symbol,sizeof symbol,"drum%d_depth_%d",part,field);
+        }else if(i>=Gestures::total){
+            int part=(i-Gestures::total)/3+1;
+            snprintf(name,sizeof name,"Drum %d %s",part,k.name);
+            snprintf(symbol,sizeof symbol,"drum%d_%s",part,k.symbol);
+        }else if(Gestures::selector(i)){
             int drum=int(i)-gestureStart+1;
             snprintf(name,sizeof name,"%s Hand gesture",parts[drum-1]);
             snprintf(symbol,sizeof symbol,"drum%d_gesture",drum);
@@ -45,7 +54,7 @@ public:
         }
         a.name=name;a.symbol=symbol;a.unit=k.unit;
         a.hints=meter(i)?kParameterIsOutput|kParameterIsHidden:kParameterIsAutomatable;
-        if((i>=globalEnd&&!Gestures::selector(i))||
+        if((i>=globalEnd&&i<Gestures::total&&!Gestures::selector(i))||
            (i<slotsId&&i%stride==Art&&Gestures::drum(slotOf(i))))a.hints|=kParameterIsHidden;
         if(discrete(i))a.hints|=kParameterIsInteger;
         a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
@@ -67,7 +76,7 @@ public:
         bool valid=b.valid&&b.ticksPerBeat>0;
         engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
             valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,DISTRHO_PLUGIN_NUM_OUTPUTS==8);
-        if(engine.changes.any())for(int i=0;i<Gestures::end;i++)
+        if(engine.changes.any())for(int i=0;i<total;i++)
             if(engine.changes[i])requestParameterValueChange(i,engine.a[i]);
     }
 };

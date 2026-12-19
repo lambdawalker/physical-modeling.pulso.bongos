@@ -94,7 +94,7 @@ int main(int argc,char** argv){
         flushContact();
         if(n<0)return;
         if(n<phraseBase)wk.select(n/12);
-        trigger(noteForAction(n),108);
+        trigger(noteForAction(n),n<phraseBase?wk.surfaces[n/12].velocity:108);
     };
     while(running){
         pollMidi();

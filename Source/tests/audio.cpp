@@ -295,7 +295,24 @@ static void handGestures(){
     assert(play({{0,{178,110,127}},{0,{146,23,99}},{0,{146,60,96}}})==play({{0,{146,60,96}}}));
     assert(play({{0,{177,110,127}},{0,{145,48,106}}})==play({{0,{145,23,106}}}));
 }
+static void strikeVariation(){
+    const Sequence notes={{0,{144,36,94}},{4021,{144,36,94}},{8099,{144,36,94}}};
+    auto perform=[&](float depth,int block){
+        auto e=std::make_unique<Engine>();
+        e->setParameterValue(aimId(0,0),40);
+        e->setParameterValue(aimId(0,2),1);
+        e->setParameterValue(Depths::id(StrikeX,0),depth);
+        e->setParameterValue(Depths::id(Strength,0),depth);
+        auto samples=render(*e,notes,16000,block);
+        assert(e->getParameterValue(aimId(0,0))==40);
+        assert(e->getParameterValue(Depths::id(StrikeX,1))==0);
+        return samples;
+    };
+    auto varied=perform(35,64);
+    assert(varied==perform(35,511)&&varied!=perform(0,64));
+}
 int main(){
+    strikeVariation();
     handGestures();
     playingOrder();surface();
     articulation();controllers();bridge();timing();parameters();

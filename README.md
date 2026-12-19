@@ -12,7 +12,9 @@ The top bar shows the full preset name and an abbreviation on each numbered slot
 
 Drag a knob up or down. Click its number once to type in the displayed unit. Press **Enter** to apply or **Esc** to cancel. A dim **CC --** is unassigned. Click any CC badge, type a controller number from 0 to 119 and press **Enter**. Press **Delete** while editing a badge to clear its override and restore any available factory mapping.
 
-The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
+Drag the amber center up or down to change a value. Drag the teal outer ring to change its variation, or click either number to type. At 0% the ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35 to 85. The engine picks a new value for each strike or movement and leaves the knob at its base setting.
+
+Use Gesture, X, Y and Pressure to the left of the piano. Gesture selects the hand shape. X and Y place the strike. Pressure sets the damping. Set Velocity on Surface, Decay on Play and Microtiming on Groove. The release controls stay independent. Playing Campana replaces these controls with Stroke, X, Y and Grip. Play a bongo to return to its hand controls.
 
 ## Hand gestures
 
@@ -37,7 +39,7 @@ Send **CC110** on the drum channel (1–2) before playing the first key of its o
 
 ## Play the surface
 
-Select or play **Campana** and the panel beside the piano switches to **Front**, **Bend**, **Side** and **Strike**. Drag X, Y and Velocity or click a number to type it. Click **Strike** to play the target or right-click for a muted hit. Play **Macho** or **Hembra** to bring back that drum's hand gestures. Dueto remembers the bell target when you switch back.
+Select or play **Campana** and the panel beside the piano switches to **Front**, **Bend**, **Side** and **Strike**. Drag X and Y or click a number to type it. Set Velocity on **Surface**. Click **Strike** to play the target or right-click for a muted hit. Play **Macho** or **Hembra** to bring back that drum's hand gestures. Dueto remembers the bell target when you switch back.
 
 Incoming MIDI follows the last hit in this panel while leaving the main editor and typing shortcuts on your selected part. The compact controls share the bell target with **Surface**, where **Stroke** sets the bell articulation and its CC assignment.
 
@@ -65,7 +67,7 @@ Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1
 1. Play **R E Q W R E A W** as eighth notes. R gives you a short accent, E a fingertip, Q an open high tone, W a thumb and A the low answer. Play the E and W notes gently on a velocity-sensitive keyboard.
 2. Press **X** to hear a two-bar martillo. Press **M** for the bell phrase. Some DAWs reserve letter keys. The on-screen piano works there too.
 3. Select **Macho** or **Hembra**, click the profile name and try [Mini Wood or Dandy Nine](Screenshots/Profiles.png). **Pair linked** changes both profiles together in the editor. Unlink to combine heads. A host can automate the two profiles independently. Campana has its own picker.
-4. On a bongo, drag the Hand gesture knob and click the gesture name to audition it. Adjust the variation beside a Play control or switch that variation off. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
+4. On a bongo, drag the Hand gesture knob and click the gesture name to audition it. Drag the outer ring of a Play control or set it to zero. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
 5. Rotate the view by dragging, zoom with the wheel and click the skins, rims and bell. Right-click for alternate contacts. Drag a mic to change distance and angle. Toggle the cube for pads. Vibration, hands and mics have their own switches.
 
 ## Install
