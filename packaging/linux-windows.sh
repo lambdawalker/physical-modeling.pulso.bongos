@@ -14,7 +14,8 @@ root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"
 mkdir -p "$root"/{DEBIAN,usr/lib/dueto-bongos/vst3,usr/share/doc/dueto}
-install -m755 packaging/debian/{config,postinst,postrm} "$root/DEBIAN/"
+install -m755 packaging/debian/config "$root/DEBIAN/"
+sh Source/vendor/pulso/common/tools/build/debian/hooks.sh "$root" Dueto dueto-bongos "$v"
 install -m644 packaging/debian/templates "$root/DEBIAN/"
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: dueto-bongos
@@ -32,7 +33,7 @@ install -Dm755 Source/standalone/out/Dueto "$root/usr/lib/dueto-bongos/Dueto"
 install -Dm644 "$deps/linux/libSDL2-2.0.so" "$root/usr/lib/dueto-bongos/libSDL2-2.0.so.0"
 ln -s ../lib/dueto-bongos/Dueto "$root/usr/bin/dueto"
 install -Dm644 packaging/dueto.desktop "$root/usr/share/applications/dueto.desktop"
-cp -r bin/{Dueto,DuetoMulti}.vst3 "$root/usr/lib/dueto-bongos/vst3/"
+cp -r bin/{Dueto,DuetoMulti}-"$v".vst3 "$root/usr/lib/dueto-bongos/vst3/"
 cp Source/standalone/PLAY.txt "$root/usr/share/doc/dueto/"
 notices="$root/usr/share/doc/dueto/copyright"
 cat Source/standalone/out/Dueto.app/Contents/Resources/Notices.txt > "$notices"
@@ -41,4 +42,4 @@ for license in Source/DPF/LICENSE Source/DPF/dgl/src/pugl-upstream/COPYING Sourc
   cat "$license" >> "$notices"
 done
 dpkg-deb --root-owner-group --build "$root" "dist/Dueto-${v}-Linux-amd64.deb"
-uv run -m zipfile -c "dist/Dueto-$v-Linux-VST3.zip" bin/{Dueto,DuetoMulti}.vst3 "$notices" Source/standalone/PLAY.txt
+uv run -m zipfile -c "dist/Dueto-$v-Linux-VST3.zip" bin/{Dueto,DuetoMulti}-"$v".vst3 "$notices" Source/standalone/PLAY.txt
