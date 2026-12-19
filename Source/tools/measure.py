@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12,<3.13"
+# dependencies = ["av>=14", "numpy>=1.26,<3", "scipy>=1.11,<2"]
+# ///
 """Measure open tones from the built engine. Requires NumPy and SciPy.
 
 Optional file arguments measure isolated attacks in a local audio file with PyAV.

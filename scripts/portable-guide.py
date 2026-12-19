@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
 """Bundle only the public examples and editor captures for offline listening."""
 import base64
 from pathlib import Path
