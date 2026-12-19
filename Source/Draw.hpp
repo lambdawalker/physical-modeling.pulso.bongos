@@ -64,7 +64,13 @@ void toolbar(ui::Painter& g)const{
         g.center({r.x,r.y+44,r.w,26},strokeName(current,i),lit?ink:paper);
     }
     char s[96];
-    if(hover>=0){
+    if(threeD&&page==surfacePage&&hover<0){
+        auto& target=surfaces[current];
+        auto point=target.aim.point;
+        snprintf(s,sizeof s,"%s   /   X %d    Y %d   /   Velocity %d",
+            target.areaName(point.face-1,current==bellPart),point.x,point.y,target.velocity);
+        g.text(32,532,s,sand,bold);
+    }else if(hover>=0){
         if(hover>=phraseBase)snprintf(s,sizeof s,"%s    /    Two bars    /    MIDI %d",grooves[hover-phraseBase],noteForAction(hover));
         else{
             int b=hover/12;
@@ -128,7 +134,7 @@ void draw(ui::Painter& g,dueto::Pose&,bool,bool){
     }
     piano(g);
     g.frame(tabs,well);
-    for(int j=0;j<10;j++){
+    for(int j=0;j<=surfacePage;j++){
         g.fill(tab(j),page==j?teal:surface,5);
         g.center(tab(j),names[j],page==j?ink:paper);
     }
@@ -161,6 +167,10 @@ void draw(ui::Painter& g,dueto::Pose&,bool,bool){
     g.text(665,99,s,sand,bold);
     g.button(mute,"Mute",p[Muted]);g.button(solo,"Solo",p[Solo]);
     g.frame(side,surface,11);
+    if(page==surfacePage){
+        surfaces[current].paint(g,input,firstDial,base()+Pressure,values()[Pressure],current==bellPart,take);
+        return;
+    }
     if(page==8){steps(g);return;}
     if(page==9){
         snprintf(s,sizeof s,"Kit slot   %d / 8",slot);

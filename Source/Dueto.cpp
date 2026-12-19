@@ -8,6 +8,12 @@ class Dueto final : public Plugin {
     pm::midi::EventOrder<MidiEvent> midi;
 public:
     Dueto():Plugin(total,0,0){}
+    // Transient DPF editor messages. There are no new persistent state keys.
+    void setState(const char* key,const char* value) override{
+        strikeHand::Touch t;
+        if(!std::strcmp(key,"handContact")&&t.decode(value,maxSlots,strokes))
+            engine.auditions.push(t);
+    }
     const char* getLabel() const override{return "Dueto";}
     const char* getMaker() const override{return "Dueto";}
     const char* getLicense() const override{return "MIT";}

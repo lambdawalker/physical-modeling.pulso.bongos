@@ -14,6 +14,27 @@ Drag a knob up or down. Click its number once to type in the displayed unit. Pre
 
 The teal knob varies the adjacent value on each hit. A depth of 25% allows a change of up to a quarter of the full range in either direction. On a 0–100 scale, 60 can become 35–85 and 95 can become 70–100. At 0% the value stays fixed. At 100% the whole range is available. Click the vertical switch to bypass variation or restore its last depth. Up is on and down is off. Existing projects keep their parameter values. Nonzero variation may sound wider than in earlier versions.
 
+## Play the surface
+
+Open **Surface** and choose **Head**, **Rim** or **Shell** to focus the camera. Click the instrument or set X, Y and Velocity and press **Strike**. On a head, X runs left to right and Y runs near to far, relative to the drum. The center is (64, 64). Coordinates outside the disk land on its edge. On the rim and shell, X wraps around the drum with the seam at the back and Y runs bottom to top. Drag to orbit without triggering a stroke.
+
+The teal ring marks the target and amber shows a hit. Rotation and Spread turn and separate the four modeled finger contacts. The stroke still sets the hand technique. The rim and shell select their own impact. **Place damper** lets you click a separate point on the head (purple). Click **Aim strike** to return to hitting. Try holding Pressure high and moving Damp X during a ringing hit, then vary hold and release on the Release page. Right-click the placement button to clear the point.
+
+On **Campana**, the three buttons select **Front**, **Bend** and **Side** on the outside of the bell. Y runs from lip (0) to crown (127). To sweep across the fold, move X from 0 to 127 on Side, then Bend, then Front. The shared edges meet at the same sound. Right-click to mute. Grip replaces the resting hand on metal.
+
+| Factory MIDI | Action |
+|---|---|
+| CC104 | 0–42 Head, 43–84 Rim, 85–127 Shell (Front, Bend, Side on Campana) |
+| CC102, CC103 | Strike X and Y, each 0–127. Any of CC102–104 enables positioning on the note channel. |
+| CC108, CC109 | Finger rotation and spread on the head. Defaults are 64 and 48. |
+| Note On | Velocity sets impact strength. Send coordinates before each note that changes location. |
+| CC106, CC107 | Damp X and Y on the drum's own channel. CC1 controls pressure. |
+| CC20, CC121 | CC20 returns to the original position control. CC121 clears the channel's target and damper. |
+
+Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1. Send CC106 = 80 and CC107 = 86 with pressure applied to change the tail. Without position messages, existing MIDI uses the original model. Surface coordinates are performance gestures and do not change the kit format.
+
+**Record MIDI** captures editor strikes, hand placement and pressure. **Stop & save** writes `~/.dueto/surface1.mid` for library slot 1, replacing that slot's previous take. Play it with the same kit, preserve channels and enable factory CCs. Learned assignments take priority. This recording is separate from the Steps pattern.
+
 ## First minute
 
 1. Play **R E Q W R E A W** as eighth notes. R gives you a short accent, E a fingertip, Q an open high tone, W a thumb and A the low answer. Play the E and W notes gently on a velocity-sensitive keyboard.

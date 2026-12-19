@@ -41,7 +41,7 @@ enum Global {
     slotsId=stride*maxSlots,Linked=slotsId,Master,Room,RoomSize,Coupling,Temperature,Width,
     Bpm,ClockMode,Preset,Swing,Humanize,Accent,Drift,Fatigue,VelocityCurve,Seed,FactoryCC,
     custom,Lefty,GMMode,globalEnd,gridStart=globalEnd,mapStart=gridStart+32*maxSlots,ccMeter=mapStart+16,
-    phraseMeter,stepMeter,Peak,total
+    phraseMeter,stepMeter,Peak,pointMeter,restMeter=pointMeter+maxSlots,handMeter=restMeter+maxSlots,total=handMeter+maxSlots
 };
 struct Control {
     const char *name,*symbol,*unit;

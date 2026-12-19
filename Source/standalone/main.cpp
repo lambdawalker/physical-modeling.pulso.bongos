@@ -87,7 +87,11 @@ int main(int argc,char** argv){
         wk.feedback(i,v);
         SDL_LockAudioDevice(device);synth.setParameterValue(i,v);SDL_UnlockAudioDevice(device);
     };
+    auto flushContact=[&]{
+        if(wk.sendTouch){synth.auditions.push(wk.pending);wk.sendTouch=false;}
+    };
     auto play=[&](int n){
+        flushContact();
         if(n<0)return;
         if(n<phraseBase)wk.select(n/12);
         trigger(noteForAction(n),108);
@@ -129,10 +133,7 @@ int main(int argc,char** argv){
                 break;}
             case SDL_MOUSEBUTTONDOWN:{
                 int x=canvas.localX(e.button.x),y=canvas.localY(e.button.y),tag=-1;
-                if(wk.threeD&&ui::stage.contains(x,y)){
-                    int u=display.pixel(x-ui::stage.x),v=display.pixel(y-ui::stage.y);
-                    if(u>=0&&v>=0&&u<display.picks.w&&v<display.picks.h)tag=display.picks[v][u];
-                }
+                if(wk.threeD&&!wk.picking&&ui::stage.contains(x,y))tag=wk.hitTest(x,y);
                 play(wk.down(x,y,e.button.button==3,tag,write));break;}
             case SDL_MOUSEBUTTONUP:
                 play(wk.up(canvas.localX(e.button.x),canvas.localY(e.button.y),write));break;
@@ -143,6 +144,7 @@ int main(int argc,char** argv){
                 wk.wheel(canvas.localX(x),canvas.localY(y),e.wheel.y?e.wheel.y:e.wheel.x);break;}
             }
         }
+        flushContact();
         wk.dragFile.poll();
         if(SDL_GetTicks()-last<25)continue;
         last=SDL_GetTicks();

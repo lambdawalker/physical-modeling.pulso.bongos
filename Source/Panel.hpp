@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "EditorLayout.hpp"
+#include "vendor/pulso/common/include/pm/ui/hand_surface.hpp"
 struct Workshop {
     using Time=std::chrono::steady_clock;
     Time::time_point hits[maxSlots]{},played[phraseBase]{};
@@ -9,7 +10,7 @@ struct Workshop {
     float a[total]{};
     float recall[maxSlots][7]{};
     dueto::Pose pose;
-    static constexpr const char* names[]={"Play","Body","Hands","Release","Mix","Space","Player","Groove","Steps","Library"};
+    static constexpr const char* names[]={"Play","Body","Hands","Release","Mix","Space","Player","Groove","Steps","Library","Surface"};
     static constexpr const char* letters="QWERTYUIOPASDFGHJKLZXCVBNM";
     static constexpr int list[][9]={
         {Tune,Decay,Firm,Position,Pressure,Angle,Volume},
@@ -21,6 +22,46 @@ struct Workshop {
         {Accent,Drift,Fatigue,VelocityCurve,Seed,Hand,Rebound},
         {ClockMode,Bpm,Preset,custom,Swing,Humanize,Master}
     };
+    static constexpr int bellPart=Campana,surfacePage=10,firstDial=total+2;
+    pm::ui::HandSurface surfaces[maxSlots];
+    pm::engines::strike::hand::Location picked{};
+    pm::engines::strike::hand::Touch pending{};
+    bool sendTouch=false;
+    pm::ui::HandTake take;
+    void recordSurface(){
+        if(take.bpm){
+            if(take.finish(path("surface","mid")?file:nullptr))dragFile.start(file);
+        }else{
+            take.begin(a[Bpm]);
+            for(int d=0;d<slots(a);++d){
+                take.pressure(d,a[baseFor(d)+Pressure]);
+                if(surfaces[d].rest.face)take.add({{surfaces[d].rest},d,0,0},0);
+            }
+        }
+    }
+    void restHand(int b){
+        pending={{surfaces[b].rest},b,0,0};sendTouch=true;
+        take.add(pending,0);
+    }
+    void setDial(int i,float v){
+        surfaces[current].set(i,v);
+        if(i==4||i==5)restHand(current);
+        dirty=true;
+    }
+    int hitTest(int x,int y){
+        scene(pose);
+        dueto::Mesh mesh;
+        return pm::ui::HandSurface::pick(mesh,pose,x-ui::stage.cx(),ui::stage.cy()-y,bellPart,picked);
+    }
+    void tap(int part,bool alternate){
+        auto& surface=surfaces[part];
+        int art=alternate?(part==Campana?Thumb:OpenSlap):int(a[baseFor(part)+Art]);
+        pending={surface.aim,part,art,surface.velocity};
+        sendTouch=true;
+        int key=art==Open?27:art==LeftOpen?28:art<12?firstNote+12*part+art:24+art-12;
+        take.add(pending,key);
+        select(part);
+    }
     int rows()const{return page==1?9:7;}
     int base()const{return baseFor(current);}
     const float* values()const{return a+base();}
@@ -47,6 +88,15 @@ struct Workshop {
     }
     void feedback(int id,float v){
         if(v==a[id])return;
+        if(id<slotsId&&id%stride==Pressure)take.pressure(slotOf(id),v);
+        if(id>=handMeter){
+            auto& surface=surfaces[id-handMeter];
+            surface.playedTurn=int(v+.5f)%128;surface.playedSpread=int(v+.5f)/128;
+        }else if(id>=pointMeter){
+            auto point=pm::engines::strike::hand::Location::unpack(unsigned(v+.5f));
+            if(id>=restMeter)surfaces[id-restMeter].rest=point;
+            else surfaces[id-pointMeter].last=point;
+        }
         a[id]=v;dirty=true;
         if(id<slotsId&&id%stride==Hit&&v){
             last=slotOf(id);
@@ -79,6 +129,7 @@ struct Workshop {
             x.cup=p[Cup]*.01f;x.span=p[Span]*.01f;x.pressure=p[Pressure]*.01f;
             int code=int(p[Hit]);x.time=age(hits[b]);x.left=(code&(1<<19));
             x.art=(code>>7)&15;x.force=(code&127)/127.f;
+            surfaces[b].pose(x,b==current&&page==surfacePage,b==bellPart);
             x.pos=x.time<.78f?((code>>11)&255)/255.f:std::clamp((b==Campana?.89f:.655f)+(p[Position]-50)*.0085f,.02f,.98f);
         }
     }
@@ -109,7 +160,8 @@ struct Workshop {
     }
     template<class Write>void type(unsigned key,Write write){
         input.key(key,[&](int i,float v){
-            if(i<total)write(i,clean(i,v));
+            if(i>=firstDial)setDial(i-firstDial,v);
+            else if(i<total)write(i,clean(i,v));
             else changeStep(i-total,v,write);
         },[&](int i,int cc){assign(i,cc,write);});
         dirty=true;
@@ -130,7 +182,7 @@ struct Workshop {
         else return false;
         dirty=true;return true;
     }
-    enum Drag {Idle,Tap,Scroll,Rail,Rotate,Microphone,Parameter,Velocity,Timing};
+    enum Drag {Idle,Tap,Scroll,Rail,Rotate,Microphone,Parameter,Velocity,Timing,SurfaceDial};
     Drag drag=Idle;
     int downX=0,downY=0,origin=0,target=-1,pick=-1;
     bool moved=false,right=false;
@@ -152,6 +204,10 @@ struct Workshop {
         int dx=x-downX,dy=y-downY;
         if(std::abs(dx)+std::abs(dy)>=5)moved=true;
         dirty=true;
+        if(drag==SurfaceDial){
+            int i=target-firstDial;
+            setDial(i,turn.value(y,pm::ui::HandSurface::low(i),pm::ui::HandSurface::high(i)));
+        }
         if(drag==Parameter){
             auto k=spec(target);
             write(target,clean(target,turn.value(y,k.low,k.high)));
@@ -179,8 +235,16 @@ struct Workshop {
         int n=-1;
         if(drag==Rail||drag==Tap||drag==Scroll)move(x,y,write);
         if(drag==Tap&&!moved&&ui::keys.contains(x,y))n=noteAt(downX,downY,write);
-        if(drag==Rotate&&!moved&&pick>=0&&pick<phraseBase){
-            n=pick;if(right)n=n/12==Campana?24+(n%12==0?1:5):n/12*12+(n%12==4?5:6);
+        if(drag==Rotate&&!moved&&pick>=0&&pick<slots(a)&&picked.face){
+            auto& surface=surfaces[pick];
+            if(page==surfacePage&&surfaces[current].placing&&pick!=bellPart){
+                if(picked.face==pm::engines::strike::hand::head){
+                    surface.rest=picked;restHand(pick);select(pick);
+                }
+            }else{
+                surface.aim.point=picked;
+                tap(pick,right);
+            }
         }
         drag=Idle;target=-1;dirty=true;
         return n;
@@ -214,7 +278,7 @@ struct Workshop {
             if(j<0)return -1;
             select(j);return -1;
         }
-        for(int j=0;j<10;j++)if(in(tab(j))){page=j;return -1;}
+        for(int j=0;j<=surfacePage;j++)if(in(tab(j))){page=j;return -1;}
         if(in(mute)||in(solo)){cycle(base()+(in(mute)?Muted:Solo));return -1;}
         if(in(articulationStep(0))||in(articulationStep(1))){cycle(base()+Art,in(articulationStep(0))?-1:1);return -1;}
         if(in(fire))return current*12;
@@ -227,6 +291,35 @@ struct Workshop {
             return true;
         };
         if(press(articulationDial,base()+Art))return -1;
+        if(page==surfacePage&&in(ui::side)){
+            using Layout=pm::ui::HandSurface;
+            auto& surface=surfaces[current];
+            bool bell=current==bellPart;
+            for(int j=0;j<3;j++)if(in(Layout::area(j))){
+                surface.aim.point.face=pm::engines::strike::hand::Area(j+1);
+                surface.placing=false;threeD=true;pose.focus=true;
+                pose.pitch=bell?(j==0?1.24f:j==1?.78f:.25f):(j==0?1.14f:j==1?.53f:.18f);
+                pose.yaw=bell?(j==0?0.f:j==1?.86f:1.45f):0.f;
+                pose.zoom=1;
+            }
+            if(!bell&&in(Layout::place)){
+                if(reverse){surface.rest={};restHand(current);surface.placing=false;}
+                else surface.placing=!surface.placing;
+            }
+            if(in(Layout::record))recordSurface();
+            if(in(Layout::fire))tap(current,reverse);
+            for(int j=0;j<8;j++){
+                if(bell&&j>=3&&j<7)continue;
+                auto dial=Layout::dial(j);
+                if(!dial.contains(x,y))continue;
+                if(j==7){press(dial,base()+Pressure);break;}
+                if(dial.start(input,firstDial+j,x,y))break;
+                if(reverse)setDial(j,Layout{}.value(j));
+                else {drag=SurfaceDial;target=firstDial+j;turn={y,float(surface.value(j))};}
+                break;
+            }
+            return -1;
+        }
         if(page<8)for(int j=0;j<rows();++j){
             int i=id(j);
             if(page){

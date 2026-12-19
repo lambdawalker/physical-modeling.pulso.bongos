@@ -28,7 +28,7 @@ constexpr Rect toggle(int j){
 constexpr Rect flatPad(int i){return {29+i%4*151,135+i/4*92,145,86};}
 constexpr Rect caption{stage.cx()-130,stage.y+stage.h-39,260,31};
 constexpr Rect tabs{16,584,1088,42};
-constexpr Rect tab(int j){return {21+j*108,589,106,32};}
+constexpr Rect tab(int j){return {21+j*98,589,96,32};}
 using pm::ui::Piano;
 constexpr Rect articulation=Piano::articulation,fire=Piano::fire;
 constexpr Rect articulationStep(int i){return Piano::step(i);}

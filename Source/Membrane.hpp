@@ -3,6 +3,9 @@
 #include "vendor/pulso/common/include/pm/dsp/resonators.hpp"
 #include "vendor/pulso/common/include/pm/dsp/radial_modes.hpp"
 #include "Controls.hpp"
+#include "vendor/pulso/common/include/pm/engines/strike/hand.hpp"
+#include "vendor/pulso/common/include/pm/engines/strike/excitation.hpp"
+namespace strikeHand = pm::engines::strike::hand;
 #include "vendor/pulso/common/include/pm/dsp/variation.hpp"
 
 namespace sound {
@@ -50,6 +53,24 @@ constexpr Strike mallets[]={
 static_assert(std::size(techniques)==strokes&&std::size(mallets)==strokes);
 using Mode = pm::dsp::BoundedMembraneMode;
 struct Voice {
+    strikeHand::Aim strikePoint{};
+    strikeHand::Location damper{};
+    void place(strikeHand::Location point,const float* p,double rate){
+        damper=point;
+        if(!alive||metal)return;
+        // Update only the loss weights, including while a previous hit rings.
+        for(int j=0;j<16;j++)m[j].sensitivity=handLoss(j,p)/rate;
+    }
+    double handLoss(int j,const float* p)const{
+        double r=modes[j].root/3.831706;
+        double near=shape(j,contact);
+        if(damper.face){
+            double radial=shape(j,strikeHand::Disk(damper).radius());
+            double loss=strikeHand::damping(damper,j,modes[j].m,radial);
+            return (42.+170*loss+6*r)*(.42+.011*p[Span]);
+        }
+        return (42.+170*near*near+6*r)*(.42+.011*p[Span]);
+    }
     static constexpr int N=20;
     Mode m[N];
     struct Impulse {int frame=0;double tap=0,weight[N]{};};
@@ -103,8 +124,7 @@ struct Voice {
             if(j==3)hz=d.companion*f0/d.open*(1.+.00082*(p[Rigidity]-25));
             if(j>3)hz*=1+imbalance*.29*std::sin(double(j)*2.7);
             double decay=tail*(j==0?.64*(.65+.43*port):j==1?1.05:j==2?.74:j==3?.90:.64/std::pow(r,1.19));
-            double finger=shape(j,contact);
-            m[j].tune(hz,decay,rate,(42.+170*finger*finger+6*r)*(.42+.011*p[Span]));
+            m[j].tune(hz,decay,rate,handLoss(j,p));
         }
         m[16].tune(cavity,tail*(.17+.23*port),rate,72);
         m[17].tune(cavity*2.46,tail*.27,rate,81);
@@ -116,17 +136,38 @@ struct Voice {
     }
     // A tip or a stick can touch several times. Each contact has a signed
     // projection at its own position and an exact frame in the audio stream.
+    // Lateral participation of each campana mode. At a seam both
+    // surfaces evaluate the identical endpoint. The rounded strip turns
+    // the normal from the side into the front across its full width.
+    static double bellMode(strikeHand::Location point,int j){
+        double x=point.x/127.;
+        auto front=[&](double u){return .8+.28*std::cos((1+j%4)*pi*u+.47*j);};
+        auto side=[&](double u){
+            return (j%2?-1.:1.)*(.64+.32*std::sin((1+j%3)*pi*u+.68*j));
+        };
+        if(point.face==strikeHand::head)return front(x);
+        if(point.face==strikeHand::shell)return side(x);
+        if(!point.x)return side(1);
+        if(point.x==127)return front(0);
+        return side(1)*std::cos(.5*pi*x)+front(0)*std::sin(.5*pi*x);
+    }
     void project(Impulse& hit,const float* p,const Strike& h,int art,double r,double angle,
                  double area,double firm,double power,double side,double rate){
         double tilt=std::sin(angle);
         double tone=power*h.tone*(1-.23*grip)*(.98-.21*tilt);
         double phi=side*(.39+.41*angle),cup=p[Cup]*.01;
+        auto point=strikePoint.point;
+        bool head=!metal&&point.face==strikeHand::head;
+        strikeHand::Fingers pads(strikePoint,area);
+        double shift=head?r-.987*strikeHand::Disk(point).radius():0;
+        double edge=head?pm::engines::strike::edgeOverlap(1-r,.06+.17*area):0;
+        if(!metal&&point.face&&!head)phi=strikeHand::tau*(point.x/127.-.5);
         for(int j=0;j<N;j++){
             double weight;
             if(metal){
                 double node=std::sin((.46+j%5*.52)*pi*(.137+.86*r)+j*.56);
                 if(j==1)node=.32-.98*r;
-                double face=(art==LeftOpen&&j%2)?-1.:1.;
+                double face=point.face?bellMode(point,j):(art==LeftOpen&&j%2)?-1.:1.;
                 double dist=j==0?.44+.66*r:j==1?model(p).edge*(1.29-.32*r):
                     j==2?.96-.54*r:1.26*h.bright/(1.+.47*j);
                 double hardness=firm+(skin(p)==Thick?.16:skin(p)==Fibre?-.24:0);
@@ -134,27 +175,39 @@ struct Voice {
                 weight=tone*face*dist*roll*node*(1.-.17*cup);
             }else if(j<16){
                 auto& mode=modes[j];
-                double proj=j==2?std::sin(phi)*.44:j==3?.85+.12*std::cos(2*phi):
-                    std::cos(mode.m*phi+.14*mode.m);
+                auto angular=[&](double a){
+                    return j==2?std::sin(a)*.44:j==3?.85+.12*std::cos(2*a):
+                        std::cos(mode.m*a+.14*mode.m);
+                };
                 // A wider fingertip averages over positive and negative lobes.
                 double roll=std::exp(-.014*area*mode.root*mode.root*(1.34-.64*firm));
                 double dist=j==0?(.43+.51*cup):j<3?1.18:
                     j==3?1.02*model(p).edge*h.bright:
                     (.44+firm)*h.bright*.98/std::pow(mode.root/3.83,1.2);
                 if(art==Martillo&&j==3)dist*=1.38;
-                weight=tone*shape(j,r)*proj*roll*dist;
+                if(head){
+                    double contactWeight=pads.project([&](double pos,double azimuth){
+                        return shape(j,pos+shift)*angular(azimuth);
+                    });
+                    weight=tone*contactWeight*roll*dist;
+                }else weight=tone*shape(j,r)*angular(phi)*roll*dist;
             }else if(j<18){
                 weight=tone*air*(.29+.58*cup)*(1-.87*r)*(j==16?.76:.25);
             }else{
                 constexpr double color[]={1,1.13,1.34,.85,.68};
                 weight=power*color[wood(p)]*(j==18?1:.53)*(art==ShellTap?1.28:art==Rim?.83:.073*r);
+                if(point.face==strikeHand::shell||point.face==strikeHand::rim)
+                    weight*=strikeHand::wallMode(point,j-18);
+                weight+=edge*power*(j==18?.34:.24);
             }
             double guard=(!metal&&art==Press&&j<16)?1.31:1.054;
             double band=limit((rate*.485-m[j].hz*guard)/(.10*rate));
             hit.weight[j]=weight*band;
         }
     }
-    void strike(const float* p,const float* a,int art,int velocity,double rate){
+    void strike(const float* p,const float* a,int art,int velocity,double rate,strikeHand::Aim aim={}){
+        auto point=aim.point;
+        strikePoint=art==Choke?strikeHand::Aim{}:aim;
         ++count;
         if(art==Choke){
             for(auto& q:m)q.loss=std::min(q.loss,std::exp(-870/rate));
@@ -162,6 +215,11 @@ struct Voice {
             code=((count&15)<<20)|(Choke<<7)|velocity;return;
         }
         metal=isBell(p);
+        if(!metal&&point.face){
+            if(point.face==strikeHand::shell)art=ShellTap;
+            else if(point.face==strikeHand::rim)art=Rim;
+            else if(art==ShellTap||art==Rim)art=Open;
+        }
         auto h=metal?mallets[art]:techniques[art];
         bool slap=metal?art==Rim||art==ShellTap:art==Martillo||art==OpenSlap||art==MutedSlap;
         if(age>rate*.4||!alive)repeat=0;
@@ -181,6 +239,8 @@ struct Voice {
                     *(1-fatigue*a[Fatigue]*.004);
         double r=std::clamp(h.r+(vary(Position,VPosition)-50)*.0085
                    +.002*a[Drift]*drift+.00042*side*a[Accent],.018,.989);
+        if(point.face)r=metal?1.-point.y/127.:point.face==strikeHand::head?
+            .987*strikeHand::Disk(point).radius():.875+.108*point.y/127.;
         double angle=std::clamp(vary(Angle,VAngle)*pi/180.,0.,1.48);
         double firm=limit(.01*vary(Firm,VFirm)+.29*(v-.6));
         double area=h.area*(.35+.013*p[Span])*(1.13-.49*std::sin(angle));
@@ -201,6 +261,12 @@ struct Voice {
         age=0;alive=int(rate*std::clamp(1.5*tail+.47,.68,4.));lastArt=art;
         double brightness=(.31+.9*firm)*(.59+.7*v)*(.8+.45*std::sin(angle));
         if(metal)brightness*=skin(p)==Thick?1.25:skin(p)==Fibre?.52:1.;
+        if(metal&&point.face){
+            double x=point.x/127.;
+            double fold=point.face==strikeHand::rim?4*x*(1-x):0;
+            double lip=pm::engines::strike::edgeOverlap(1-r,.06+.17*area);
+            brightness*=.86+.32*fold+.46*lip;
+        }
         high=1-std::exp(-2*pi*std::min(rate*.42,1950+brightness*6550)/rate);
         bite=1-std::exp(-2*pi*(slap?1830:745)/rate);
         double noise=h.noise*model(p).tap*(.34+brightness)*(slap?.68+.64*snap:1);
