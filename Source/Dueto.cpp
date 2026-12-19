@@ -27,7 +27,7 @@ public:
     const char* getLabel() const override{return "Dueto";}
     const char* getMaker() const override{return "Dueto";}
     const char* getLicense() const override{return "MIT";}
-    uint32_t getVersion() const override{return d_version(1,1,0);}
+    uint32_t getVersion() const override{return d_version(1,2,0);}
 #ifdef DUETO_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
         const char* names[]={"Macho","Hembra","Campana","Room","Mic_B_1","Mic_B_2","Mic_B_3"};
