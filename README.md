@@ -1,10 +1,14 @@
 # Dueto
 
+[Open the Dueto guide](https://lambdawalker.github.io/physical-modeling.pulso.bongos/) · [All Pulso instruments](https://lambdawalker.github.io/physical-modeling.pulso/)
+
 Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **16 pairs of bongos** and **six campanas**. Each hit excites vibrating head, shell or bell modes in real time. No sample library is required.
 
 [Listen to eight bars](Demos/Dueto.wav) · [Get the MIDI](Demos/Dueto.mid) · [Compare four pairs](Demos/Pairs.wav) · [Hear the strokes](Demos/Strokes.wav) · [Player guide](Source/standalone/PLAY.txt) · [Sound model and references](docs/Model.md)
 
 ![Dueto with the Studio II pair and Bronze Son bell, surface controls, hand gesture selector and playable keyboard](Screenshots/Viewport.png)
+
+[Model + I/O and output pairs](#modeling-and-capture) · [Pulso feature guide](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/roadmap.md)
 
 ## Microphones, effects and 3D navigation
 
@@ -22,16 +26,16 @@ In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pa
 
 ### Virtual studio
 
-**Mics** gives each selected source two microphone paths. On paired engines the controls apply to both channels. Keep A on Classic and B off to preserve the original pickup. For placement, select Omni, Cardioid, Supercardioid or Figure 8. The model controls the capsule color independently. Start with Cardioid at 24 cm and a 0° angle. Drag the polar plot horizontally for azimuth and vertically for elevation. Shift-drag changes the distance. These edits move the capsule in the 3D view. Orbiting the camera never changes the mix.
+**Mics** gives each selected source two microphone paths. On paired engines the controls apply to both channels. A starts on Classic and B starts off. With Radiation enabled, Classic A uses an omnidirectional reference. For placement, select Omni, Cardioid, Supercardioid or Figure 8. The model controls the capsule color independently. Start with Cardioid at 24 cm and a 0° angle. Drag the polar plot horizontally for azimuth and vertically for elevation. Shift-drag changes the distance. These edits move the capsule in the 3D view. Orbiting the camera never changes the mix.
 
-- Azimuth 0° faces the player. Positive angles move right. Elevation +90° is above the source. Angle rotates the capsule off axis. Face away reverses the aim. The bright dot shows the placement and the amber lobe indicates negative polarity.
+- Azimuth 0° faces the player. Positive angles move right. Elevation +90° is above the source. Angle rotates the capsule off axis. Face away reverses the aim. On the 2D plot the bright dot shows placement and amber indicates negative polarity. In the 3D overlay amber identifies A, teal identifies B and lavender indicates reversed polarity.
 - Select a pickup pattern on B to enable the second mic. Try a close dynamic and a more distant ribbon. Mute either channel to hear the other. Flip B changes polarity. With two physical patterns, Align delays each earlier path to the corresponding later arrival. The pair feeds the existing source pan and bus.
 - **Shape** controls attack and sustain, drive, a peaking EQ with adjustable frequency and Q, compression and a stereo-linked sample peak limiter. The limiter is off at 0 dB. A negative ceiling enables it. The input compressor is the same control as on Strip.
 - **Space** selects Booth, Wood, Stone or Hall. Raise Early for the first wall reflections and IR mix for the later synthetic stereo response. Reverb adds a separate diffuse tail. Set Echo above zero, then choose Free for milliseconds or a tempo division. T means triplet and D means dotted. The clock follows host tempo when available, then the internal tempo or 120 BPM. Bypass FX leaves the microphones and original instrument ambience active.
 - **Compare** switches between two editor memories for the current source and shared effects. Switch to B, edit, then click A to return. Copy overwrites the other memory. Level match uses a smoothed RMS estimate for each source before the room returns. It cannot match a muted mic or compensate for a deep polar null. Allow several hits to settle.
 - Save and load three user slots separately for All, Mics, Inserts or Space. Saved presets are shared across Pulso editors on the same account. Only the current settings live in host automation. A/B scratch memories last until the editor closes. No operation changes a tuning, note map or execution profile.
 
-The pickup is a reduced acoustic model. It splits each synthesized source into contact and body radiation bands, estimates their distances and orientations, and delays them independently. The drawing compresses long distances. Room responses are generated from sparse reflection patterns. They are synthetic and have no dependency on external samples.
+With **Radiation** enabled, each capsule receives separate contributions from the parts of the instrument that produce sound. Distance and angle affect their arrival and tone. The drawing compresses long distances. Built-in rooms are synthetic. **Custom IR** uses a WAV you supply.
 
 ## Execution profiles
 
@@ -205,8 +209,26 @@ After cloning or pulling, run `git submodule update --init --recursive` from thi
 
 ## Modeling and capture
 
-Open **Model + I/O** next to **Mic + FX**. Parts 1 and 2 use skin tension. Part 3 uses a metal wall model for the bell.
+Open **Model + I/O** beside **Mic + FX** in Dueto 1.2.0. Start with the factory map. To compare one control, keep velocity fixed and turn off Player humanization and variation.
 
-**Dueto Multi** starts on **One mix**. Only the first stereo pair sounds. In Outputs, click the route to switch to **By instrument** for the existing part pairs and Room on pair 4, or **By mic** to add the B capsules on pairs 5–7. The Multi build exposes 7 pairs. Enable the corresponding returns in your DAW and try the Live stage preset to activate both pickups. Use By instrument when reopening a project that used the previous split layout.
+- **Compare the heads.** With the room and mic bleed down, hit the macho. Listen to the hembra return as you enable Sympathetic and raise coupling.
+- **Try metal.** Play MIDI 60 while changing Wall in Bodies. Return to the heads for Tension. The bridge couples the two drums and leaves the bell independent.
+- **Inspect the bell.** Set damper Pressure to zero and select Part 3 in Bodies. In Inspect, cycle Mode to compare the approximate bell shape with the membranes on Parts 1 and 2.
 
-See the [model controls, supported features and WAV import guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).
+**Two hands** enables separate strength, scatter and touch. **Alternate** changes hand choice during quick repetitions. A key's execution profile still selects the gesture. Turning off **Persistence** restarts the struck resonators on the next hit.
+
+**Inspect** shows the spectrum and a slow-motion illustration of a mode. Switch on **Pickup 3D** under Outputs to see how each microphone faces the source. For a measured room, choose **Import WAV** in the plug-in or drop a WAV on the standalone window. Enable **Custom IR** and raise **IR level**.
+
+### Dueto Multi routing
+
+Open **Outputs**, leave **Independent outs** on and click the route name. Each number below is a stereo pair in your DAW.
+
+| Route | What to connect |
+| --- | --- |
+| One mix | Pair 1 carries the complete mix by default. The standard VST3 and standalone always use stereo. |
+| By instrument | Macho, hembra and campana use pairs 1, 2 and 3. Room uses pair 4. |
+| By mic | A stays on the original part pairs. B uses pairs 5–7 in the same order. Room stays on 4. |
+
+Select **Live stage** on the current strip to activate B. If the host shows fewer than 7 pairs, rescan Multi and enable the additional returns. To restore the older split layout, select **By instrument**.
+
+[Physical model](docs/Model.md) · [Controls and IR formats](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/docs/Modeling.md) · [Compare takes in Escenario](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/escenario.md#compare-and-listen)
