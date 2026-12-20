@@ -4,23 +4,25 @@ void background(ui::Painter& g,int,bool)const{
     g.fill({0,0,1120,800},backgroundColor);
     g.frame(viewport,well,12);
 }
+pm::ui::PianoLabel pianoLabel(int j)const{
+    const auto p=keyboard();
+    int n=p.action(j);
+    if(n<0)return {j,0,nullptr,false,true};
+    bool phrase=n>=phraseBase,unused=!phrase&&n/12>=slots(a);
+    bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:age(played[n])<.19;
+    int k=shortcut(n);
+    char key=unused?'+':k>=0?letters[k]:n%12==0?char('1'+n/12):0;
+    const char* stroke=nullptr;
+    if(!unused&&!phrase){
+        int art=n%12?n%12:panelAction(n/12);
+        stroke=actionSymbol(n/12,art);
+    }
+    return {noteForAction(n),key,stroke,phrase,unused,lit,!phrase&&n/12==current,phrase?-1:n/12};
+}
 void piano(ui::Painter& g)const{
     using namespace ui;
     const auto p=keyboard();
-    p.paint(g,[&](int j)->pm::ui::PianoLabel{
-        int n=p.action(j);
-        if(n<0)return {j,0,nullptr,false,true};
-        bool phrase=n>=phraseBase,unused=!phrase&&n/12>=slots(a);
-        bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:age(played[n])<.19;
-        int k=shortcut(n);
-        char key=unused?'+':k>=0?letters[k]:n%12==0?char('1'+n/12):0;
-        const char* stroke=nullptr;
-        if(!unused&&!phrase){
-            int art=n%12?n%12:panelAction(n/12);
-            stroke=actionSymbol(n/12,art);
-        }
-        return {noteForAction(n),key,stroke,phrase,unused,lit,!phrase&&n/12==current,phrase?-1:n/12};
-    },book(),keyEditor.note,current);
+    p.paint(g,[&](int j){return pianoLabel(j);},book(),keyEditor.note,current);
     int part=pianoPart();
     bool bell=part==bellPart;
     g.frame(articulation,surface,10);
