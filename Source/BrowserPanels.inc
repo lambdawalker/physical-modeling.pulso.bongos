@@ -38,7 +38,7 @@ void browserPanels(bool catalog){
   EM_ASM({Object.assign(Module.duetoCatalog.work,{transport:String($0),tempo:String($1),pattern:String($2),edited:String($3),seed:String($4),factoryCC:String($5),peak:$6,stepMeter:$7});},ClockMode,Bpm,Preset,custom,Seed,FactoryCC,Peak,stepMeter);
  }
  EM_ASM({Object.assign(Module.duetoLayout,{slot:$0,count:$1,max:$2,profile:$3,catalog:Module.duetoCatalog,studio:Module.pulsoStudio,recording:Module.pulsoRecording,work:{...Module.duetoCatalog.work,slot:$4,step:$5,bar:$6,learn:$7,message:UTF8ToString($8),cells:[]}});},wk.current,slots(wk.a),maxSlots,int(wk.values()[Profile]),wk.slot,wk.step,wk.bar,wk.learn,wk.message);
- EM_ASM({Module.duetoLayout.partNames=(['Macho','Hembra','Campana']);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';},wk.current);
+ EM_ASM({Module.duetoLayout.partNames=(['Macho','Hembra','Campana']);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';Module.duetoLayout.work.surfaceRecording=!!$1;},wk.current,wk.take.bpm!=0);
  EM_ASM({Module.duetoLayout.camera=({yaw:$0,pitch:$1,zoom:$2,x:$3,y:$4,focus:!!$5});Module.duetoLayout.aim=({x:$6,y:$7,face:$8,velocity:$9});},pose.yaw,pose.pitch,pose.zoom,pose.pan.x,pose.pan.y,pose.focus,wk.surfaces[wk.current].aim.point.x,wk.surfaces[wk.current].aim.point.y,wk.surfaces[wk.current].aim.point.face,wk.surfaces[wk.current].velocity);
  if(browserVisiblePanel==2)for(int b=0;b<slots(wk.a);b++)for(int j=0;j<32;j++){auto s=score(wk.a,-1,b,j);EM_ASM({Module.duetoLayout.work.cells.push({art:$0,velocity:$1,ms:$2});},s.art,s.velocity,s.ms);}
 }
@@ -66,7 +66,7 @@ bool browserPanelAction(int action,float value,float other){
  case 54:for(int i=Gestures::end;i<Gestures::total;i++)write(i,0);for(int b=0;b<maxSlots;b++)for(int s=0;s<32;s++)write(grid(b,s),factoryStep(int(wk.a[Preset]),b,s,slots(wk.a)).pack());write(custom,1);break;
  case 56:wk.bar=std::clamp(int(value),0,1);wk.step=wk.step%16+16*wk.bar;break;
  case 60:wk.slot=std::clamp(int(value),1,8);break;
- case 61:if(value>=1&&value<=10)wk.kit(int(value),write);break;
+ case 61:if(value>=1&&value<=10){if(int(value)==10){EM_ASM({Module.pulsoSurfaceDownload=null;});bool finishing=wk.take.bpm!=0;wk.kit(10,write);if(finishing)EM_ASM({try{Module.pulsoSurfaceDownload=FS.readFile(UTF8ToString($0));}catch{}},wk.file);}else wk.kit(int(value),write);}break;
  case 62:{wk.saveMidi();EM_ASM({try{Module.pulsoDownload=FS.readFile(UTF8ToString($0));}catch{Module.pulsoDownload=null;}},wk.file);break;}
  case 70:if(value==0)wk.kit(4,write);else if(value==1)wk.kit(5,write);break;
  case 71:if(wk.learn==-2&&value>=0&&value<Executions::first&&!meter(int(value))&&!canonical::retired(int(value))){wk.learn=int(value);wk.message="Move a MIDI controller";}break;

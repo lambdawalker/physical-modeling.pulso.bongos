@@ -27,6 +27,7 @@
 using MidiDrag = pm::ui::FileDrag;
 #include <cstdio>
 #include <sstream>
+#include "ExecutionEditor.hpp"
 
 START_NAMESPACE_DISTRHO
 namespace {

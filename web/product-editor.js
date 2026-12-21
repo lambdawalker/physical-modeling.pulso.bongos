@@ -10,7 +10,7 @@ export async function mountHtmlEditor(plugin,root,options={}){
   surfaces:layout=>(layout?.slot===2?['Front','Bend','Side']:['Head','Rim','Shell']).map((label,id)=>({id:id+1,label,round:layout?.slot!==2&&id===0})),
   defaultNote:layout=>36+12*(layout?.slot||0),
   mountExecution:mountExecutionEditor,
-  mountWorkbench:(host,opts)=>mountWorkbench(host,opts,{product:'dueto',storageDir:'.dueto',stepsPerSlot:32,stepsPerBar:16,factoryKits:[{id:8,label:'Sol de Cuba'},{id:9,label:'Studio II'}],libraryActions:[{id:6,label:'Toggle left-handed'},{id:7,label:'Toggle GM channel 10'},{id:10,label:'Record / finish surface MIDI'}]})
+  mountWorkbench:(host,opts)=>mountWorkbench(host,opts,{product:'dueto',storageDir:'.dueto',stepsPerSlot:32,stepsPerBar:16,factoryKits:[{id:8,label:'Sol de Cuba'},{id:9,label:'Studio II'}],libraryActions:[{id:6,label:'Toggle left-handed'},{id:7,label:'Toggle GM channel 10'}],midiActions:[{id:10,action:61,label:'Record surface MIDI',active:'surfaceRecording',activeLabel:'Finish surface MIDI',download:{property:'pulsoSurfaceDownload',filename:'dueto-surface.mid',type:'audio/midi'}}]})
  });
 }
 

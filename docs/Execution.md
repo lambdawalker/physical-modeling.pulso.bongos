@@ -65,7 +65,8 @@ HTML includes Studio, Player, Outputs, Inspect, microphones, recording effects,
 room, Library, the native 32-step score and MIDI tools. Studio modes, spectra,
 microphone polar curves and pressure graphs come from native data. Common owns
 the shell, controls/search, profile views, workbench and shared panels. Dueto
-supplies its physical descriptors, factory recipes and native actions.
+supplies its physical descriptors, factory recipes and native actions. The MIDI
+page records surface auditions and downloads the finished native MIDI take.
 
 ## Compatibility
 
