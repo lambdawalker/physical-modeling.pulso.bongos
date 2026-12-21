@@ -145,7 +145,9 @@ int main(){
    }
    for(int part=0;part<3;part++)assert((visibleCapsules[part]>0)==(!fresh.pose.focus||part==fresh.current));
   };capsulesFit();
-  fresh.pose.toggleFocus();for(int part=0;part<3;part++){fresh.current=part;fresh.scene(fresh.pose);capsulesFit();}
+  // A browser selection can be followed by Focus before any mesh is drawn.
+  fresh.select(2);fresh.pose.toggleFocus();assert(fresh.pose.selected==2&&fresh.pose.zoom==.56f);
+  for(int part=0;part<3;part++){fresh.select(part);fresh.scene(fresh.pose);capsulesFit();}
   fresh.pose.toggleFocus();assert(fresh.pose.zoom==dueto::Pose::kitZoom);
   fresh.pose.zoom=1.27f;fresh.pose.pan.x=.2f;fresh.pose.pan.y=-.1f;fresh.a[baseFor(0)+Distance]=100;fresh.scene(fresh.pose);
   assert(fresh.pose.zoom==1.27f&&fresh.pose.pan.x==.2f&&fresh.pose.pan.y==-.1f);

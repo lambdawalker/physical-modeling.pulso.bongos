@@ -302,7 +302,7 @@ struct Workshop {
         int j=firstNote+current*keysPerDrum;
         shift=current?keyboard().reveal(j,j+keysPerDrum-1):pm::ui::Piano::home(phraseNote);
     }
-    void select(int b){current=b;reveal();dirty=true;}
+    void select(int b){current=b;if(!keyEditor.open())pose.selectView(b);reveal();dirty=true;}
     int id(int row)const{return shown()[row];}
     pm::ui::Entry input;
     pm::ui::Turn turn;
