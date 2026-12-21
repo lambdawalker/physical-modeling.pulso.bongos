@@ -33,6 +33,17 @@ int main(){
   auto q=preset(Open,Campana);q.set(Speed,50);auto spec=id>=beaterFirst?beaterSpec(id): ::spec(id);
   assert(difference(note(Campana,q,id,spec.low),note(Campana,q,id,spec.high))>1e-9);
  }
+ // A physical cm/s stroke reaches a rectangular chart boundary after the
+ // corresponding surface distance, independent of the other dimension.
+ for(int part:{Macho,Campana})for(int direction:{0,90}){
+  auto body=std::make_unique<Engine>();const float* patch=body->a+baseFor(part);
+  auto moving=preset(Open,part);moving.set(Face,part==Campana?0:2);moving.set(X,120);moving.set(Y,120);moving.set(XVar,0);moving.set(YVar,0);moving.set(Speed,150);moving.set(Direction,direction);
+  body->voices[part].strikeResolved(patch,body->a,moving,110,48000);
+  int frames=0;while(body->voices[part].contacting&&frames<5761){body->voices[part].tick(patch,48000);frames++;}
+  double centimetres=part==Campana?(direction?diameter(patch):height(patch)):(direction?height(patch):sound::pi*diameter(patch));
+  double expected=(127-120)/127.*centimetres*2.54/150.;
+  assert(std::abs(frames/48000.-expected)<3./48000.);
+ }
  // Named MIDI recipes only configure physical inputs. No artificial repeated
  // impulse count survives; rebound emerges from the same unilateral contact.
  auto e=std::make_unique<Engine>();auto q=preset(Open);auto sound=render(*e,0,q);

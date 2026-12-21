@@ -34,7 +34,7 @@ struct Voice {
     int age=0,alive=0;
     double f0=0,tail=0,air=0,motion=0,grip=0,contact=.5,at=0,aftertouch=0;
     double envelopeStart=0,contactAge=0,outputGain=1,env=0,stretch=0,tight=0;
-    double chartCm=20,maximumForce=0,normalImpulse=0,friction=.35;
+    double chartXcm=20,chartYcm=20,maximumForce=0,normalImpulse=0,friction=.35;
     bool left=false,metal=false,contacting=false;
     struct Pad {pm::engines::strike::Contact normal;double area=.2,share=1;};
     Pad contacts[2];int contactCount=2;
@@ -135,7 +135,10 @@ struct Voice {
         contact=metal?1-q[HandY]/127.:strikeHand::Disk(pressPoint).radius();
         for(int j=0;j<N;j++)m[j].sensitivity=handLoss(j,p)/rate;
         if(q[Action]){contacting=false;env=0;return;}
-        chartCm=(metal?diameter(p):diameter(p))*2.54;
+        // Bell legacy Diameter is shell length, Height is mouth width. The
+        // wall chart wraps X around a drum; Y runs along its actual height.
+        chartXcm=(metal?height(p):q[Face]?pi*diameter(p):diameter(p))*2.54;
+        chartYcm=(metal?diameter(p):q[Face]?height(p):diameter(p))*2.54;
         strikeHand::Aim aim;aim.point={strikeHand::Area(1+int(q[Face])),uint8_t(q[X]),uint8_t(q[Y])};
         aim.turn=int(q[duetoexec::Angle]*127/75);aim.spread=int(q[Spread]*1.27);strikePoint=aim;
         left=q[Side]?q[Side]==1:(!(count&1))!=bool(a[Lefty]);
@@ -200,8 +203,8 @@ struct Voice {
         double pressure=limit(grip+aftertouch),loss=pressure*std::sqrt(pressure),bend=metal?stretch:stretch+.08*pressure;
         stretch*=tight;double transient=0;
         if(contacting){
-            double distance=execution[Speed]*contactAge*127/chartCm,angle=execution[Direction]*pi/180;
-            double dx=distance*std::cos(angle),dy=distance*std::sin(angle),x=execution[X]+dx,y=execution[Y]+dy;
+            double distance=execution[Speed]*contactAge*127,angle=execution[Direction]*pi/180;
+            double dx=distance*std::cos(angle)/chartXcm,dy=distance*std::sin(angle)/chartYcm,x=execution[X]+dx,y=execution[Y]+dy;
             if(x<0||x>127||y<0||y>127||(!metal&&!execution[Face]&&pm::play::Profile::radius(int(x),int(y))>1))contacting=false;
             double load=0,acc=execution[Follow]-(contactAge*1000>=execution[WithdrawAfter]?execution[Withdraw]:0);
             for(int k=0;k<contactCount;k++){

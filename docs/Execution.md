@@ -33,7 +33,9 @@ integrator returns nonnegative normal force, capped at 300 N per contact, with
 bounded substeps. Each contact simulation lasts at most 120 ms. Dueto projects
 that force onto its measured-fit membrane, cavity, shell or bell modes.
 
-Tangential motion changes the local modal projection and friction. Repeated
+Tangential motion changes the local modal projection and friction. Its cm/s
+scale uses bell mouth width versus length, or drum circumference versus wall
+height, so the two chart axes retain their physical dimensions. Repeated
 contacts emerge from the same contact dynamics; a Rebound recipe does not
 promise an exact flam interval. Use two MIDI notes for a prescribed interval.
 The supporting hand has a separate surface position and area, which weight the
