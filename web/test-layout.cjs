@@ -46,7 +46,8 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   await modal.locator('.scene').click();await page.locator('.execution-scene-bar').waitFor({state:'visible'});
   const focus=page.locator('.focus-drum');if(await focus.getAttribute('aria-pressed')!=='true')await focus.click();
   const stage=page.locator('.stage-canvas');await stage.scrollIntoViewIfNeeded();const stageBox=await stage.boundingBox();
-  for(let y=.2;y<.9&&await page.evaluate(()=>window.draftPreviews.length===0);y+=.14)for(let x=.15;x<.9&&await page.evaluate(()=>window.draftPreviews.length===0);x+=.14)await page.mouse.click(stageBox.x+x*stageBox.width,stageBox.y+y*stageBox.height);
+  await page.mouse.click(stageBox.x+stageBox.width*.5,stageBox.y+stageBox.height*.5);
+  for(let y=.2;y<.9&&await page.evaluate(()=>window.draftPreviews.length===0);y+=.08)for(let x=.18;x<.9&&await page.evaluate(()=>window.draftPreviews.length===0);x+=.08)await page.mouse.click(stageBox.x+x*stageBox.width,stageBox.y+y*stageBox.height);
   const sent=await page.evaluate(()=>window.draftPreviews);assert.equal(sent.length,1);const draftPayload=sent[0].split(' ').map(Number);assert.equal(draftPayload[0],2);assert.equal(draftPayload[14],54);await page.waitForFunction(()=>window.audioProbe.peak>1e-6);assert.deepEqual(await saved(),original);
   await page.mouse.move(stageBox.x+stageBox.width*.5,stageBox.y+stageBox.height*.5);await page.mouse.down({button:'middle'});await page.mouse.move(stageBox.x+stageBox.width*.6,stageBox.y+stageBox.height*.5);await page.mouse.up({button:'middle'});await page.mouse.wheel(0,-100);assert.equal(await page.evaluate(()=>window.draftPreviews.length),1);
   await page.getByRole('button',{name:'Return to profile editor',exact:true}).click();await modal.waitFor({state:'visible'});
