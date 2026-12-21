@@ -185,7 +185,7 @@ int main(int argc,char** argv){
                 break;}
             case SDL_MOUSEBUTTONDOWN:{
                 int x=canvas.localX(e.button.x),y=canvas.localY(e.button.y),tag=-1;
-                if((SDL_GetModState()&KMOD_CTRL)&&e.button.button==SDL_BUTTON_LEFT){int index=wk.keyboard().indexAt(x,y);if(index>=0){wk.keyEditor.choose(wk.pianoLabel(index).midi,wk.current);wk.keyEditor.ensure(wk.book());wk.dirty=true;break;}}
+                if((SDL_GetModState()&KMOD_CTRL)&&e.button.button==SDL_BUTTON_LEFT&&wk.editKey(x,y))break;
                 if(wk.threeD&&!wk.picking&&!wk.keyEditor.open()&&ui::stage.contains(x,y))tag=wk.hitTest(x,y);
                 play(wk.down(x,y,e.button.button==3,tag,write));break;}
             case SDL_MOUSEBUTTONUP:

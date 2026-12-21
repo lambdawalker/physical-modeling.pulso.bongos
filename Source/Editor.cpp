@@ -229,8 +229,8 @@ class Editor final : public UI {
             dirty=true;repaint();return true;
         }
         if(e.button==kMouseButtonMiddle&&wk.middleMouse(x,y,e.press)){dirty=true;repaint();return true;}
-        if(e.press&&e.button==kMouseButtonLeft&&(e.mod&kModifierControl)&&ui::keyboard.contains(x,y)){
-            int index=wk.keyboard().indexAt(x,y);if(index>=0){wk.keyEditor.choose(wk.pianoLabel(index).midi,wk.current);wk.keyEditor.ensure(wk.book());dirty=true;repaint();return true;}
+        if(e.press&&e.button==kMouseButtonLeft&&(e.mod&kModifierControl)&&wk.editKey(x,y)){
+            dirty=true;repaint();return true;
         }
         auto update=[&](int i,float v){write(i,v);};
         if(e.press){

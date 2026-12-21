@@ -258,6 +258,11 @@ struct Workshop {
         return {phraseNote,phraseBase,slots(a),keysPerDrum,shift};
     }
     int pianoAt(int x,int y)const{return keyboard().actionAt(x,y);}
+    bool editKey(int x,int y){
+        if(!ui::keyboard.contains(x,y))return false;
+        int index=keyboard().indexAt(x,y);if(index<0)return false;
+        keyEditor.choose(pianoLabel(index).midi,current);keyEditor.ensure(book());dirty=true;return true;
+    }
     void reveal(){
         playedPart=-1;
         current=std::clamp(current,0,slots(a)-1);
@@ -409,10 +414,6 @@ struct Workshop {
         if(picking){
             for(int j=0;j<profileCount(current);j++)if(in(choice(j)))loadProfile(order[profileBase(current)+j],write);
             picking=false;return -1;
-        }
-        if(int midi=keyboard().configAt(x,y);midi>=0){
-            keyEditor.choose(midi,midi>=firstNote&&midi<firstNote+slots(a)*12?(midi-firstNote)/12:current);
-            pointPad.open=false;return -1;
         }
         bool viewControl=false;
         for(int j=0;j<7;++j)viewControl|=in(toggle(j));

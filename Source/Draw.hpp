@@ -22,7 +22,7 @@ pm::ui::PianoLabel pianoLabel(int j)const{
 void piano(ui::Painter& g)const{
     using namespace ui;
     const auto p=keyboard();
-    p.paint(g,[&](int j){return pianoLabel(j);},book(),keyEditor.note,current);
+    p.paint(g,[&](int j){return pianoLabel(j);},book(),keyEditor.note,current,false);
     int part=pianoPart();
     g.frame(articulation,surface,10);g.center({18,642,266,34},parts[part],teal,bold);
     g.center({18,680,266,36},"Edit execution profile",amber,bold);
