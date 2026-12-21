@@ -1,5 +1,7 @@
 # Dueto
 
+**Download Dueto** · [Windows x64 (.exe)](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/windows/) · [macOS universal (.dmg)](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/macos/) · [Debian / Ubuntu amd64 (.deb)](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/linux/)
+
 Physical execution profiles now own playing contact, motion and support-hand pressure. Bongos and campana have separate banks; native and HTML views share draft/save/cancel behavior. See [execution ownership and sound-recall changes](docs/Execution.md).
 
 **[▶ Play Dueto in your browser](https://lambdawalker.github.io/physical-modeling.pulso.bongos/play/)** · [Download desktop plug-ins](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/latest)
@@ -139,13 +141,15 @@ Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1
 
 ## Install
 
-[Download Dueto](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/latest) for Linux, Windows or macOS. The release includes `SHA256SUMS` for package verification.
+Starting with **1.3.0**, each release has its own VST3 ID and filename. After a rescan, select **Dueto 1.3.0** or **Dueto Multi 1.3.0** in your DAW. Keep the previous pair during setup so projects can reopen the plug-ins they used. Choose removal only if you no longer need that pair. Older releases share the original IDs, so keep one unversioned pair for those projects. The standalone app updates in place.
+
+See [all Dueto releases](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases) for older versions and portable packages. The release includes `SHA256SUMS` for package verification.
 
 Open a successful [build on main](https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml) and download the relevant artifact while signed into GitHub. `dueto-packages` contains Linux and Windows installers, a Linux VST3 archive and the portable apps. `dueto-macos-installer` contains the Mac DMG. `listening-guide` contains a single HTML file that works offline. Version tags also publish [release downloads](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases).
 
 | System | Plug-ins and application |
 |---|---|
-| Debian or Ubuntu x86-64 | Run `sudo apt install ./Dueto-1.2.0-Linux-amd64.deb`. Choose the VST3 path during installation or run `sudo dpkg-reconfigure dueto-bongos`. Launch `dueto`. For a local install, extract the two bundles from the VST3 ZIP into `~/.vst3` and unpack the portable tarball separately. Keep the SDL library alongside the application. |
+| Debian or Ubuntu x86-64 | Run `sudo apt install ./Dueto-1.3.0-Linux-amd64.deb`. Choose the VST3 path during installation or run `sudo dpkg-reconfigure dueto-bongos`. Launch `dueto`. For a local install, extract the two bundles from the VST3 ZIP into `~/.vst3` and unpack the portable tarball separately. Keep the SDL library alongside the application. |
 | Windows x64 | Run the unsigned Setup executable. Choose a writable plug-in path scanned by your host. Launch Dueto from the Start menu. The portable ZIP includes its required DLL. |
 | macOS 11+ on Apple silicon or Intel | Open the DMG and run Install Dueto. Choose a VST3 directory. The default is `~/Library/Audio/Plug-Ins/VST3`. The application goes in `~/Applications`. Mac binaries are ad hoc signed and unnotarized. |
 
@@ -201,7 +205,7 @@ uv run Source/tools/demo.py
 scripts/site.sh
 ```
 
-The C++ tests cover the profiles, strokes, control endpoints, timing, sample rates, coupling, MIDI, kit recall, editor geometry and Linux VST3 buses. Additional checks are available with `uv run Source/tests/host.py bin/Dueto.vst3` (Pedalboard, mido, NumPy) and `uv run Source/tools/measure.py` (NumPy, SciPy).
+The C++ tests cover the profiles, strokes, control endpoints, timing, sample rates, coupling, MIDI, kit recall, editor geometry and Linux VST3 buses. Additional checks are available with `uv run Source/tests/host.py bin/Dueto-1.3.0.vst3` (Pedalboard, mido, NumPy) and `uv run Source/tools/measure.py` (NumPy, SciPy).
 
 For portable builds use the workflow toolchain and `uv`, set `DEPS` to a new temporary directory, then run `Source/standalone/setup.sh`, `scripts/build.sh` and `packaging/linux-windows.sh`. The native macOS job builds both VST3s and the universal DMG. A matching version tag publishes release assets. The Pages deployment is manual. Run `scripts/site.sh` to produce `_site` and `Downloads/Dueto-Listening-Guide.html`.
 
