@@ -5,6 +5,7 @@
 #include <bitset>
 #include "Patterns.hpp"
 #include "Membrane.hpp"
+#include "Canonical.hpp"
 
 #include "vendor/pulso/common/include/pm/dsp/room.hpp"
 #include "vendor/pulso/common/include/pm/audio/event_queue.hpp"
@@ -35,25 +36,28 @@ struct Engine {
         return false;
     }
     pm::play::Controls displacement;
-    pm::play::Book book()const{return Executions::book(a,slots(a));}
+    float executionData[duetoexec::end-duetoexec::first]{};
+    duetoexec::Book book()const{return duetoexec::book(a,executionData,slots(a));}
+    pm::audio::EventQueue<duetoexec::Audition,16> drafts;
     float a[total]{};
     pm::dsp::Performance human[maxSlots];
     std::bitset<total> changes;
     sound::Voice voices[maxSlots];
-    pm::dsp::Room space;
     double phase=0,groove=0;
     bool hostPhrase=false;
     int previousClock=0;
     float phraseVelocity=1;
     double lastRate=0;
-    struct Channel {double l,r,send,gain,bleed;};
+    struct Channel {double l,r,gain;};
     Channel mix[maxSlots]{};
-    double master=0,room=0,bridgeSin=0,bridgeCos=1;
+    double master=0,bridgeSin=0,bridgeCos=1;
     int nextStep[maxSlots]{};
     double due[maxSlots]{};
     Step next[maxSlots]{};
     Engine(){
         for(int i=0;i<total;i++)a[i]=spec(i).start;
+        studio.options.instrumentOwned=true;
+        for(int i=duetoexec::beaterFirst;i<duetoexec::end;i++)executionData[i-duetoexec::first]=duetoexec::beaterSpec(i).start;
         activate();
     }
     void stopPhrase(){a[phraseMeter]=0;hostPhrase=false;groove=0;a[stepMeter]=0;}
@@ -65,12 +69,14 @@ struct Engine {
     void activate(){
         studio.clear();
         displacement.reset();
-        for(auto& aim:aims)aim={};
+        std::fill(std::begin(aims),std::end(aims),strikeHand::Aim{});
         for(int b=0;b<maxSlots;b++)resetVoice(b);
-        space={};phase=0;lastRate=0;previousClock=0;
+        phase=0;lastRate=0;previousClock=0;
         stopPhrase();a[Peak]=a[ccMeter]=a[playedMeter]=0;
     }
     float getParameterValue(int i)const{
+        if(i>=duetoexec::first&&i<duetoexec::end)return executionData[i-duetoexec::first];
+        if(i<0)return 0;
         if(i<slotsId&&i%stride==Hit)return float(voices[slotOf(i)].code);
         if(i<slotsId&&i%stride==Energy)return float(std::min(1.,voices[slotOf(i)].motion));
         if(i>=total)return 0;
@@ -85,12 +91,13 @@ struct Engine {
         return a[i];
     }
     void setParameterValue(int i,float value){
+        if(i>=duetoexec::first&&i<duetoexec::end){executionData[i-duetoexec::first]=duetoexec::clean(i,value);return;}
         if(i<0||i>=total||meter(i))return;
         float v=clean(i,value);
         if(v==a[i])return;
-        if(i<slotsId&&i%stride==Pressure)voices[slotOf(i)].takeover(v);
+
         if(i==FactoryCC&&!v){
-            for(auto& aim:aims)aim={};
+            std::fill(std::begin(aims),std::end(aims),strikeHand::Aim{});
             for(int b=0;b<maxSlots;b++)place(b,{},lastRate?lastRate:48000.);
         }
         if(i==Seed)for(int b=0;b<maxSlots;b++)voices[b].seed(unsigned(v),b);
@@ -98,9 +105,7 @@ struct Engine {
     }
     void route(double rate){
         studio.begin(rate);
-        space.setup(rate,int(a[RoomSize]));
         master=sound::gain(a[Master])*.39;
-        room=a[Room]*.006;
         double speed=double(studio.options.linked())*a[Coupling]*1.42/rate;
         bridgeSin=std::sin(speed);bridgeCos=std::cos(speed);
         bool solo=false;
@@ -116,7 +121,6 @@ struct Engine {
             voices[d].responseModel.update(studio.options,d,rate);
             studio.prepare(d,int(p[Mic])+1,distance,p[Axis]);
             if(!studio.field.input[d].scene.half.x)radiate(d,p,{});
-            q.send=.01*p[Send];q.bleed=.0025*p[Bleed];
         }
     }
     void radiate(int b,const float* p,strikeHand::Aim aim){
@@ -128,64 +132,39 @@ struct Engine {
         }
         studio.emit(b,pm::acoustic::drum(diameter(p)*1.27,height(p)*2.54,q.face,x,y));
     }
-    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={},const pm::play::Profile* execution=nullptr){
-        if(b<0||b>=slots(a)||!velocity)return;
-        if(art>=strokes&&(!Gestures::drum(b)||!Gestures::direct(art)))return;
-        // Sample transient controls on a private copy. Host automation,
-        // the player's aim and the other hand stay at their nominal values.
-        auto& rng=human[b];
-        float patch[stride];std::copy_n(a+baseFor(b),stride,patch);
-        auto depth=[&](int field){return a[Depths::id(field,b)];};
-        for(int field:Depths::fields)if(field<stride){
-            auto k=fields[field];
-            patch[field]=float(rng.apply(patch[field],k.low,k.high,depth(field)));
+    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={},const pm::play::Profile* old=nullptr){
+        if(b<0||b>=slots(a)||velocity<=0)return;
+        auto q=duetoexec::preset(art,b);
+        if(old){q.set(duetoexec::Face,(*old)[pm::play::Face]);q.set(duetoexec::X,(*old)[pm::play::X]);q.set(duetoexec::Y,(*old)[pm::play::Y]);q.set(duetoexec::Grip,(*old)[pm::play::Pressure]);q.set(duetoexec::ReleaseTime,(*old)[pm::play::Release]);}
+        if(aim.point.face){q.set(duetoexec::Face,aim.point.face-1);q.set(duetoexec::X,aim.point.x);q.set(duetoexec::Y,aim.point.y);}
+        execute(b,q,velocity,rate);
+    }
+    void execute(int b,duetoexec::Recipe q,int velocity,double rate,int ch=-1){
+        using namespace duetoexec;if(b<0||b>=slots(a)||velocity<=0)return;
+        q.bell=b==Campana;auto& rng=human[b];
+        if(q[Fixed])velocity=int(q[duetoexec::Velocity]);
+        velocity=rng.midi(velocity,q[VelocityVar],1);
+        if(ch>=0){displacement.select(book().mode());q.set(X,q[X]+displacement.delta(ch,0));q.set(Y,q[Y]+displacement.delta(ch,1));}
+        q.samplePosition(rng);q.set(Grip,rng.apply(q[Grip],0,100,q[GripVar]));
+        auto& voice=voices[b];
+        if(!q[Action]){
+            auto player=studio.perform(b,true);voice.responseModel=studio.emitters[b].response;
+            velocity=player.velocity(velocity);q.set(X,q[X]+player.dx);q.set(Y,q[Y]+player.dy);
+            if(!q.bell)q.set(Firmness,q[Firmness]-30*player.soft);
         }
-        if(!aim.point.face&&art!=Choke&&(a[aimId(b,2)]||depth(StrikeX)||depth(StrikeY))){
-            aim.point.face=strikeHand::Area(std::max(1,int(a[aimId(b,2)])));
-            aim.point.x=int(a[aimId(b,0)]);aim.point.y=int(a[aimId(b,1)]);
+        q.project();float patch[stride];std::copy_n(a+baseFor(b),stride,patch);
+        for(int f:{Tune,Decay}){int depth=variationId(b,f);if(depth>=0)patch[f]=rng.apply(patch[f],fields[f].low,fields[f].high,a[depth]);}
+        if(!q[Action]){
+            if(voice.responseModel.restart)for(auto& mode:voice.m)mode.x=mode.y=0;
+            voice.outputGain=sound::gain(rng.apply(patch[Volume],fields[Volume].low,fields[Volume].high,a[baseFor(b)+VVolume])-patch[Volume]);
         }
-        if(execution){
-            namespace ep=pm::play;
-            aim.point.face=strikeHand::Area(1+(*execution)[ep::Face]);
-            aim.point.x=(*execution)[ep::X];aim.point.y=(*execution)[ep::Y];
-            patch[Pressure]=(*execution)[ep::Pressure];patch[VPressure]=0;
-            patch[Release]=std::max(1,(*execution)[ep::Release]);patch[ReleaseVar]=0;
-            patch[FinalGrip]=0;
-        }else if(aim.point.face){
-            rng.point(aim.point.x,aim.point.y,depth(StrikeX),depth(StrikeY),int(a[shapeId(b)]));
-            aim.turn=rng.midi(aim.turn,depth(TurnAngle));
-            aim.spread=rng.midi(aim.spread,depth(FingerSpread));
+        Beater beater{getParameterValue(BeaterMass),getParameterValue(BeaterLength),getParameterValue(BeaterFriction)};
+        voice.strikeResolved(patch,a,q,velocity,rate,beater);
+        if(!q[Action]){
+            radiate(b,patch,voice.strikePoint);
+            int serial=(int(a[playedMeter])/4+1)%65536;a[playedMeter]=float(4*serial+1+b);
+            if(b!=Campana&&studio.options.linked()&&a[Coupling]>0)voices[1-b].wake(a+baseFor(1-b),a,rate);
         }
-        velocity=rng.midi(velocity,depth(Strength),1);
-        if(art!=Choke&&art!=gestures::press&&studio.options.kind!=pm::model::legacy){
-            auto g=studio.perform(b);
-            auto& voice=voices[b];
-            voice.responseModel=studio.emitters[b].response;
-            auto& m=voice.responseModel;
-            if(m.restart){
-                for(auto& mode:voice.m)mode.x=mode.y=0;
-                voice.env=0;
-            }
-            g.power*=m.drive;
-            velocity=g.velocity(velocity);
-            if(aim.point.face){
-                aim.point.x=g.shift(aim.point.x,g.dx);aim.point.y=g.shift(aim.point.y,g.dy);
-            }else patch[Position]=float(std::clamp(patch[Position]+g.dy,0.,100.));
-            patch[Contact]=float(std::clamp(patch[Contact]+m.soft*48.,0.,100.));
-            aim.turn=g.shift(aim.turn,g.tilt*40);
-        }
-        voices[b].strike(patch,a,art,velocity,rate,aim);
-        if(art!=Choke&&art!=gestures::press)radiate(b,patch,aim);
-        if(art!=gestures::press&&art!=Choke)voices[b].slideOffset=patch[Slide]-a[baseFor(b)+Slide];
-        // Per-voice meters arrive in slot order, even for interleaved hits.
-        // Preserve actual playing order and distinguish repeated hits after
-        // a manual selection. Low bits 1..3 identify the part, zero is idle.
-        if(art!=Choke){
-            int serial=(int(a[playedMeter])/4+1)%65536;
-            a[playedMeter]=float(4*serial+1+b);
-        }
-        if(b!=Campana&&art!=Choke&&art!=gestures::press&&studio.options.linked()&&a[Coupling]>0)
-            voices[1-b].wake(a+baseFor(1-b),a,rate);
     }
     void bridge(){
         // Symmetric transfer through the joined shells, before microphone
@@ -222,7 +201,7 @@ struct Engine {
         changes.reset();
         if(lastRate&&lastRate!=rate)activate();
         lastRate=rate;
-        if(multi)for(int i=0;i<8;i++)std::fill_n(out[i],frames,0.f);
+        if(multi)for(int i=0;i<2*(2*maxSlots+1);i++)std::fill_n(out[i],frames,0.f);
         if(hostPhrase&&!playing)stopPhrase();
         double bpm=0,inc=0;
         bool running=false;
@@ -246,6 +225,7 @@ struct Engine {
             if(t.velocity)hit(t.part,t.art,t.velocity,rate,t.aim);
             else place(t.part,t.aim.point,rate);
         });
+        if(frames)drafts.drain([&](const duetoexec::Audition& d){execute(d.part,d.recipe,d.velocity,rate);});
         double peak=0;
         unsigned e=0;
         for(unsigned t=0;t<frames;t++){
@@ -257,17 +237,18 @@ struct Engine {
                     if(k==123||k==120){
                         stopPhrase();
                         for(int d=0;d<slots(a);d++)if(voices[d].alive)hit(d,Choke,100,rate);
-                        if(k==120){space={};studio.clear();route(rate);}
+                        if(k==120){for(int d=0;d<maxSlots;d++)resetVoice(d);studio.clear();route(rate);}
                         update(t);continue;
                     }
                     if(k==121){spatialCC(ch,k,v,rate);continue;}
                     if(k>=120)continue;
                     a[ccMeter]=float(((int(a[ccMeter])/16384+1)%1024)*16384+k*128+v);
+                    if(k==1&&a[FactoryCC]&&ch<maxSlots){voices[ch].takeover(100.f*v/127);continue;}
                     int id=mapped(a,ch,k);
                     if((id<0||(k==20&&id==baseFor(ch)+Position))&&spatialCC(ch,k,v,rate))continue;
                     if(id>=0){
                         float value=ccValue(id,v);
-                        if(id<slotsId&&id%stride==Pressure&&a[id]==value)voices[slotOf(id)].takeover(value);
+                        if(id<slotsId&&id%stride==Pressure)voices[slotOf(id)].takeover(value);
                         // An explicit legacy selection wins even if CC26 repeats its value.
                         if(id<slotsId&&id%stride==Art&&Gestures::drum(slotOf(id))){
                             int g=Gestures::id(slotOf(id));
@@ -283,12 +264,11 @@ struct Engine {
                     else if(!r.silent()&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
                 }
                 else if(s==144&&v){
+                    if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){hit(k==56?Campana:k-60,Open,v,rate,aims[ch]);continue;}
                     auto r=book().route(k);
                     if(r.silent())continue;
                     if(r.assigned()){
-                        auto p=displacement.strike(book(),r,ch,human[r.part]);
-                        int art=p[pm::play::Gesture]+(Gestures::drum(r.part)?int(gestures::flat):0);
-                        hit(r.part,art,v,rate,aims[ch],&p);
+                        execute(r.part,book().recipe(r.index,r.part),v,rate,ch);
                         continue;
                     }
                     if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){
@@ -321,7 +301,7 @@ struct Engine {
                 }
             }
             bridge();
-            double dry[maxSlots]{},sum=0,l=0,r=0,send=0;
+            double dry[maxSlots]{},sum=0,l=0,r=0;
             int n=slots(a);
             for(int d=0;d<n;d++){
                 auto& q=mix[d];auto& voice=voices[d];
@@ -333,8 +313,7 @@ struct Engine {
             for(int d=0;d<n;d++){
                 auto& q=mix[d];
                 if(!q.gain)continue;
-                double x=master*(dry[d]+q.bleed*(sum-dry[d]));
-                send+=x*q.send;
+                double x=master*dry[d];
                 if(multi&&studio.options.split()){
                     auto write=[&](int lane,double sample){
                         double u=master*q.gain*sample*q.l,v=master*q.gain*sample*q.r;
@@ -344,8 +323,7 @@ struct Engine {
                 }else if(multi){double u=x*q.l,v=x*q.r;studio.limit(u,v,d);out[2*d][t]=protect(u);out[2*d+1][t]=protect(v);}
                 l+=x*q.l;r+=x*q.r;
             }
-            double wl=0,wr=0;space.tick(float(send),wl,wr,rate);
-            wl*=room;wr*=room;
+            double wl=0,wr=0;
             studio.returns(.5*(l+r),wl,wr);
             studio.monitor(.5*(l+r+wl+wr));
             if(multi)studio.limit(wl,wr);
@@ -357,3 +335,4 @@ struct Engine {
         a[Peak]=protect(peak);
     }
 };
+

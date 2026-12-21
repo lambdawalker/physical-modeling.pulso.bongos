@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MIT
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const root=path.resolve(process.argv[2]);
+const {default:create}=await import(pathToFileURL(path.join(root,'editor.js')));
+let state,writes=0,previews=0;
+const editor=await create({wasmBinary:fs.readFileSync(path.join(root,'editor.wasm')),onLayout:x=>state=x,onParameter(){writes++;},onPiano(){},onMidi(){},onState(key){if(key==='executionPreview')previews++;}});
+editor._pulso_ui_init(1120,800,48000);
+const refresh=()=>editor._pulso_ui_layout(1),action=(id,value=0,other=0)=>{editor._pulso_ui_action(id,value,other);refresh();};refresh();
+assert.equal(state.count,3);assert(state.studio.modeMesh.rows.length>0&&state.recording.fields.model_a);
+action(90,1);assert.equal(state.recording.polar.points.length,97);
+action(20,36);assert.equal(state.key.specs.length,37);assert.equal(state.key.preview.points.length,121);assert.equal(state.key.specs[7].selector,9);
+const before=writes;action(24,10,80);action(21,1,state.key.profile);assert.equal(state.key.values[10],80);assert.equal(writes,before);
+action(21,2,state.key.profile);assert.equal(state.key.position.disk,false);assert.equal(state.key.specs[10].group,-1);assert.equal(state.key.specs[12].name,'Incident angle');assert.equal(writes,before);
+action(37,127,127);assert.deepEqual(state.key.values.slice(0,2),[127,127]);
+action(30);assert.equal(writes,before);
+action(20,-1);action(20,36);assert.equal(state.key.values[10],20);
+action(37,127,127);assert(Math.hypot(...state.key.values.slice(0,2).map(v=>(v-64)/(v<64?64:63)))<=1.01);
+action(20,-1);action(90,2);assert.equal(state.work.cells.length,96);action(50,0);action(53,-6);assert.equal(state.work.cells[0].ms,-6);
+editor._pulso_ui_destroy();console.log('Dueto native schema, family-specific controls, graphs, draft isolation and sequencer passed');

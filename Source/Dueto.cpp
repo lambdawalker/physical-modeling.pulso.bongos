@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "DistrhoPlugin.hpp"
 #include "Engine.hpp"
+#include <sstream>
 #include "vendor/pulso/common/include/pm/midi/order.hpp"
 START_NAMESPACE_DISTRHO
 class Dueto final : public Plugin {
@@ -10,7 +11,7 @@ class Dueto final : public Plugin {
     Engine engine;
     pm::midi::EventOrder<MidiEvent> midi;
 public:
-    Dueto():Plugin(modelStart+pm::model::count,0,1) {
+    Dueto():Plugin(duetoexec::end,0,1) {
         engine.studio.options.setup(pm::model::bongo,modelStart,DISTRHO_PLUGIN_NUM_OUTPUTS>2);
     }
     void initState(uint32_t,State& state) override{
@@ -19,6 +20,13 @@ public:
     // Transient DPF editor messages. There are no new persistent state keys.
     void setState(const char* key,const char* value) override{
         if(!std::strcmp(key,"pulsoIR")){engine.studio.measured.load(value,getSampleRate());return;}
+        if(!std::strcmp(key,"executionPreview")){
+            duetoexec::Audition d;std::istringstream in(value);in>>d.part>>d.velocity;
+            if(d.part<0||d.part>=maxSlots||d.velocity<1||d.velocity>127)return;
+            d.recipe.bell=d.part==Campana;
+            for(int f=0;f<duetoexec::Fields;f++){double x;if(!(in>>x)||!std::isfinite(x)||x<duetoexec::specs[f].lo||x>duetoexec::specs[f].hi)return;d.recipe.set(f,x);}
+            std::string trailing;if(in>>trailing)return;engine.drafts.push(d);return;
+        }
         strikeHand::Touch t;
         if(!std::strcmp(key,"handContact")&&t.decode(value,maxSlots,gestures::flat+Gestures::count)
            &&(t.art<strokes||(Gestures::drum(t.part)&&Gestures::direct(t.art))))
@@ -39,6 +47,11 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override{
+        if(i>=duetoexec::beaterFirst){auto s=duetoexec::beaterSpec(i);a.name=s.name;a.symbol=s.symbol;a.unit=s.unit;a.hints=kParameterIsAutomatable;a.ranges.min=s.low;a.ranges.max=s.high;a.ranges.def=s.start;return;}
+        if(i>=duetoexec::first){
+            char name[80],symbol[80];std::snprintf(name,sizeof name,"Execution data %u",i-duetoexec::first);std::snprintf(symbol,sizeof symbol,"execution_data_%u",i-duetoexec::first);
+            a.name=name;a.symbol=symbol;a.hints=kParameterIsHidden;a.ranges.min=a.ranges.def=0;a.ranges.max=duetoexec::clean(i,16777215);return;
+        }
         if(i>=modelStart){
             auto& control=a;
 #include "vendor/pulso/common/include/pm/dsp/model_parameter.inc"
@@ -81,6 +94,7 @@ public:
         a.hints=meter(i)?kParameterIsOutput|kParameterIsHidden:kParameterIsAutomatable;
         if((i>=globalEnd&&i<Gestures::total&&!Gestures::selector(i))||
            (i<slotsId&&i%stride==Art&&Gestures::drum(slotOf(i))))a.hints|=kParameterIsHidden;
+        if(canonical::retired(i))a.hints=kParameterIsHidden;
         if(discrete(i))a.hints|=kParameterIsInteger;
         a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
         bool profile=i<slotsId&&i%stride==Profile;
@@ -94,10 +108,12 @@ public:
         }
     }
     float getParameterValue(uint32_t i) const override{
+        if(i>=duetoexec::first)return engine.getParameterValue(i);
         if(i>=modelStart)return engine.studio.options.v[i-modelStart];
         if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
         return engine.getParameterValue(i);}
     void setParameterValue(uint32_t i,float v) override{
+        if(i>=duetoexec::first){engine.setParameterValue(i,v);return;}
         if(i>=modelStart){if(i<modelStart+pm::model::fields)engine.studio.options.set(i-modelStart,v);return;}
         if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
         engine.setParameterValue(i,v);}
@@ -116,3 +132,4 @@ public:
 };
 Plugin* createPlugin(){return new Dueto;}
 END_NAMESPACE_DISTRHO
+

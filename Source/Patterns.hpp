@@ -72,8 +72,7 @@ inline Step score(const float* a,int pattern,int drum,int step){
 }
 inline double stepTime(const float* a,Step h,int d,int s,double bpm){
     // Positive swing delays the second eighth in each quarter.
-    unsigned z=unsigned(a[Seed])*7919u+unsigned(37*d+173*s);
-    z=(z^(z>>16))*0x7feb352du;z=(z^(z>>15))*0x846ca68bu;
-    double jitter=(int(z%2001)-1000)*.001;
-    return std::clamp(s+((s&2)?a[Swing]*.006:0.)+(h.ms+jitter*a[Humanize])*bpm/15000.,0.,31.98);
+    (void)d;
+    return std::clamp(s+((s&2)?a[Swing]*.006:0.)+h.ms*bpm/15000.,0.,31.98);
 }
+
