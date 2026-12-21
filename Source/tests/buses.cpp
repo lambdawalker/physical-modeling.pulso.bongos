@@ -2,6 +2,7 @@
 // Native Linux host. Pass the module file followed by its expected bus count.
 #include <cassert>
 #include <algorithm>
+#include <string>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -12,6 +13,9 @@
 #include "travesty/component.h"
 #include "travesty/audio_processor.h"
 #include "travesty/events.h"
+#include "travesty/edit_controller.h"
+static v3_param_id inputId;
+static double inputValue;
 static int pitch;
 int main(int argc,char** argv){
     auto dll=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL);
@@ -70,7 +74,7 @@ int main(int argc,char** argv){
         double en[7]={},peak=0;
         for(int j=0;j<510;j++){
             pitch=j?0:36+d*12;
-            memset(buf,0,sizeof buf);
+            for(auto& channel:buf)std::fill_n(channel,256,.125f);
             assert(proc.process(audio,&data)==0);
             for(int b=0;b<count;b++)for(int f=0;f<256;f++)for(int side=0;side<2;side++){
                 float x=buf[2*b+side][f];
@@ -87,6 +91,41 @@ int main(int argc,char** argv){
         // Require audible output as well as nonzero energy, independent of tail length.
         assert(en[0]>.05&&peak>.01);
         for(int b=1;b<count;b++)assert(en[b]==0); // One mix by default
+    }
+    if(count>1){
+        // Exercise real host automation: disabled split outputs and muted mic
+        // lanes must overwrite a dirty host buffer, not depend on zero fill.
+        v3_tuid controllerId{};assert(comp.get_controller_class_id(c,controllerId)==0);
+        v3_edit_controller_cpp** controller=nullptr;
+        bool separate=(*c)->query_interface(c,v3_edit_controller_iid,(void**)&controller)!=0;
+        if(separate){assert((*factory)->v1.create_instance(factory,controllerId,v3_edit_controller_iid,(void**)&controller)==0);assert((*controller)->base.initialize(controller,nullptr)==0);}
+        v3_param_value_queue_cpp incoming{};v3_param_value_queue_cpp* iq=&incoming;
+        incoming.queue.get_param_id=[](void*){return inputId;};
+        incoming.queue.get_point_count=[](void*){return int32_t(1);};
+        incoming.queue.get_point=[](void*,int32_t,int32_t* frame,double* value)->v3_result{*frame=0;*value=inputValue;return 0;};
+        static v3_param_value_queue_cpp** activeQueue;activeQueue=&iq;
+        v3_param_changes_cpp changes{};v3_param_changes_cpp* changePointer=&changes;
+        changes.changes.get_param_count=[](void*){return int32_t(1);};
+        changes.changes.get_param_data=[](void*,int32_t){return (v3_param_value_queue**)activeQueue;};
+        auto set=[&](const char* name,double plain){
+            bool found=false;v3_param_info parameter{};
+            for(int i=0;i<(*controller)->ctrl.get_parameter_count(controller);i++){
+                assert((*controller)->ctrl.get_parameter_info(controller,i,&parameter)==0);
+                std::string title;for(auto letter:parameter.title){if(!letter)break;title+=char(letter);}
+                if(title==name){inputId=parameter.param_id;found=true;break;}
+            }
+            assert(found);inputValue=(*controller)->ctrl.plain_parameter_to_normalised(controller,inputId,plain);
+            data.input_params=(v3_param_changes**)&changePointer;pitch=0;
+            for(auto& channel:buf)std::fill_n(channel,256,.125f);
+            assert(proc.process(audio,&data)==0);data.input_params=nullptr;
+        };
+        for(const char* name:{"Macho Mute","Hembra Mute","Campana Mute"})set(name,1);
+        for(int routing:{0,2}){
+            set("Pulso Routing",routing);
+            for(int b:{0,1,2,4,5,6})for(int side=0;side<2;side++)for(float sample:buf[2*b+side])assert(sample==0);
+        }
+        if(separate)assert((*controller)->base.terminate(controller)==0);(*controller)->unref(controller);
+        std::puts("Dirty host buffers: split-off and muted mic lanes overwritten");
     }
     assert(proc.set_processing(audio,0)==0);
     assert(comp.set_active(c,0)==0);

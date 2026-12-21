@@ -59,6 +59,17 @@ int main(){
  for(int f=0;f<Fields;f++){a->setParameterValue(id(0,f),q[f]+1);b->setParameterValue(id(0,f),q[f]+1);}
  for(int f:{Position,Pressure,Snap,Rebound,Slide,SlapDelay,::Angle,::Cup})b->setParameterValue(f,::fields[f].high);
  assert(difference(render(*a,0,a->book().recipe(0)),render(*b,0,b->book().recipe(0)))==0);
+ // Direct engine users receive every supplied lane cleared, including B
+ // microphones when splitting is disabled or their instrument is muted.
+ for(int routing:{1,2}){
+  auto routed=std::make_unique<Engine>();routed->studio.options.multi=true;routed->studio.options.v[pm::model::routing]=routing;
+  for(int part=0;part<maxSlots;part++)routed->a[baseFor(part)+Muted]=1;
+  float guarded[2*(2*maxSlots+1)+2][256];float* lanes[2*(2*maxSlots+1)];
+  for(auto& lane:guarded)std::fill_n(lane,256,.125f);for(int i=0;i<int(std::size(lanes));i++)lanes[i]=guarded[i];
+  routed->run(nullptr,lanes,256,(Event*)nullptr,0,48000,0,0,false,true);
+  for(int lane=0;lane<int(std::size(lanes));lane++)for(float sample:guarded[lane])assert(sample==0);
+  for(int lane=int(std::size(lanes));lane<int(std::size(guarded));lane++)for(float sample:guarded[lane])assert(sample==.125f);
+ }
  // Host routing and all outputs stay finite with concurrent bongo/bell notes.
  auto mix=std::make_unique<Engine>();Event events[]={{0,{144,36,105}},{4,{144,48,117}},{8,{144,60,125}}};mix->run(nullptr,output,256,events,3);
  for(int i=0;i<256;i++)assert(std::isfinite(l[i])&&std::isfinite(r[i])&&std::abs(l[i])<=1&&std::abs(r[i])<=1);

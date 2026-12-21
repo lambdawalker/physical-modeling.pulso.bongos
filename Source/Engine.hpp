@@ -201,7 +201,7 @@ struct Engine {
         changes.reset();
         if(lastRate&&lastRate!=rate)activate();
         lastRate=rate;
-        if(multi)for(int i=0;i<8;i++)std::fill_n(out[i],frames,0.f);
+        if(multi)for(int i=0;i<2*(2*maxSlots+1);i++)std::fill_n(out[i],frames,0.f);
         if(hostPhrase&&!playing)stopPhrase();
         double bpm=0,inc=0;
         bool running=false;
