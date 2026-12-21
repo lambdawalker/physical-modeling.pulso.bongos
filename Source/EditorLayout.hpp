@@ -57,6 +57,7 @@ constexpr const char* codes[]={
     "BRT CHI","DP CAL","OLD BRS","SLV CLR",
 };
 static_assert(std::size(codes)==pairCount+bellCount);
+inline const char* profileCode(int id){return codes[id<bellBase?id%pairCount:pairCount+id-bellBase];}
 constexpr pm::ui::Slots strip{{467,10,637,46},maxSlots,3};
 constexpr Rect slot(int i){return strip.cell(i);}
 } // namespace ui

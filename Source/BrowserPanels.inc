@@ -39,7 +39,12 @@ void browserPanels(bool catalog){
  }
  EM_ASM({Object.assign(Module.duetoLayout,{slot:$0,count:$1,max:$2,profile:$3,catalog:Module.duetoCatalog,studio:Module.pulsoStudio,recording:Module.pulsoRecording,work:{...Module.duetoCatalog.work,slot:$4,step:$5,bar:$6,learn:$7,message:UTF8ToString($8),cells:[]}});},wk.current,slots(wk.a),maxSlots,int(wk.values()[Profile]),wk.slot,wk.step,wk.bar,wk.learn,wk.message);
  EM_ASM({Module.duetoLayout.partNames=(['Macho','Hembra','Campana']);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';Module.duetoLayout.work.surfaceRecording=!!$1;},wk.current,wk.take.bpm!=0);
+ for(int part=0;part<slots(wk.a);part++){
+  int id=int(wk.a[baseFor(part)+Profile]);
+  EM_ASM({Module.duetoLayout.slots.push({name:UTF8ToString($0),code:UTF8ToString($1)});},drums[id].name,ui::profileCode(id));
+ }
  EM_ASM({Module.duetoLayout.camera=({yaw:$0,pitch:$1,zoom:$2,x:$3,y:$4,focus:!!$5});Module.duetoLayout.aim=({x:$6,y:$7,face:$8,velocity:$9});},pose.yaw,pose.pitch,pose.zoom,pose.pan.x,pose.pan.y,pose.focus,wk.surfaces[wk.current].aim.point.x,wk.surfaces[wk.current].aim.point.y,wk.surfaces[wk.current].aim.point.face,wk.surfaces[wk.current].velocity);
+ EM_ASM({Object.assign(Module.duetoLayout.camera,{vibration:!!$0,hands:!!$1});},pose.vibrate,pose.hands);
  auto& variation=wk.auditionVariation[wk.current];
  EM_ASM({Object.assign(Module.duetoLayout.aim,{spreadX:$0,spreadY:$1,rotation:$2,variationShape:$3});},variation[0],variation[1],variation[2],variation[3]);
  EM_ASM({Module.duetoLayout.aim.surfaces=[];});
