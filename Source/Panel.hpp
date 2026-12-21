@@ -78,16 +78,22 @@ struct Workshop {
     pm::engines::strike::hand::Touch pending{};
     bool sendTouch=false;
     pm::ui::HandTake take;
-    void recordSurface(){
+    bool recordSurface(){
         if(take.bpm){
-            if(take.finish(path("surface","mid")?file:nullptr))dragFile.start(file);
+            bool saved=take.finish(path("surface","mid")?file:nullptr);
+            message=saved?"Surface MIDI saved":"Could not save surface MIDI";
+#ifndef PULSO_BROWSER_UI
+            if(saved)dragFile.start(file);
+#endif
+            return saved;
         }else{
-            take.begin(a[Bpm]);
+            take.begin(a[Bpm]);message="Recording surface MIDI";
             for(int d=0;d<slots(a);++d){
                 take.pressure(d,a[baseFor(d)+Pressure]);
                 if(surfaces[d].rest.face)take.add({{surfaces[d].rest},d,0,0},0);
             }
         }
+        return false;
     }
     void restHand(int b){
         pending={{surfaces[b].rest},b,0,0};sendTouch=true;

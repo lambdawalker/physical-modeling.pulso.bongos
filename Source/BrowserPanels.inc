@@ -66,7 +66,7 @@ bool browserPanelAction(int action,float value,float other){
  case 54:for(int i=Gestures::end;i<Gestures::total;i++)write(i,0);for(int b=0;b<maxSlots;b++)for(int s=0;s<32;s++)write(grid(b,s),factoryStep(int(wk.a[Preset]),b,s,slots(wk.a)).pack());write(custom,1);break;
  case 56:wk.bar=std::clamp(int(value),0,1);wk.step=wk.step%16+16*wk.bar;break;
  case 60:wk.slot=std::clamp(int(value),1,8);break;
- case 61:if(value>=1&&value<=10){if(int(value)==10){EM_ASM({Module.pulsoSurfaceDownload=null;});bool finishing=wk.take.bpm!=0;wk.kit(10,write);if(finishing)EM_ASM({try{Module.pulsoSurfaceDownload=FS.readFile(UTF8ToString($0));}catch{}},wk.file);}else wk.kit(int(value),write);}break;
+ case 61:if(value>=1&&value<=10){if(int(value)==10){EM_ASM({Module.pulsoSurfaceDownload=null;});bool saved=wk.recordSurface();if(saved)EM_ASM({try{Module.pulsoSurfaceDownload=FS.readFile(UTF8ToString($0));}catch{}},wk.file);}else wk.kit(int(value),write);}break;
  case 62:{wk.saveMidi();EM_ASM({try{Module.pulsoDownload=FS.readFile(UTF8ToString($0));}catch{Module.pulsoDownload=null;}},wk.file);break;}
  case 70:if(value==0)wk.kit(4,write);else if(value==1)wk.kit(5,write);break;
  case 71:if(wk.learn==-2&&value>=0&&value<Executions::first&&!meter(int(value))&&!canonical::retired(int(value))){wk.learn=int(value);wk.message="Move a MIDI controller";}break;
