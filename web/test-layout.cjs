@@ -25,6 +25,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   await page.getByRole('button',{name:'Record surface MIDI',exact:true}).click();await page.locator('.aim-panel .surface-audition').click();
   const [take]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Finish surface MIDI',exact:true}).click()]);assert.equal(take.suggestedFilename(),'dueto-surface.mid');assert.equal(fs.readFileSync(await take.path()).subarray(0,4).toString(),'MThd');
   await tab('All').click();for(const query of ['Slap delay','Execution data','Hand gesture','Room send']){await page.getByRole('searchbox').fill(query);assert.equal(await page.locator('.controls-panel .knob').count(),0);}await page.getByRole('searchbox').fill('');
+  if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'Dueto-surfaces-desktop.png'),fullPage:true});}
   const modal=page.locator('.execution-editor'),field=name=>modal.getByRole('spinbutton',{name:name+' value',exact:true});
   const open=async note=>{await page.locator(`.piano button[data-midi="${note}"]`).click({modifiers:['Control']});await modal.waitFor({state:'visible'});};
   const change=async(name,v)=>{await field(name).fill(String(v));await field(name).press('Enter');};
