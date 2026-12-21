@@ -2,6 +2,8 @@
 #pragma once
 #include "vendor/pulso/common/include/pm/ui/studio.hpp"
 #include "EditorLayout.hpp"
+#include "Canonical.hpp"
+#include "ExecutionEditor.hpp"
 struct Workshop {
     pm::ui::StudioPanel studioPanel{total,ui::stage,false,.45f,2.1f,pm::model::bongo,total+int(pm::dsp::studio::microphone)+int(pm::dsp::studio::extension(maxSlots))};
     bool stripVisible()const{return !picking&&!pointPad.open&&!keyEditor.open();}
@@ -28,7 +30,7 @@ struct Workshop {
         {Accent,Drift,Fatigue,VelocityCurve,Seed,Hand,Rebound},
         {ClockMode,Bpm,Preset,custom,Swing,Humanize,Master}
     };
-    static constexpr int bellPart=Campana,surfacePage=10,firstDial=total+2;
+    static constexpr int bellPart=Campana,surfacePage=10,firstDial=duetoexec::end+2;
     static constexpr int firstBellDial=firstDial+8,firstDock=firstBellDial+3;
     int dockPart=0;
     // Incoming notes follow the player beside the piano. Leave the editor,
@@ -47,6 +49,25 @@ struct Workshop {
         return playedPart<0?current:playedPart;
     }
     pm::ui::HandSurface surfaces[maxSlots];
+    std::array<float,4> auditionVariation[maxSlots]{}; // X%, Y%, angle, distribution; local only.
+    pm::dsp::Performance auditionRandom;
+    pm::ui::SurfacePad auditionPad{ui::stage};
+    pm::ui::SurfacePad::State auditionState()const{
+        auto p=surfaces[current].aim.point;auto& v=auditionVariation[current];
+        return {book().surface(current,std::max(0,int(p.face)-1)),std::max(0,int(p.face)-1),3,double(p.x),double(p.y),v[0],v[1],v[2],v[3]!=0};
+    }
+    void auditionEdit(pm::ui::SurfacePad::Event event,double value,double other){
+        using Pad=pm::ui::SurfacePad;auto& v=auditionVariation[current];
+        switch(event){
+        case Pad::Position:{duetoexec::Recipe p(current==Campana);p.set(duetoexec::Face,int(surfaces[current].aim.point.face)-1);p.set(duetoexec::X,value);p.set(duetoexec::Y,other);p.project();surfaces[current].aim.point.x=uint8_t(p[duetoexec::X]);surfaces[current].aim.point.y=uint8_t(p[duetoexec::Y]);break;}
+        case Pad::Face:surfaces[current].aim.point.face=pm::engines::strike::hand::Area(1+std::clamp(int(value),0,2));break;
+        case Pad::Variation:v[0]=std::clamp(value,0.,100.);v[1]=std::clamp(other,0.,100.);break;
+        case Pad::Rotation:v[2]=std::clamp(value,0.,179.);break;
+        case Pad::Shape:v[3]=value!=0;break;
+        case Pad::Audition:tap(current,false);break;
+        }dirty=true;
+    }
+
     pm::ui::PointPad pointPad;
     pm::ui::PointPad::Data pointData(int d)const{
         auto axis=[&](int j){
@@ -76,16 +97,22 @@ struct Workshop {
     pm::engines::strike::hand::Touch pending{};
     bool sendTouch=false;
     pm::ui::HandTake take;
-    void recordSurface(){
+    bool recordSurface(){
         if(take.bpm){
-            if(take.finish(path("surface","mid")?file:nullptr))dragFile.start(file);
+            bool saved=take.finish(path("surface","mid")?file:nullptr);
+            message=saved?"Surface MIDI saved":"Could not save surface MIDI";
+#ifndef PULSO_BROWSER_UI
+            if(saved)dragFile.start(file);
+#endif
+            return saved;
         }else{
-            take.begin(a[Bpm]);
+            take.begin(a[Bpm]);message="Recording surface MIDI";
             for(int d=0;d<slots(a);++d){
                 take.pressure(d,a[baseFor(d)+Pressure]);
                 if(surfaces[d].rest.face)take.add({{surfaces[d].rest},d,0,0},0);
             }
         }
+        return false;
     }
     void restHand(int b){
         pending={{surfaces[b].rest},b,0,0};sendTouch=true;
@@ -132,7 +159,12 @@ struct Workshop {
     void tap(int part,bool alternate){
         auto& surface=surfaces[part];
         int art=alternate?(part==Campana?int(Thumb):int(gestures::slap)):panelAction(part);
-        pending={surface.aim,part,art,surface.velocity};
+        auto aim=surface.aim;auto& variation=auditionVariation[part];
+        duetoexec::Recipe position(part==Campana);
+        position.set(duetoexec::Face,int(aim.point.face)-1);position.set(duetoexec::X,aim.point.x);position.set(duetoexec::Y,aim.point.y);
+        position.set(duetoexec::XVar,variation[0]);position.set(duetoexec::YVar,variation[1]);position.set(duetoexec::Rotation,variation[2]);position.set(duetoexec::Shape,variation[3]);position.samplePosition(auditionRandom);
+        aim.point.x=uint8_t(position[duetoexec::X]);aim.point.y=uint8_t(position[duetoexec::Y]);
+        pending={aim,part,art,surface.velocity};
         sendTouch=true;
         int key=actionKey(part,art);
         take.add(pending,key);
@@ -146,7 +178,14 @@ struct Workshop {
         int action=panelAction(d);
         return Gestures::direct(action)?action-gestures::flat+1:0;
     }
-    int rows()const{return page==1?9:page==3?6:7;}
+    std::vector<int> shown()const{
+        if(current==Campana&&page==2)return {base()+Head,base()+Firm,base()+Span,base()+Snap,duetoexec::BeaterMass,duetoexec::BeaterLength,duetoexec::BeaterFriction};
+        std::vector<int> ids;if(page>=8)return ids;int n=page==1?9:page==3?6:7;
+        for(int j=0;j<n;j++){int i=list[page][j];i=i<stride?base()+i:i;if(!canonical::retired(i)&&!(page==0&&i==base()+Firm)&&!(current==Campana&&page==1&&i==base()+Head))ids.push_back(i);}return ids;
+    }
+    int rows()const{return int(shown().size());}
+    Control control(int i)const{return i>=duetoexec::beaterFirst&&i<duetoexec::end?duetoexec::beaterSpec(i):spec(i);}
+    float value(int i)const{return i>=duetoexec::first&&i<duetoexec::end?executionData[i-duetoexec::first]:a[i];}
     int base()const{return baseFor(current);}
     const float* values()const{return a+base();}
     int bank()const{return current==Campana?Campana:Macho;}
@@ -155,7 +194,7 @@ struct Workshop {
         if(a[Linked]&&current!=Campana)
             write(baseFor(1-current)+Profile,profileBase(1-current)+(id%pairCount));
     }
-    Workshop(){for(int i=0;i<total;i++)a[i]=spec(i).start;}
+    Workshop(){for(int i=0;i<total;i++)a[i]=spec(i).start;studioPanel.options.instrumentOwned=true;dueto::microphones::defaults(studioPanel.values);for(int i=duetoexec::beaterFirst;i<duetoexec::end;i++)executionData[i-duetoexec::first]=duetoexec::beaterSpec(i).start;}
 #include "Session.hpp"
     int letter(unsigned key)const{
         if(key>='a'&&key<='z')key-=32;
@@ -212,7 +251,7 @@ struct Workshop {
     }
     void scene(dueto::Pose& camera){
         camera.idleTarget=!keyEditor.open();
-        camera.count=slots(a);camera.selected=keyEditor.open()?keyEditor.selection(book()).part:current;camera.lefty=a[Lefty];
+        camera.count=slots(a);camera.selectView(keyEditor.open()?keyEditor.selection(book()).part:current);camera.lefty=a[Lefty];
         for(int b=0;b<camera.count;b++){
             auto& x=camera.drums[b];auto p=a+baseFor(b);
             x.r=b==Campana?height(p)/5.45f:diameter(p)/7.55f;
@@ -221,7 +260,15 @@ struct Workshop {
             x.belly=model(p).belly*p[Belly]*.01f;
             x.rgb=model(p).color;x.skin=skin(p);x.wood=wood(p);
             x.tilt=p[Angle]*.01745f;x.axis=p[Axis];x.dist=p[Distance];x.mic=int(p[Mic]);
-            studioPanel.place(x,b,x.axis,x.dist,x.mic,{x.r,x.h*.5,x.r},1,.78);
+            if(b==Campana){
+                pm::acoustic::Vec half{height(p)*1.27,diameter(p)*1.27,height(p)*.68};
+                studioPanel.placePhysical(x,b,x.axis,x.dist,x.mic+1,half,1);
+                dueto::microphones::projectBell(x,half);
+            }else{
+                double radius=diameter(p)*1.27,heightCm=height(p)*2.54;
+                studioPanel.placePhysical(x,b,x.axis,x.dist,x.mic+1,{radius,heightCm*.5,radius},1);
+                dueto::microphones::projectBongo(x,radius,heightCm);
+            }
             x.hz=pitch(p);x.decay=model(p).decay*p[Decay]*.01f;
             x.cup=p[Cup]*.01f;x.span=p[Span]*.01f;x.pressure=p[Pressure]*.01f;
             int code=int(p[Hit]);x.time=age(hits[b]);x.left=(code&(1<<19));
@@ -235,13 +282,19 @@ struct Workshop {
             x.pos=x.time<.78f?((code>>11)&255)/255.f:std::clamp((b==Campana?.89f:.655f)+(p[Position]-50)*.0085f,.02f,.98f);
         }
     }
-    pm::ui::KeyEditor keyEditor;
-    pm::play::Book book()const{return Executions::book(a,slots(a));}
+    duetoexec::Editor keyEditor;
+    float executionData[duetoexec::end-duetoexec::first]{};
+    duetoexec::Book book()const{return duetoexec::book(a,executionData,slots(a));}
     int shift=pm::ui::Piano::home(phraseNote);
     pm::ui::RackPiano keyboard()const{
         return {phraseNote,phraseBase,slots(a),keysPerDrum,shift};
     }
     int pianoAt(int x,int y)const{return keyboard().actionAt(x,y);}
+    bool editKey(int x,int y){
+        if(!ui::keyboard.contains(x,y))return false;
+        int index=keyboard().indexAt(x,y);if(index<0)return false;
+        keyEditor.choose(pianoLabel(index).midi,current);keyEditor.ensure(book());dirty=true;return true;
+    }
     void reveal(){
         playedPart=-1;
         current=std::clamp(current,0,slots(a)-1);
@@ -249,13 +302,13 @@ struct Workshop {
         int j=firstNote+current*keysPerDrum;
         shift=current?keyboard().reveal(j,j+keysPerDrum-1):pm::ui::Piano::home(phraseNote);
     }
-    void select(int b){current=b;reveal();dirty=true;}
-    int id(int row)const{int i=list[page][row];return i<stride?base()+i:i;}
+    void select(int b){current=b;if(!keyEditor.open())pose.selectView(b);reveal();dirty=true;}
+    int id(int row)const{return shown()[row];}
     pm::ui::Entry input;
     pm::ui::Turn turn;
     pm::ui::Slots rackSlots=ui::strip;
     pm::ui::Scale units(int i)const{
-        auto k=spec(i);auto p=values();
+        auto k=control(i);auto p=values();
         if(i==base()+Tune)return {"Hz",1,pitch(p)/std::exp2(p[Tune]/12.),true};
         if(i==base()+Diameter)return {"in",2,model(p).diameter*.01};
         if(i==base()+Height)return {"in",2,model(p).height*.01};
@@ -271,6 +324,7 @@ struct Workshop {
                 int j=i>=firstDock?i-firstDock:i>=firstBellDial?i-firstBellDial:i-firstDial;
                 if(j<2)commitTarget(i>=firstDock?dockPart:i>=firstBellDial?Campana:current,write);
             }
+            else if(i>=duetoexec::beaterFirst&&i<duetoexec::end)write(i,duetoexec::clean(i,v));
             else if(i<total)write(i,clean(i,Gestures::selector(i)?std::max(1.f,v):v));
             else changeStep(i-total,v,write);
         },[&](int i,int cc){assign(i,cc,write);});
@@ -285,6 +339,7 @@ struct Workshop {
     }
     bool wheel(int x,int y,double v){
         if(picking)return false;
+        if(!threeD&&!keyEditor.open()&&auditionPad.scroll(x,y,v,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);})){dirty=true;return true;}
         if(rackSlots.scroll(x,y,v)){dirty=true;return true;}
         if(ui::keyboard.contains(x,y)){
             shift=keyboard().wheel(v);
@@ -295,7 +350,12 @@ struct Workshop {
     enum Drag {Idle,Tap,Scroll,Rail,Rotate,Microphone,Parameter,Velocity,Timing,SurfaceDial,PointDrag};
     Drag drag=Idle;
     int downX=0,downY=0,origin=0,target=-1,pick=-1;
-    bool moved=false,right=false;
+    bool moved=false,right=false,cameraDrag=false;
+    bool middleMouse(int x,int y,bool press){
+        if(press){if(!threeD||!ui::stage.contains(x,y))return false;input.cancel();cameraDrag=true;drag=Rotate;downX=x;downY=y;pick=-1;moved=false;}
+        else {if(!cameraDrag)return false;cameraDrag=false;drag=Idle;}
+        dirty=true;return true;
+    }
     Step selectedStep()const{return score(a,-1,current,step);}
     template<class Write>void edit(Step h,Write write){
         if(!a[custom]){
@@ -308,7 +368,11 @@ struct Workshop {
         write(grid(current,step),h.pack());
     }
     template<class Write>void move(int x,int y,Write write){
-        if(keyEditor.move(x,y,book(),write)){dirty=true;return;}
+        if(keyEditor.open()&&keyEditor.sceneEdit&&keyEditor.drag==102){
+            if(hitTest(x,y)==keyEditor.draft.part&&picked.face&&int(picked.face)-1==keyEditor.dragFace){keyEditor.draft.place(picked.x,picked.y);}dirty=true;return;
+        }
+        if(!cameraDrag&&keyEditor.move(x,y,book(),write)){dirty=true;return;}
+        if(!threeD&&!keyEditor.open()&&auditionPad.move(x,y,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);})){dirty=true;return;}
         if(drag==PointDrag){editPoint(pointPad.part,x,y,false,write);return;}
         if(drag==Idle){
             int n=pianoAt(x,y);
@@ -324,8 +388,8 @@ struct Workshop {
             if(i<2)commitTarget(target>=firstDock?dockPart:target>=firstBellDial?Campana:current,write);
         }
         if(drag==Parameter){
-            auto k=spec(target);
-            write(target,clean(target,turn.value(y,Gestures::selector(target)?1.f:k.low,k.high)));
+            auto k=control(target);
+            write(target,turn.value(y,Gestures::selector(target)?1.f:k.low,k.high));
         }
         if(drag==Velocity)changeStep(0,turn.value(y,1,127),write);
         if(drag==Timing)changeStep(1,turn.value(y,-24,24),write);
@@ -351,7 +415,7 @@ struct Workshop {
         return n;
     }
     template<class Write>int up(int x,int y,Write write){
-        keyEditor.drag=-1;
+        keyEditor.drag=-1;auditionPad.up();
         int n=-1;
         if(drag==Rail||drag==Tap||drag==Scroll)move(x,y,write);
         if(drag==Tap&&!moved&&ui::keys.contains(x,y))n=noteAt(downX,downY,write);
@@ -378,21 +442,22 @@ struct Workshop {
         auto in=[&](Rect r){return r.contains(x,y);};
         auto cycle=[&](int i,int dir=1){
             if(learn==-2){learn=i;message="Move a controller";return;}
-            Control k=spec(i);int range=int(k.high-k.low+1);
-            write(i,k.low+(int(a[i]-k.low)+(reverse?-dir:dir)+range)%range);
+            Control k=control(i);int range=int(k.high-k.low+1);
+            write(i,k.low+(int(value(i)-k.low)+(reverse?-dir:dir)+range)%range);
         };
         if(picking){
             for(int j=0;j<profileCount(current);j++)if(in(choice(j)))loadProfile(order[profileBase(current)+j],write);
             picking=false;return -1;
         }
-        if(int midi=keyboard().configAt(x,y);midi>=0){
-            keyEditor.choose(midi,midi>=firstNote&&midi<firstNote+slots(a)*12?(midi-firstNote)/12:current);
-            pointPad.open=false;return -1;
-        }
         bool viewControl=false;
         for(int j=0;j<7;++j)viewControl|=in(toggle(j));
-        if(keyEditor.down(x,y,reverse,input,book(),write,viewControl))return -1;
-        if(editPoint(part,x,y,true,write))return -1;
+        if(keyEditor.open()&&keyEditor.sceneEdit&&ui::stage.contains(x,y)){
+            if(reverse)keyEditor.audition=true;
+            else if(hitTest(x,y)==keyEditor.draft.part&&picked.face){keyEditor.draft.edit(duetoexec::Face,int(picked.face)-1);keyEditor.draft.place(picked.x,picked.y);keyEditor.audition=true;keyEditor.drag=102;keyEditor.dragFace=int(picked.face)-1;}return -1;
+        }
+        if(keyEditor.down(x,y,reverse,input,book(),write,viewControl)){if(keyEditor.sceneEdit)threeD=true;return -1;}
+        if(!threeD&&!keyEditor.open()&&auditionPad.down(x,y,reverse,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);},pm::ui::shiftDialDrag))return -1;
+        if(pointPad.open&&editPoint(part,x,y,true,write))return -1;
         if(in(profileName)){picking=true;return -1;}
         if(in(profile)){loadProfile(stepProfile(int(values()[Profile]),x<profileName.x?-1:1),write);return -1;}
         if(in(linkPair)){
@@ -407,7 +472,7 @@ struct Workshop {
             if(j<0)return -1;
             select(j);return -1;
         }
-        for(int j=0;j<=surfacePage;j++)if(in(tab(j))){pointPad.open=false;page=j;return -1;}
+        for(int j=0;j<=surfacePage;j++)if(in(tab(j))){pointPad.open=false;if((j==2&&current!=Campana)||j==3||j==surfacePage){keyEditor.choose(firstNote+current*12,current);keyEditor.ensure(book());keyEditor.page=j==2?1:j==3?4:0;}else page=j;return -1;}
         if(in(mute)||in(solo)){cycle(base()+(in(mute)?Muted:Solo));return -1;}
         auto positionDial=[&](pm::ui::Dial dial,int first,int j,int part){
             if(!dial.contains(x,y))return false;
@@ -417,34 +482,15 @@ struct Workshop {
             else {drag=SurfaceDial;target=id;turn={y,float(surfaces[part].value(j))};}
             return true;
         };
-        int gestureId=Gestures::id(part);
-        if(part!=Campana&&(in(articulationStep(0))||in(articulationStep(1)))){
-            if(learn==-2){learn=gestureId;message="Move a controller";return -1;}
-            int dir=in(articulationStep(0))?-1:1;
-            write(gestureId,Gestures::step(dialValue(part),reverse?-dir:dir));
-            return -1;
-        }
-        if(part!=Campana&&in(fire))return part*12;
+        if(in(articulation)){keyEditor.choose(firstNote+part*12,part);keyEditor.ensure(book());return -1;}
         auto press=[&](pm::ui::Dial dial,int i){
             if(!dial.contains(x,y))return false;
             if(learn==-2){learn=i;message="Move a controller";return true;}
             if(dial.start(input,i,x,y,units(i)))return true;
-            if(reverse)write(i,Gestures::selector(i)?1.f:spec(i).start);
-            else {drag=Parameter;target=i;turn={y,Gestures::selector(i)?float(dialValue(part)):a[i]};}
+            if(reverse)write(i,Gestures::selector(i)?1.f:control(i).start);
+            else {drag=Parameter;target=i;turn={y,Gestures::selector(i)?float(dialValue(part)):value(i)};}
             return true;
         };
-        if(part!=Campana&&press(articulationDial,gestureId))return -1;
-        if(in(articulation)){
-            bool bell=part==bellPart;dockPart=part;
-            if(bell){
-                if(press(articulationDial,baseFor(part)+Art))return -1;
-                for(int j=0;j<3;j++)if(in(bellArea(j))){chooseArea(part,j,false);commitTarget(part,write);}
-                if(in(bellStrike))tap(part,reverse);
-            }
-            if(!press(pm::ui::dockDial(3,true),baseFor(part)+VPressure))
-                press(pm::ui::dockDial(3),baseFor(part)+Pressure);
-            return -1;
-        }
         if(page==surfacePage&&in(ui::side)){
             using Layout=pm::ui::HandSurface;
             auto& surface=surfaces[current];
@@ -474,11 +520,11 @@ struct Workshop {
             if(page){
                 auto r=row(j,rows());
                 if(!in(r))continue;
-                if(spec(i).choices){
+                if(control(i).choices){
                     if(in({r.x+r.w-68,r.cy()-11,63,22}))input.begin(i,pm::ui::Entry::Controller);
                     else cycle(i);
                 }else{
-                    int var=i<slotsId?variationId(current,i-base()):-1;
+                    int var=i<slotsId?variationId(current,i-base()):-1;if(var>=0&&canonical::retired(var))var=-1;
                     if(var>=0){
                         if(!press(pm::ui::pairedRow(r,true),var))press(pm::ui::pairedRow(r,false),i);
                     }else press(rowDial(r),i);
@@ -486,7 +532,7 @@ struct Workshop {
                 return -1;
             }
             int var=i+VTune-Tune;
-            if(press(playDial(j),i)||press(playDial(j,true),var))return -1;
+            if(press(playDial(j),i)||(var>=0&&!canonical::retired(var)&&press(playDial(j,true),var)))return -1;
         }
         if(in(ui::keyboard)){
             auto p=keyboard();
@@ -505,28 +551,21 @@ struct Workshop {
                 case 2:pose.hands=!pose.hands;break;
                 case 3:pose.mics=!pose.mics;break;
                 case 4:pose.mode=(pose.mode+1)%4;break;
-                case 5:pose.focus=!pose.focus;break;
+                case 5:pose.toggleFocus();break;
                 case 6:pose.resetView();break;
                 case 7:return current*12+Choke;
             }
             return -1;
         }
         if(in(stage)){
-            if(!threeD){
-                for(int j=0;j<strokes;j++)if(in(flatPad(j))){
-                    if(j==0||j>=12){
-                        if(Gestures::drum(current))write(Gestures::id(current),0);
-                        write(base()+Art,j);return current*12;
-                    }
-                    return current*12+j;
-                }
-            }else if(contact>=100){
+            if(!threeD)return -1;
+            else if(contact>=100){
                 select(contact-100);page=4;drag=Microphone;
             }else drag=Rotate;
             return -1;
         }
         if(page==9){
-            for(int j=0;j<10;j++)if(in(libraryRow(j)))kit(j,write);
+            for(int j=0;j<11;j++)if(in(libraryRow(j)))kit(j,write);
         }
         if(page==8){
             if(in(stepButton(0))){bar=1-bar;step=step%16+16*bar;}
@@ -566,3 +605,4 @@ struct Workshop {
     }
 #include "Draw.hpp"
 };
+

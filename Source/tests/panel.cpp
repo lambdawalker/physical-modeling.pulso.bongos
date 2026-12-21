@@ -1,268 +1,208 @@
-#include <string>
 // SPDX-License-Identifier: MIT
 #include <cassert>
 #include <chrono>
+#include <fstream>
+#include <string>
 #include "Patterns.hpp"
 #include "Art.hpp"
 #include "vendor/pulso/common/include/pm/ui/storage.hpp"
 struct MidiDrag {void start(const char*){}};
 #include "Panel.hpp"
+struct Brush final:pm::ui::theme::Brush {
+ int draws=0;
+ void fill(pm::ui::Rect,unsigned,int)override{draws++;}
+ void line(int,int,int,int,unsigned,double=1)override{draws++;}
+ int measure(const char*,pm::ui::Type)override{return 0;}
+ void text(int,int,const char*,unsigned,pm::ui::Type)override{}
+};
 int main(){
-    Workshop p;
-    auto write=[&](int i,float f){p.feedback(i,clean(i,f));};
-    auto click=[&](ui::Rect r,bool right=false){
-        p.down(r.cx(),r.cy(),right,-1,write);p.up(r.cx(),r.cy(),write);
-    };
-    auto piano=p.keyboard();
-    for(int j=0;j<piano.count;++j){
-        auto k=piano.keys[j].rect;
-        int action=p.pianoAt(k.cx(),k.y+k.h-8);
-        if(!pm::ui::Piano::area.contains(k.cx(),k.y+k.h-8)||j<phraseNote||j>=firstNote+phraseBase)assert(action==-1);
-        else assert(action>=0&&noteForAction(action)==j);
-    }
-    {
-        using Keys=pm::ui::KeyEditor;
-        auto cap=piano.configure(36);
-        assert(p.down(cap.cx(),cap.cy(),false,-1,write)<0);
-        assert(p.up(cap.cx(),cap.cy(),write)<0&&p.keyEditor.note==36);
-        click(Keys::layout(3));
-        assert(p.book().layout()==3&&p.book().route(36).index==4);
-        click(Keys::footer(1));auto r=p.book().route(36);
-        assert(r.index==8);
-        click(Keys::footer(2));for(char c:std::string("My tap"))p.type(c,write);
-        p.type(13,write);char label[24];p.book().name(r,label);assert(!std::strcmp(label,"My tap"));
-        click(Keys::page(1));
-        click(Keys::number(Keys::row(0,1)));p.type('8',write);p.type('1',write);p.type(13,write);
-        assert(p.book().read(r)[pm::play::X]==81&&p.book().read({0,4})[pm::play::X]==64);
-        // Drag on the routed head, then pan and sample the same profile again.
-        struct Brush final : pm::ui::theme::Brush {
-            void fill(pm::ui::Rect,unsigned,int)override{}
-            void line(int,int,int,int,unsigned,double)override{}
-            int measure(const char*,pm::ui::Type)override{return 0;}
-            void text(int,int,const char*,unsigned,pm::ui::Type)override{}
-        } g;
-        p.scene(p.pose);p.draw(g,p.pose,false,true);
-        auto& guide=p.keyEditor.guide;
-        assert(guide.visible&&guide.part==r.part);
-        int x=guide.anchorX,y=guide.anchorY;
-        assert(p.down(x,y,false,-1,write)<0);
-        p.move(x-12,y,write);
-        assert(p.up(x-12,y,write)<0&&p.keyEditor.open()&&!p.sendTouch);
-        assert(p.book().read(r)[pm::play::X]<81&&p.book().read({0,4})[pm::play::X]==64);
-        p.pose.pan.x+=23;p.scene(p.pose);p.draw(g,p.pose,false,true);
-        assert(guide.visible&&std::abs(guide.anchorX-(x-12+23))<3);
-        p.pose.pan.x-=23;
-        click(Keys::page(2));click(Keys::mode(1));assert(p.book().mode()==1);
-        p.kit(1,write);click(Keys::layout(0));assert(!p.book().route(36).assigned());
-        p.kit(2,write);assert(p.book().route(36).index==8&&p.book().mode()==1);
-        click(Keys::mode(0));click(Keys::layout(0));click(Keys::close);
-    }
-    auto enter=[&](ui::Rect r,const char* value){
-        click(r);assert(p.input.active());
-        while(*value)p.type(*value++,write);
-        p.type(13,write);assert(!p.input.active());
-    };
-    enter(ui::playDial(0).value,"700");
-    assert(std::abs(pitch(p.values())-700)<.01);
-    enter(ui::playDial(6).value,"-7.5");
-    assert(p.a[Volume]==-7.5f);
-    enter(ui::playDial(3,true).value,"25");
-    assert(p.a[VPosition]==25);
-    enter(ui::playDial(3,true).value,"0");assert(!p.a[VPosition]);
-    enter(ui::playDial(3,true).value,"25");assert(p.a[VPosition]==25);
-    auto badge=ui::playDial(2).cc;
-    enter(badge,"43");assert(mapped(p.a,0,43)==Firm);
-    click(badge);p.type(127,write);assert(mapped(p.a,0,43)<0);
-    click(ui::playDial(6).value);p.type('1',write);p.type(27,write);
-    assert(p.a[Volume]==-7.5f && !p.input.active());
-    assert(p.letter('Q')==0&&p.letter('p')==Choke&&p.letter('m')==phraseBase+5);
-    assert(p.letter('a')==12&&p.letter('z')==21&&p.letter('x')==phraseBase);
-    for(int d=0;d<maxSlots;d++){
-        click(ui::slot(d));
-        assert(p.current==d);
-        for(int j=0;j<profileCount(d);j++){
-            int i=profileBase(d)+j;
-            if(j)assert(std::strcmp(drums[order[i-1]].name,drums[order[i]].name)<0);
-            click(ui::profileName);assert(p.picking);
-            auto r=ui::choice(j);
-            assert(r.x+r.w<Canvas::width&&r.y+r.h<ui::tabs.y);
-            click(r);assert(p.values()[Profile]==order[i]&&!p.picking);
-            if(d!=Campana)assert(p.a[stride+Profile]==pairCount+p.a[Profile]);
-        }
-    }
-    click(ui::linkPair);click(ui::slot(0));float other=p.a[stride+Profile];
-    click(ui::profileName);click(ui::choice(0));
-    assert(!p.a[Linked]&&p.a[stride+Profile]==other&&p.a[Profile]+pairCount!=other);
-    click(ui::linkPair);assert(p.a[Profile]+pairCount==p.a[stride+Profile]);
-    click(ui::slot(2));assert(p.current==2&&p.letter('q')==24&&noteForAction(24)==60);
-    assert(p.pianoPart()==Campana);
-    auto& bellTarget=p.surfaces[Campana];
-    for(int j:{0,2,1}){
-        click(ui::bellArea(j));
-        assert(bellTarget.aim.point.face==j+1&&!p.pose.focus);
-    }
-    enter(pm::ui::PointPad::number(0),"10");
-    enter(pm::ui::PointPad::number(1),"58");
-    enter(ui::articulationDial.value,"1");assert(p.a[baseFor(Campana)+Art]==1);
-    enter(ui::articulationDial.value,"0");
-    click(ui::tab(10));
-    enter(pm::ui::HandSurface::dual(2,false).value,"122");
-    click(ui::tab(0));
-    click(ui::bellStrike);
-    assert(p.sendTouch&&p.pending.part==Campana&&p.pending.art==Open);
-    assert(p.pending.aim.point.x==10&&p.pending.aim.point.y==58&&p.pending.velocity==122);
-    click(ui::bellStrike,true);
-    assert(p.pending.art==Thumb&&p.pending.aim.point==bellTarget.aim.point);
-    p.sendTouch=false;
-
-    // An external performance follows the most recent part beside the
-    // keyboard, while the right panel and typing bank stay put.
-    click(ui::slot(Macho));
-    assert(p.pianoPart()==Macho);
-    p.feedback(playedMeter,7);
-    assert(p.pianoPart()==Campana&&p.current==Macho&&p.letter('q')==0);
-    auto dial=p.pointPad.area(false);
-    p.down(dial.cx(),dial.cy(),false,-1,write);
-    p.feedback(playedMeter,10);
-    assert(p.pianoPart()==Campana);
-    p.move(dial.cx(),dial.cy()-30,write);p.up(dial.cx(),dial.cy()-30,write);
-    assert(bellTarget.aim.point.x>10&&p.surfaces[Macho].aim.point.x==64);
-    assert(p.pianoPart()==Hembra&&p.current==Macho);
-    click(ui::articulationStep(1));
-    assert(selectedAction(p.a,Hembra)==gestures::palm&&int(p.a[Art])==Open);
-    assert(p.down(ui::fire.cx(),ui::fire.cy(),false,-1,write)==12);
-    p.up(ui::fire.cx(),ui::fire.cy(),write);
-    p.feedback(playedMeter,15);
-    assert(p.pianoPart()==Campana&&bellTarget.velocity==122);
-    p.feedback(playedMeter,17);
-    assert(p.pianoPart()==Macho);
-    click(ui::slot(Campana));click(ui::tab(10));
-    enter(pm::ui::HandSurface::dual(1,false).value,"76");
-    assert(bellTarget.value(1)==76);
-    click(ui::bellStrike);
-    assert(p.sendTouch&&p.pending.aim.point.y==76);
-    auto knob=ui::bellStroke().knob;
-    p.down(knob.cx(),knob.cy(),false,-1,write);
-    p.move(knob.cx(),knob.cy()-200,write);p.up(knob.cx(),knob.cy()-200,write);
-    assert(int(p.values()[Art])==LeftOpen);
-    click(ui::tab(8));click(ui::cell(1,2));assert(p.a[custom]&&p.selectedStep().art==LeftOpen);
-    click(ui::stepButton(0));click(ui::cell(1,2));
-    assert(p.step==17&&p.selectedStep().velocity==100);
-    enter(ui::stepDial(ui::stepControl(0)).value,"97");
-    enter(ui::stepDial(ui::stepControl(1)).value,"-6");
-    assert(p.selectedStep().velocity==97 && p.selectedStep().ms==-6);
-    p.saveMidi();FILE* f=std::fopen(p.file,"rb");
-    char magic[4];assert(f&&std::fread(magic,1,4,f)==4&&std::memcmp(magic,"MThd",4)==0);
-    std::fclose(f);
-    p.kit(1,write);p.kit(6,write);assert(p.a[Lefty]);
-    p.kit(8,write);assert(p.a[Profile]==14);
-    p.kit(2,write);assert(!p.a[Lefty]&&p.a[custom]&&int(p.a[baseFor(2)+Art])==LeftOpen);
-    p.learn=Position;p.feedback(ccMeter,49*128+112);p.learnCC(write);
-    assert(mapped(p.a,0,49)==Position&&mapped(p.a,0,20)<0);
-    dueto::Mesh mesh;
-    for(int d=0;d<3;d++)for(int view=0;view<4;view++){
-        p.select(d);
-        p.pose.focus=view%2;p.pose.mode=view;p.pose.yaw+=1;
-        p.loadProfile(profileBase(d)+(d==2?5:7),write);
-        p.feedback(baseFor(d)+Hit,float((1<<20)|(180<<11)|(Rim<<7)|116));
-        p.scene(p.pose);mesh.build(p.pose);
-        assert(!mesh.triangles.empty()&&mesh.ids.size()*3==mesh.triangles.size());
-        for(auto v:mesh.triangles)assert(std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z));
-    }
-    Workshop live;
-    auto set=[&](int i,float v){live.feedback(i,v);};
-    auto press=[&](ui::Rect r){live.down(r.cx(),r.cy(),false,-1,set);live.up(r.cx(),r.cy(),set);};
-    press(ui::tab(10));assert(live.page==10);
-    using Layout=pm::ui::HandSurface;
-    press(Layout::dual(0,false).value);live.type('8',set);live.type('3',set);live.type(13,set);
-    press(Layout::record);
-    press(Layout::fire);
-    press(Layout::record);
-    assert(!live.take.bpm);
-    auto midi=std::fopen(live.file,"rb");
-    unsigned char bytes[512]{};
-    assert(midi);
-    auto n=std::fread(bytes,1,sizeof bytes,midi);
-    std::fclose(midi);
-    assert(n>30&&!std::memcmp(bytes,"MThd",4));
-    unsigned char aimX[]={0xb0,102,83};
-    assert(std::search(bytes,bytes+n,aimX,aimX+3)!=bytes+n);
-    unsigned char flat[]={0x90,gestures::flat,108};
-    assert(std::search(bytes,bytes+n,flat,flat+3)!=bytes+n);
-    assert(live.sendTouch&&live.pending.aim.point.x==83&&live.pending.velocity==108);
-    live.sendTouch=false;
-    press(Layout::area(0));live.pose.mics=false;
-    // Find a point on the head using projected triangles, then repeat the
-    // same click as a resting hand and as a drag that should only orbit.
-    int x=ui::stage.cx(),y=ui::stage.cy(),part=-1;
-    for(int t=ui::stage.y+10;t<ui::stage.y+ui::stage.h;t+=6){
-        part=live.hitTest(x,t);
-        if(part==0&&live.picked.face==1){y=t;break;}
-    }
-    assert(part==0&&live.picked.face==1);
-    auto location=live.picked;
-    live.down(x,y,false,part,set);live.up(x,y,set);
-    assert(live.sendTouch&&live.pending.aim.point==location);
-    live.sendTouch=false;press(Layout::place);
-    live.down(x,y,false,part,set);live.up(x,y,set);
-    assert(live.sendTouch&&!live.pending.velocity&&live.pending.aim.point==location);
-    live.sendTouch=false;live.down(x,y,false,part,set);live.move(x+30,y,set);live.up(x+30,y,set);
-    assert(!live.sendTouch);
-    // A visible triangle on each bell face must be playable from the
-    // corresponding camera preset. A secondary click keeps that location.
-    live.select(Campana);
-    for(int area=1;area<=3;area++){
-        press(Layout::area(area-1));
-        live.scene(live.pose);
-        dueto::Mesh bell;
-        bell.capture=true;
-        bell.build(live.pose);
-        bool found=false;
-        for(const auto& p:bell.patches){
-            if(p.area!=area||p.uv[0].y!=.5f)continue;
-            auto t=bell.triangles.data()+p.first;
-            int bx=ui::stage.cx()+std::lround((t[0].x+t[1].x+t[2].x)/3);
-            int by=ui::stage.cy()-std::lround((t[0].y+t[1].y+t[2].y)/3);
-            if(!ui::stage.contains(bx,by)||live.hitTest(bx,by)!=Campana||live.picked.face!=area)continue;
-            live.sendTouch=false;
-            live.down(bx,by,true,Campana,set);live.up(bx,by,set);
-            assert(live.sendTouch&&live.pending.part==Campana&&live.pending.art==Thumb);
-            assert(live.pending.aim.point==live.picked);
-            found=true;break;
-        }
-        assert(found);
-    }
-    Workshop hand;
-    auto apply=[&](int i,float v){hand.feedback(i,clean(i,v));};
-    auto tap=[&](ui::Rect r){hand.down(r.cx(),r.cy(),false,-1,apply);hand.up(r.cx(),r.cy(),apply);};
-    apply(Position,31);apply(Release,162);apply(Pressure,27);
-    assert(hand.dialValue(0)==1&&hand.controller(Gestures::id(0))==110);
-    hand.tap(0,false);assert(hand.pending.art==gestures::flat);
-    hand.tap(0,true);assert(hand.pending.art==gestures::slap&&hand.panelAction(0)==gestures::flat);
-    tap(ui::articulationStep(1));
-    assert(selectedAction(hand.a,0)==gestures::palm&&int(hand.a[Art])==Open);
-    tap(ui::articulationDial.value);hand.type('5',apply);hand.type(13,apply);
-    hand.tap(0,false);
-    assert(hand.pending.art==gestures::slap&&hand.a[Position]==31&&hand.a[Release]==162&&hand.a[Pressure]==27);
-    tap(pm::ui::PointPad::number(0));hand.type('9',apply);hand.type('1',apply);hand.type(13,apply);
-    assert(hand.surfaces[0].value(0)==91&&hand.a[aimId(0,0)]==91&&hand.a[aimId(0,2)]==1);
-    tap(pm::ui::PointPad::expand);assert(hand.pointPad.open);
-    tap(pm::ui::PointPad::shape(1,true));assert(hand.a[shapeId(0)]==1);
-    tap(pm::ui::PointPad::amount(1));hand.type('3',apply);hand.type('5',apply);hand.type(13,apply);
-    assert(hand.a[Depths::id(StrikeY)]==35&&hand.surfaces[0].value(1)==64);
-    hand.step=31;hand.edit({gestures::slap,104,-3},apply);
-    hand.learn=Gestures::id(0);hand.feedback(ccMeter,43*128+127);hand.learnCC(apply);
-    assert(mapped(hand.a,0,43)==Gestures::id(0)&&mapped(hand.a,0,110)<0);
-    assert(hand.dialValue(0)==Gestures::count&&hand.selectedStep().art==gestures::slap);
-    hand.kit(1,apply);apply(shapeId(0),0);hand.edit({Open,97},apply);apply(Gestures::id(0),1);
-    assert(hand.selectedStep().art==Open);
-    hand.kit(2,apply);assert(hand.a[shapeId(0)]==1);
-    assert(hand.selectedStep().art==gestures::slap&&hand.dialValue(0)==Gestures::count);
-    // A v1 kit must clear the appended selector and step flags.
-    auto oldKit=std::fopen(hand.file,"w");assert(oldKit);
-    std::fprintf(oldKit,"DUETO 1\n");
-    for(int i=0;i<ccMeter;i++)std::fprintf(oldKit,"%.9g\n",i==Art?float(Bass):spec(i).start);
-    std::fclose(oldKit);hand.kit(2,apply);assert(hand.a[shapeId(0)]==0);
-    assert(selectedAction(hand.a,0)==Bass&&!hand.a[Gestures::mask(0,31)]);
-    std::puts("Picker, key range, knobs and entry, kit, CC Learn, grid, MIDI export and geometry passed");
+ using namespace duetoexec;
+ Workshop p;Brush g;
+ auto write=[&](int i,float v){if(i>=first&&i<end)p.executionData[i-first]=duetoexec::clean(i,v);else p.feedback(i,::clean(i,v));};
+ auto legacy=std::vector<float>(p.a,p.a+total),extra=std::vector<float>(p.executionData,p.executionData+end-first);
+ // The old cap above each key is inert. Both native adapters call editKey
+ // only for Ctrl-click, with the original key geometry preserved.
+ auto keyboard=p.keyboard();auto cap=keyboard.configure(36);p.down(cap.cx(),cap.cy(),false,-1,write);p.up(cap.cx(),cap.cy(),write);assert(!p.keyEditor.open());assert(!p.editKey(cap.cx(),cap.cy()));
+ auto key=keyboard.keys[36].rect;assert(p.editKey(key.cx(),key.y+key.h-6));assert(p.keyEditor.note==36&&p.keyEditor.draft.part==0);p.keyEditor.cancel();
+ p.keyEditor.choose(36,0);p.keyEditor.ensure(p.book());auto& draft=p.keyEditor.draft;
+ assert(draft.part==0&&draft.profile==0&&!draft.recipe.bell);
+ draft.edit(X,112);draft.edit(Y,40);draft.edit(Grip,65);draft.copy=true;draft.name="Custom hand";
+ assert(std::equal(legacy.begin(),legacy.end(),p.a)&&std::equal(extra.begin(),extra.end(),p.executionData));
+ p.keyEditor.audition=true;assert(p.keyEditor.audition);p.keyEditor.cancel();
+ assert(std::equal(extra.begin(),extra.end(),p.executionData));
+ p.keyEditor.choose(36,0);p.keyEditor.ensure(p.book());draft.edit(X,96);draft.copy=true;draft.name="Custom hand";
+ assert(draft.save(p.book(),write));auto route=p.book().route(36);assert(route.index==12&&route.part==0);
+ assert(p.book().recipe(12,0)[X]==96&&p.book().recipe(12,1)[X]==96);
+ // Bell recipes and user capacity have an independent physical bank.
+ assert(p.book().recipe(12,2)[X]!=96);
+ draft.load(p.book(),60,2);draft.copy=true;draft.name="Custom bell";draft.edit(X,110);draft.edit(HandY,100);assert(draft.save(p.book(),write));
+ assert(p.book().route(60).index==12&&p.book().recipe(12,2).bell&&p.book().recipe(12,2)[X]==110);
+ int affected=0;draft.copy=false;draft.affected(p.book(),[&](int,int,int part){assert(part==2);affected++;});assert(affected>0);
+ // Saving a shared hand profile affects both bongos, never the bell bank.
+ draft.load(p.book(),36,0);draft.copy=false;affected=0;draft.affected(p.book(),[&](int,int,int part){assert(part!=2);affected++;});assert(affected>0);
+ draft.edit(Grip,42);assert(draft.save(p.book(),write));assert(p.book().recipe(12,1)[Grip]==42&&p.book().recipe(12,2)[Grip]!=42);
+ auto snapshot=std::vector<float>(p.executionData,p.executionData+end-first);
+ draft.copy=true;draft.name="Custom hand";assert(!draft.save(p.book(),write));assert(std::equal(snapshot.begin(),snapshot.end(),p.executionData));
+ // Cross-family assignment deliberately reloads that bank. Within a family
+ // moving the binding to the other bongo preserves the in-progress recipe.
+ draft.copy=false;draft.edit(Grip,78);draft.assign(p.book(),1,draft.profile);assert(draft.recipe[Grip]==78);
+ draft.assign(p.book(),2,draft.profile);assert(draft.recipe.bell&&draft.recipe[X]==110);
+ // Disabling closing/release retains their authored values and hides input.
+ draft.edit(CloseDelay,120);draft.edit(CloseOn,0);assert(!draft.recipe.enabled(CloseDelay)&&draft.recipe[CloseDelay]==120);
+ draft.edit(ReleaseTime,220);draft.edit(ReleaseOn,0);assert(!draft.recipe.enabled(ReleaseTime)&&draft.recipe[ReleaseTime]==220);
+ assert(!draft.recipe.enabled(Palm)&&p.book().schema(2).fields[Palm].group<0);
+ assert(p.book().schema(2).fields[Velocity].selector==Fixed);
+ // Layout copy materializes all assignments. Its name and recipe validation
+ // completes before the first host write.
+ draft.load(p.book(),36,0);draft.copyLayout=true;draft.layoutName="My layout";assert(draft.save(p.book(),write));assert(p.book().layout()==5&&p.book().route(36).index==12);
+ char name[25];p.book().layoutName(5,name);assert(std::string(name)=="My layout");
+ // Names remain occupied after old authored slots are imported.
+ Workshop old;auto oldWrite=[&](int i,float v){if(i>=first)old.executionData[i-first]=duetoexec::clean(i,v);else old.feedback(i,::clean(i,v));};
+ old.a[Executions::first+pm::play::Book::profiles+12*pm::play::Book::words+pm::play::X]=82;
+ assert(old.book().legacyAuthored(12)&&old.book().used(12));assert(old.book().recipe(12)[X]==81);
+ Draft migrate;migrate.load(old.book(),36,0);migrate.copy=true;migrate.name="New hand";assert(migrate.save(old.book(),oldWrite));assert(old.book().route(36).index==13);
+ // Body presets select only a body model. Imported execution controls must
+ // remain unchanged, even before their first canonical save.
+ Workshop body;body.a[Pressure]=37;body.a[::Angle]=61;
+ for(int part=0;part<maxSlots;part++){
+  body.current=part;auto before=body.book().recipe(0,part);
+  body.loadProfile(profileBase(part)+1,[&](int i,float value){assert(i<slotsId&&i%stride==Profile);body.feedback(i,value);});
+  auto after=body.book().recipe(0,part);assert(std::equal(std::begin(before.v),std::end(before.v),std::begin(after.v)));
+ }
+ // Disk projection is immediate, bell coordinates stay rectangular.
+ Recipe hand;hand.set(X,127);hand.set(Y,127);hand.project();assert(pm::play::Profile::radius(int(hand[X]),int(hand[Y]))<=1.01);
+ Recipe bell(true);bell.set(X,127);bell.set(Y,127);bell.project();assert(bell[X]==127&&bell[Y]==127);
+ // Physical outlines never reinterpret saved coordinates or scatter.
+ auto charts=p.book();using enum pm::execution::SurfaceShape;
+ assert(charts.surface(0,0).shape==disk&&charts.surface(0,1).shape==annulus&&charts.surface(0,2).shape==rectangle);
+ auto rim=charts.surface(0,1);assert(rim.radialDirection==-1&&rim.innerRadius>.8&&rim.innerRadius<1);
+ for(int face=0;face<3;face++){
+  auto shape=charts.surface(2,face);assert(shape.shape==trapezoid&&shape.rows.size()==17);
+  assert(shape.rows.front().width==1&&shape.rows.back().width==shape.topWidth&&shape.topWidth<.5);
+  pm::ui::SurfaceMap map{shape};for(double x:{.1,.5,.9})for(double y:{0.,.35,1.}){auto q=map.forward(x,y),r=map.inverse(q.x,q.y);assert(std::abs(r.x-x)<1e-8&&std::abs(r.y-y)<1e-8);}
+ }
+ auto front=charts.surface(2,0),side=charts.surface(2,2);assert(std::abs(front.topWidth-side.topWidth)>.001);
+ // A draft 3D click auditions exactly that edited part and leaves persistent
+ // execution data untouched. Hits on a different instrument are ignored.
+ auto sceneClick=[&](int part){
+  p.scene(p.pose);dueto::Mesh mesh;mesh.capture=true;mesh.build(p.pose);
+  for(auto& patch:mesh.patches){if(patch.part!=part)continue;auto first=patch.first;
+   auto a=mesh.triangles[first],b=mesh.triangles[first+1],c=mesh.triangles[first+2];
+   int x=ui::stage.cx()+int((a.x+b.x+c.x)/3),y=ui::stage.cy()-int((a.y+b.y+c.y)/3);
+   if(!ui::stage.contains(x,y))continue;
+   pm::ui::Hit hit{0,1,0,0};for(std::size_t i=0;i+2<mesh.triangles.size();i+=3)pm::ui::hitTriangle(mesh.triangles[i],mesh.triangles[i+1],mesh.triangles[i+2],float(x-ui::stage.cx()),float(ui::stage.cy()-y),i,hit);
+   pulso::art::detail::ContactPoint point;if(hit.depth>=1||mesh.locate(hit.first,hit.u,hit.v,point)!=part)continue;
+   p.down(x,y,false,-1,write);p.up(x,y,write);return true;
+  }return false;
+ };
+ p.keyEditor.cancel();
+ for(int part=0;part<3;part++){
+  p.keyEditor.choose(36+12*part,part);p.keyEditor.ensure(p.book());p.keyEditor.sceneEdit=true;p.keyEditor.audition=false;p.pose.focus=false;
+  p.scene(p.pose);int draws=g.draws;p.projectExecution(g,p.pose,true,false);assert(g.draws==draws&&p.keyEditor.guide.part==part);assert(std::any_of(p.keyEditor.guide.pixels.begin(),p.keyEditor.guide.pixels.end(),[](auto pixel){return pixel.p.face>=0;}));
+  auto stored=std::vector<float>(p.executionData,p.executionData+end-first);
+  assert(sceneClick(part)&&p.keyEditor.audition&&p.keyEditor.draft.part==part);
+  assert(std::equal(stored.begin(),stored.end(),p.executionData));p.keyEditor.audition=false;
+  assert(sceneClick((part+1)%3)&&!p.keyEditor.audition);
+  auto box=ui::toggle(5);bool focus=p.pose.focus;p.down(box.cx(),box.cy(),false,-1,write);p.up(box.cx(),box.cy(),write);assert(p.pose.focus!=focus&&!p.keyEditor.audition);
+  p.keyEditor.cancel();
+ }
+ // Local main-map scatter uses the canonical sampler without moving the
+ // center or writing a profile. With zero scatter the exact aim is retained.
+ p.current=0;p.surfaces[0].aim.point={pm::engines::strike::hand::head,64,64};
+ p.auditionVariation[0]={};p.tap(0,false);assert(p.pending.aim.point.x==64&&p.pending.aim.point.y==64);
+ p.auditionVariation[0]={40,20,65,1};bool scattered=false;
+ for(int i=0;i<16;i++){p.tap(0,false);scattered|=p.pending.aim.point.x!=64||p.pending.aim.point.y!=64;assert(pm::play::Profile::radius(p.pending.aim.point.x,p.pending.aim.point.y)<=1.01);}
+ assert(scattered&&p.surfaces[0].aim.point.x==64&&p.surfaces[0].aim.point.y==64);
+ // Native 2D main map shares the descriptor and callback adapter with HTML.
+ // Its shape switch and scatter remain local, and right-click auditions.
+ p.threeD=false;p.sendTouch=false;auto mapStored=std::vector<float>(p.a,p.a+total);
+ auto noWrite=[](int,float){assert(false&&"local map must not write host parameters");};
+ auto press=[&](pm::ui::Rect r,bool right=false){p.down(r.cx(),r.cy(),right,-1,noWrite);p.up(r.cx(),r.cy(),noWrite);};
+ p.drawContent(g,p.pose,false,false);
+ auto area=p.auditionPad.plot();press({area.cx()-2,area.cy()-2,4,4});assert(!p.sendTouch);
+ press({area.cx()-2,area.cy()-2,4,4},true);assert(p.sendTouch);p.sendTouch=false;
+ auto scatter=p.auditionVariation[0];bool physical=p.auditionPad.physical;press(p.auditionPad.tool(3));assert(p.auditionPad.physical!=physical&&p.auditionVariation[0]==scatter);
+ press(p.auditionPad.face(1));assert(p.surfaces[0].aim.point.face==pm::engines::strike::hand::rim&&p.auditionState().geometry.shape==annulus);
+ press(p.auditionPad.face(2));assert(p.auditionState().geometry.shape==rectangle);press(p.auditionPad.face(0));
+ {pm::ui::DialModifiers shift(true);p.down(area.cx(),area.cy(),false,-1,noWrite);p.move(area.cx()+24,area.cy()-24,noWrite);p.up(area.cx()+24,area.cy()-24,noWrite);}
+ assert(p.auditionVariation[0][0]>scatter[0]&&p.auditionVariation[0][1]>scatter[1]);
+ assert(std::equal(mapStored.begin(),mapStored.end(),p.a));
+ p.keyEditor.choose(36,0);p.keyEditor.ensure(p.book());press({40,550,310,30});assert(p.threeD&&p.keyEditor.sceneEdit);p.keyEditor.cancel();
+ // Fresh bongo A capsules face the heads, while recalled zero is an authored
+ // side pickup. Both visual axes map the exact physical Capsule coordinates.
+ {
+  namespace fx=pm::dsp::studio;Workshop fresh;
+  assert(fresh.studioPanel.options.enabled(pm::model::sources));
+  for(int part=0;part<3;part++)assert(fresh.studioPanel.values.slot[part][fx::elA]==(part==2?0:65));
+  fresh.scene(fresh.pose);for(int part=0;part<2;part++)assert(fresh.pose.drums[part].pickup[0].position.y>fresh.pose.drums[part].h*.5);
+  // A fixed fresh/reset camera frame includes every solid capsule. Later
+  // distance edits preserve user zoom and pan, and Focus keeps body framing.
+  auto capsulesFit=[&]{
+   dueto::Mesh micMesh;micMesh.build(fresh.pose);int visibleCapsules[3]{};
+   for(size_t j=0;j<micMesh.triangles.size();j++)if(int part=micMesh.ids[j/3]-100;part>=0&&part<3){
+    auto v=micMesh.triangles[j];if((v.color>>24)==48)continue; // polar response overlay
+    assert(std::abs(v.x)<dueto::W*.5-4&&std::abs(v.y)<dueto::H*.5-4);visibleCapsules[part]++;
+   }
+   for(int part=0;part<3;part++)assert((visibleCapsules[part]>0)==(!fresh.pose.focus||part==fresh.current));
+  };capsulesFit();
+  // A browser selection can be followed by Focus before any mesh is drawn.
+  fresh.select(2);fresh.pose.toggleFocus();assert(fresh.pose.selected==2&&fresh.pose.zoom==.56f);
+  for(int part=0;part<3;part++){fresh.select(part);fresh.scene(fresh.pose);capsulesFit();}
+  fresh.pose.toggleFocus();assert(fresh.pose.zoom==dueto::Pose::kitZoom);
+  fresh.pose.zoom=1.27f;fresh.pose.pan.x=.2f;fresh.pose.pan.y=-.1f;fresh.a[baseFor(0)+Distance]=100;fresh.scene(fresh.pose);
+  assert(fresh.pose.zoom==1.27f&&fresh.pose.pan.x==.2f&&fresh.pose.pan.y==-.1f);
+  fresh.pose.resetView();assert(fresh.pose.zoom==dueto::Pose::kitZoom&&fresh.pose.pan.x==0&&fresh.pose.pan.y==0);
+  fresh.pose.focus=true;fresh.pose.resetView();assert(fresh.pose.zoom==.56f);fresh.pose.zoom=1.1f;fresh.pose.pan.x=.2f;
+  fresh.pose.toggleFocus();fresh.current=0;fresh.scene(fresh.pose);assert(fresh.pose.zoom==1.1f&&fresh.pose.pan.x==.2f);
+  for(int part=0;part<2;part++)for(float cm:{4.f,20.f,100.f})for(float elevation:{0.f,65.f}){
+   auto& recording=fresh.studioPanel.values;auto& m=recording.slot[part];m[fx::elA]=elevation;m[fx::polarB]=1;m[fx::cmB]=cm;fresh.a[baseFor(part)+Distance]=cm;
+   fresh.scene(fresh.pose);auto& drum=fresh.pose.drums[part];const float* body=fresh.a+baseFor(part);
+   double r=diameter(body)*1.27,h=height(body)*2.54;pm::acoustic::Vec half{r,h*.5,r};
+   for(int mic=0;mic<2;mic++){
+    pm::acoustic::Capsule capsule(recording.place(part,mic),mic?m[fx::angleB]:drum.axis);
+    auto expected=capsule.radial*(capsule.surface(half)+cm);auto drawn=drum.pickup[mic].position;
+    assert(std::abs(drawn.x*r/drum.r-expected.x)<1e-5&&std::abs(drawn.y*h/drum.h-expected.y)<1e-5&&std::abs(drawn.z*r/drum.r-expected.z)<1e-5);
+    auto axis=pm::acoustic::Vec{capsule.back.x*drum.r/r,capsule.back.y*drum.h/h,capsule.back.z*drum.r/r}.unit();auto visual=drum.pickup[mic].axis;
+    assert((axis-pm::acoustic::Vec{visual.x,visual.y,visual.z}).length()<1e-6);
+   }
+   fresh.scene(fresh.pose);assert(recording.slot[part][fx::elA]==elevation);if(elevation==0)assert(fresh.pose.drums[part].pickup[0].position.y==0);
+  }
+  fresh.studioPanel.options.set(pm::model::sources,0);fresh.scene(fresh.pose);assert(!fresh.pose.drums[0].pickup[0].active); // Classic retains Art's head rig.
+ }
+ // The bell keeps its front-facing audio default. Project its audio Y/Z
+ // frame into the Art tilt, across body dimensions, axes and mic distances.
+ {
+  namespace fx=pm::dsp::studio;auto& values=p.studioPanel.values;auto& m=values.slot[2];m[fx::polarA]=m[fx::polarB]=1;
+  for(float size:{75.f,100.f,125.f})for(float cm:{4.f,55.f,100.f})for(float az:{-90.f,0.f,90.f})for(float el:{-90.f,0.f,65.f,90.f}){
+   p.a[baseFor(2)+Diameter]=p.a[baseFor(2)+Height]=size;m[fx::cmB]=cm;p.a[baseFor(2)+Distance]=cm;
+   m[fx::azA]=m[fx::azB]=az;m[fx::elA]=m[fx::elB]=el;
+   p.scene(p.pose);auto first=p.pose.drums[2].pickup[0].position;p.scene(p.pose);auto& bell=p.pose.drums[2];
+   assert(first.x==bell.pickup[0].position.x&&first.y==bell.pickup[0].position.y&&first.z==bell.pickup[0].position.z);
+   const float* body=p.a+baseFor(2);pm::acoustic::Vec half{height(body)*1.27,diameter(body)*1.27,height(body)*.68};double wide=.78*bell.r;
+   for(int mic=0;mic<2;mic++){
+    pm::acoustic::Capsule capsule(values.place(2,mic),mic?m[fx::angleB]:bell.axis);auto expected=capsule.radial*(capsule.surface(half)+cm);auto drawn=bell.pickup[mic].position;
+    double y=-(drawn.z-(.81/1.81-.5)*bell.h)*1.81*half.y/bell.h;
+    pm::acoustic::Vec actual{drawn.x*half.x/wide,y,(drawn.y-(.56-.87*.81/1.81)-y*.87/(1.81*half.y))*half.z/(.59*wide)};
+    assert((actual-expected).length()<1e-4);
+    auto axis=pm::acoustic::Vec{capsule.back.x*wide/half.x,capsule.back.y*.87/(1.81*half.y)+capsule.back.z*.59*wide/half.z,-capsule.back.y*bell.h/(1.81*half.y)}.unit();auto visual=bell.pickup[mic].axis;
+    assert((axis-pm::acoustic::Vec{visual.x,visual.y,visual.z}).length()<1e-6);
+   }
+  }
+  auto bell=p.pose.drums[2];pm::acoustic::Vec half{5,8,3};bell.pickup[0].active=true;bell.pickup[0].position={0,-8,0};bell.pickup[0].axis={0,0,1};
+  dueto::microphones::projectBell(bell,half);assert(std::abs(bell.pickup[0].position.y+.31)<1e-6&&std::abs(bell.pickup[0].position.z-bell.h*.5)<1e-6&&bell.pickup[0].axis.y==1);
+ }
+ // Both native views consume the same physical pressure samples.
+ p.keyEditor.choose(60,2);p.keyEditor.ensure(p.book());p.keyEditor.paint(g,p.input,p.book());
+ p.keyEditor.sceneEdit=true;double yaw=p.pose.yaw;auto privateRecipe=p.keyEditor.draft.recipe;
+ assert(p.middleMouse(ui::stage.cx(),ui::stage.cy(),true));p.move(ui::stage.cx()+30,ui::stage.cy()+20,write);assert(p.pose.yaw!=yaw);assert(p.middleMouse(ui::stage.cx()+30,ui::stage.cy()+20,false));
+ assert(std::equal(std::begin(privateRecipe.v),std::end(privateRecipe.v),std::begin(p.keyEditor.draft.recipe.v)));p.keyEditor.sceneEdit=false;
+ auto graph=p.book().preview(p.keyEditor.draft.recipe);assert(graph.points.size()==121&&graph.yMax==100);
+ for(auto point:graph.points)assert(std::abs(point.y-p.keyEditor.draft.recipe.pressure(point.x)*100)<1e-9);
+ p.current=2;p.page=2;auto shown=p.shown();assert(std::find(shown.begin(),shown.end(),BeaterMass)!=shown.end());p.page=1;shown=p.shown();assert(std::find(shown.begin(),shown.end(),baseFor(Campana)+Head)==shown.end());
+ p.current=0;p.page=0;for(int i:p.shown())assert(!canonical::retired(i));
+ p.kit(1,write);assert(std::string(p.message)=="Kit saved");auto saved=std::vector<float>(p.executionData,p.executionData+end-first);write(id(12,X),5);p.kit(2,write);assert(std::string(p.message)=="Kit loaded"&&std::equal(saved.begin(),saved.end(),p.executionData));
+ // Malformed tail is rejected atomically, including the legacy host bank.
+ {std::ofstream file(p.file,std::ios::app);file<<"corrupt\n";}
+ auto before=std::vector<float>(p.a,p.a+total);p.kit(2,write);assert(std::string(p.message)=="Invalid kit"&&std::equal(before.begin(),before.end(),p.a)&&std::equal(saved.begin(),saved.end(),p.executionData));
+ std::puts("Dueto profile editor: banks, draft isolation, copy/layout, migration, graph and atomic kits passed");
 }

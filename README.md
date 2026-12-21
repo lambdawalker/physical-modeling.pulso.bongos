@@ -2,6 +2,10 @@
 
 **Download Dueto** · [Windows x64 (.exe)](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/windows/) · [macOS universal (.dmg)](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/macos/) · [Debian / Ubuntu amd64 (.deb)](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/linux/)
 
+Physical execution profiles now own playing contact, motion and support-hand pressure. Bongos and campana have separate banks; native and HTML views share draft/save/cancel behavior. See [execution ownership and sound-recall changes](docs/Execution.md).
+
+**[▶ Play Dueto in your browser](https://lambdawalker.github.io/physical-modeling.pulso.bongos/play/)** · [Download desktop plug-ins](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/latest)
+
 [Open the Dueto guide](https://lambdawalker.github.io/physical-modeling.pulso.bongos/) · [All Pulso instruments](https://lambdawalker.github.io/physical-modeling.pulso/)
 
 Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **16 pairs of bongos** and **six campanas**. Each hit excites vibrating head, shell or bell modes in real time. No sample library is required.
@@ -235,4 +239,15 @@ Open **Outputs**, leave **Independent outs** on and click the route name. Each n
 
 Select **Live stage** on the current strip to activate B. If the host shows fewer than 7 pairs, rescan Multi and enable the additional returns. To restore the older split layout, select **By instrument**.
 
-[Physical model](docs/Model.md) · [Controls and IR formats](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/docs/Modeling.md) · [Compare takes in Escenario](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/escenario.md#compare-and-listen)
+[Physical model](docs/Model.md) · [Controls and IR formats](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/f1bfca321ae8fd6445d8994f867cba9ade7dd336/docs/Modeling.md) · [Compare takes in Escenario](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/escenario.md#compare-and-listen)
+
+## CLAP and browser builds
+
+The shared build produces stereo and Multi CLAP alongside VST3 (`make -C Source clap-versioned` and `make -C Source MULTI=1 clap-versioned`). Installers include CLAP in the platform standard location; separate CLAP ZIPs are also produced.
+
+For the browser build, activate Emscripten 4.0.22 and run `scripts/web.sh --sdk /path/to/webaudiomodules-sdk`. Serve `dist/web/Dueto` over HTTPS or localhost, then open `index.html`. Compatible WAM 2 hosts load `index.js`. Choose Native UI for the full portable editor, or HTML + WebGL (preview) for responsive concentric HTML knobs (amber value / teal variation) and GPU-rendered Art models. Both views use the same AudioWorklet and retain sound settings when switching. Direct links accept `?view=native` and `?view=html`. Hardware MIDI, WAV import and shared JSON presets are available; native profile pickers, pattern editing and browser-local kits remain in Native UI. The earlier plain HTML editor remains at `wam.html`; WAM hosts still use its accessible controls. See [web build details](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/f1bfca321ae8fd6445d8994f867cba9ade7dd336/docs/Web.md).
+
+After the Pages workflow deploys this revision, [play Dueto in your browser](https://lambdawalker.github.io/physical-modeling.pulso.bongos/play/).
+
+The HTML editor follows the native concentric-knob and piano design, with separate CC assignments and a visible Web MIDI input selector. Hover the piano or 3D scene to use computer-keyboard shortcuts. In both the VST and web editors, hold Shift when starting a drag on the inner knob to adjust its outer variation ring.
+

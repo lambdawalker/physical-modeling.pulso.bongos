@@ -26,10 +26,12 @@ template<class Write>void kit(int j,Write write){
     if(j==5){for(int i=mapStart;i<ccMeter;i++)write(i,0);learn=-1;message="Mappings cleared";return;}
     if(j==6){write(Lefty,1-a[Lefty]);return;}
     if(j==7){write(GMMode,1-a[GMMode]);return;}
+    if(j==10){recordSurface();return;}
     if(j>=8){
         for(int i=0;i<globalEnd;i++)if(!meter(i))write(i,spec(i).start);
         for(int i=gridStart;i<mapStart;i++)write(i,0);
         for(int i=gestureStart;i<total;i++)write(i,spec(i).start);
+        for(int i=duetoexec::first;i<duetoexec::end;i++)write(i,i>=duetoexec::beaterFirst?duetoexec::beaterSpec(i).start:0);
         if(j==8){
             write(Profile,14);write(stride+Profile,pairCount+14);
             write(2*stride+Profile,bellBase+1);
@@ -42,24 +44,30 @@ template<class Write>void kit(int j,Write write){
     FILE* f=std::fopen(file,j==1?"w":"r");
     if(!f){message="Slot missing or unavailable";return;}
     if(j==1){
-        std::fprintf(f,"DUETO 5\n");
+        std::fprintf(f,"DUETO 6\n");
         for(int i=0;i<ccMeter;i++)std::fprintf(f,"%.9g\n",meter(i)?0:a[i]);
         for(int i=gestureStart;i<total;i++)std::fprintf(f,"%.9g\n",a[i]);
+        for(float value:executionData)std::fprintf(f,"%.9g\n",value);
         bool failed=std::ferror(f);
         message=std::fclose(f)||failed?"Could not save kit":"Kit saved";return;
     }
     std::array<float,total> data{};
+    std::array<float,duetoexec::end-duetoexec::first> canonicalData{};
+    for(int i=duetoexec::beaterFirst;i<duetoexec::end;i++)canonicalData[i-duetoexec::first]=duetoexec::beaterSpec(i).start;
     int version=0;
-    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&version>=1&&version<=5;
+    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&version>=1&&version<=6;
     for(int i=0;i<ccMeter&&valid;i++)
         valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];
     for(int i=Gestures::total;i<total;i++)data[i]=spec(i).start;
     if(version>=2)for(int i=gestureStart;i<(version==2?Gestures::total:version==3?Depths::route:version==4?Executions::first:total)&&valid;i++)
         valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];
+    if(version>=6)for(int i=duetoexec::first;i<duetoexec::end&&valid;i++)valid=std::fscanf(f,"%f",&canonicalData[i-duetoexec::first])==1&&duetoexec::clean(i,canonicalData[i-duetoexec::first])==canonicalData[i-duetoexec::first];
+    char trailing;if(valid&&std::fscanf(f," %c",&trailing)==1)valid=false;
     std::fclose(f);
     if(!valid){message="Invalid kit";return;}
     for(int i=0;i<ccMeter;i++)if(!meter(i))write(i,data[i]);
     for(int i=gestureStart;i<total;i++)write(i,data[i]);
+    for(int i=duetoexec::first;i<duetoexec::end;i++)write(i,canonicalData[i-duetoexec::first]);
     reveal();message="Kit loaded";
 }
 int controller(int i)const{
@@ -112,3 +120,4 @@ void saveMidi(){
         if(!std::fclose(f)&&ok){message="MIDI saved in ~/.dueto";dragFile.start(file);}
     }
 }
+
