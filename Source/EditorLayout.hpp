@@ -46,7 +46,7 @@ constexpr Rect cell(int j,int b){return {702+24*j,200+b*53,22,48};}
 constexpr Rect stepButton(int i){return {674+140*(i%3),133+(i/3)*253,136,32};}
 constexpr Rect stepControl(int j){return {760,428+46*j,183,44};}
 constexpr Rect audition{675,523,200,36},exportMidi{884,523,206,36};
-constexpr Rect libraryRow(int j){return {674,131+40*j,416,34};}
+constexpr Rect libraryRow(int j){return {674,131+36*j,416,32};}
 constexpr Rect choice(int i){return {28+i/8*538,119+i%8*55,524,49};}
 
 // Display codes follow stored profile IDs, independently of menu ordering.
@@ -60,3 +60,4 @@ static_assert(std::size(codes)==pairCount+bellCount);
 constexpr pm::ui::Slots strip{{467,10,637,46},maxSlots,3};
 constexpr Rect slot(int i){return strip.cell(i);}
 } // namespace ui
+

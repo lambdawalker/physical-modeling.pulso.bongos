@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Native Linux host. Pass the module file followed by its expected bus count.
 #include <cassert>
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -66,7 +67,7 @@ int main(int argc,char** argv){
     };
     data.output_params=(v3_param_changes**)&op;
     for(int d=0;d<3;d++){
-        double en[7]={};
+        double en[7]={},peak=0;
         for(int j=0;j<510;j++){
             pitch=j?0:36+d*12;
             memset(buf,0,sizeof buf);
@@ -76,12 +77,15 @@ int main(int argc,char** argv){
                 assert(std::isfinite(x)&&abs(x)<1.0001);
                 if(!d&&!j&&f<13)assert(x==0);
                 en[b]+=x*x;
+                if(!b)peak=std::max(peak,double(std::abs(x)));
             }
         }
         printf("Drum %d energy",d+1);
         for(int b=0;b<count;b++)printf(" %.6g",en[b]);
         puts("");
-        assert(en[0]>1.);
+        // Bounded physical contacts have a lower level than the retired recipes.
+        // Require audible output as well as nonzero energy, independent of tail length.
+        assert(en[0]>.05&&peak>.01);
         for(int b=1;b<count;b++)assert(en[b]==0); // One mix by default
     }
     assert(proc.set_processing(audio,0)==0);
@@ -93,3 +97,4 @@ int main(int argc,char** argv){
     assert(((bool(*)())dlsym(dll,"ModuleExit"))());
     dlclose(dll);
 }
+

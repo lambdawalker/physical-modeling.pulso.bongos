@@ -1,5 +1,7 @@
 # Dueto
 
+Physical execution profiles now own playing contact, motion and support-hand pressure. Bongos and campana have separate banks; native and HTML views share draft/save/cancel behavior. See [execution ownership and sound-recall changes](docs/Execution.md).
+
 **[▶ Play Dueto in your browser](https://lambdawalker.github.io/physical-modeling.pulso.bongos/play/)** · [Download desktop plug-ins](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/latest)
 
 [Open the Dueto guide](https://lambdawalker.github.io/physical-modeling.pulso.bongos/) · [All Pulso instruments](https://lambdawalker.github.io/physical-modeling.pulso/)
@@ -244,3 +246,4 @@ For the browser build, activate Emscripten 4.0.22 and run `scripts/web.sh --sdk 
 After the Pages workflow deploys this revision, [play Dueto in your browser](https://lambdawalker.github.io/physical-modeling.pulso.bongos/play/).
 
 The HTML editor follows the native concentric-knob and piano design, with separate CC assignments and a visible Web MIDI input selector. Hover the piano or 3D scene to use computer-keyboard shortcuts. In both the VST and web editors, hold Shift when starting a drag on the inner knob to adjust its outer variation ring.
+

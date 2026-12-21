@@ -24,28 +24,10 @@ void piano(ui::Painter& g)const{
     const auto p=keyboard();
     p.paint(g,[&](int j){return pianoLabel(j);},book(),keyEditor.note,current);
     int part=pianoPart();
-    bool bell=part==bellPart;
-    g.frame(articulation,surface,10);
-    if(bell){
-        for(int j=0;j<3;++j)g.button(bellArea(j),surfaces[part].areaName(j,true),surfaces[part].aim.point.face==j+1);
-        g.button(bellStrike,"Strike");
-        int id=baseFor(part)+Art;
-        g.center(pm::ui::dockLabel(0),"Stroke",sand);
-        articulationDial.paint(g,input,id,a[id],0,strokes-1,{},controller(id));
-    }else {
-        g.button(articulationStep(0),"<");g.button(articulationStep(1),">");
-        char label[60];
-        snprintf(label,sizeof label,"%s · %s",parts[part],actionName(part,panelAction(part)));
-        g.center(fire,label,paper,bold);
-        int id=Gestures::id(part);
-        g.center(pm::ui::dockLabel(0),"Gesture",sand);
-        articulationDial.paint(g,input,id,dialValue(part),1,Gestures::count,{},controller(id));
-    }
-    pointPad.paint(g,input,pointData(part));
-    int i=baseFor(part)+Pressure,v=baseFor(part)+VPressure;
-    g.center(pm::ui::dockLabel(3),bell?"Grip":"Pressure",sand);
-    pm::ui::dockDial(3).paint(g,input,i,a[i],0,100,{"%"});
-    pm::ui::dockDial(3,true).paint(g,input,v,a[v],0,100,{"%"});
+    g.frame(articulation,surface,10);g.center({18,642,266,34},parts[part],teal,bold);
+    g.center({18,680,266,36},"Edit execution profile",amber,bold);
+    g.center({18,724,266,30},"Ctrl-click any key to edit",muted,smallBold);
+
 }
 void toolbar(ui::Painter& g)const{
     using namespace ui;
@@ -173,7 +155,7 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
     g.frame(tabs,well);
     for(int j=0;j<=surfacePage;j++){
         g.fill(tab(j),page==j?teal:surface,5);
-        g.center(tab(j),names[j],page==j?ink:paper);
+        g.center(tab(j),j==2&&current==Campana?"Beater":names[j],page==j?ink:paper);
     }
     if(picking){
         g.frame({16,74,1088,498},well,12);
@@ -221,27 +203,28 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
         snprintf(s,sizeof s,"Kit slot   %d / 8",slot);
         const char* labels[]={s,"Save kit","Load kit",a[FactoryCC]?"Factory controllers   /   On":"Factory controllers   /   Off",
             learn==-1?"MIDI Learn":"Cancel MIDI Learn","Clear MIDI assignments",a[Lefty]?"Left-handed   /   On":"Left-handed   /   Off",
-            a[GMMode]?"GM notes on channel 10   /   On":"GM notes on channel 10   /   Off","Sol de Cuba","Reset to Studio II"};
-        for(int j=0;j<10;j++)g.button(libraryRow(j),labels[j],j==4&&learn!=-1);
+            a[GMMode]?"GM notes on channel 10   /   On":"GM notes on channel 10   /   Off","Sol de Cuba","Reset to Studio II",take.bpm?"Finish surface MIDI":"Record surface MIDI"};
+        for(int j=0;j<11;j++)g.button(libraryRow(j),labels[j],j==4&&learn!=-1);
         g.text(679,549,message,teal);return;
     }
     if(!page)pm::ui::playGrid(g,input,learn!=-1?"MIDI Learn active":nullptr);
     for(int j=0;j<rows();++j){
-        int i=id(j);auto k=spec(i);auto r=row(j,rows());
+        int i=id(j);auto k=control(i);auto r=row(j,rows());
         if(k.choices){
-            snprintf(s,sizeof s,"%s    /    %s    >",k.name,k.choices[int(a[i])]);
-            g.button({r.x,r.y+4,r.w-82,r.h-8},s,a[i]&&(i==ClockMode||i==custom));
+            snprintf(s,sizeof s,"%s    /    %s    >",k.name,k.choices[int(value(i))]);
+            g.button({r.x,r.y+4,r.w-82,r.h-8},s,value(i)&&(i==ClockMode||i==custom));
             input.badge(g,{r.x+r.w-68,r.cy()-11,63,22},i,controller(i));
             continue;
         }
         if(!page){
             int var=i+VTune-Tune;
             pm::ui::pairTitle(g,j,k.name);
-            playDial(j,true).paint(g,input,var,a[var],0,100,{"%"},controller(var),teal);
+            if(!canonical::retired(var))playDial(j,true).paint(g,input,var,a[var],0,100,{"%"},controller(var),teal);
         }else g.text(r.x,r.cy()+5,k.name,paper,bold);
-        int depth=page&&i<slotsId?variationId(current,i-base()):-1;
+        int depth=page&&i<slotsId?variationId(current,i-base()):-1;if(depth>=0&&canonical::retired(depth))depth=-1;
         if(depth>=0)pm::ui::pairedRow(r,true).paint(g,input,depth,a[depth],0,100,{"%"},controller(depth));
         auto dial=depth>=0?pm::ui::pairedRow(r,false):page?rowDial(r):playDial(j);
-        dial.paint(g,input,i,a[i],k.low,k.high,units(i),controller(i),i==base()+ReleaseVar?teal:amber);
+        dial.paint(g,input,i,value(i),k.low,k.high,units(i),controller(i),i==base()+ReleaseVar?teal:amber);
     }
 }
+

@@ -220,16 +220,18 @@ inline float pitch(const float* p){
 }
 inline int noteForAction(int n){return n>=phraseBase?phraseNote+n-phraseBase:firstNote+n;}
 struct Mapping {int cc,field;};
-constexpr Mapping factory[]={{1,Pressure},{20,Position},{21,Angle},{22,Release},{23,Delay},{24,FinalGrip},{25,Curve},{26,Art},{27,Hand},{28,Cup},{29,Snap},{10,Pan},{7,Volume}};
-inline int mapTarget(int v){int i=v/128-1;return i>=0&&(i<globalEnd||Gestures::selector(i)||Depths::depth(i))&&!meter(i)?i:-1;}
+constexpr Mapping factory[]={{10,Pan},{7,Volume}};
+inline bool retiredControl(int id){
+ if(id<0)return true;
+ if(id<slotsId){int f=id%stride,part=slotOf(id);if(part==Campana&&(f==Firm||f==Span||f==Snap))return false;
+  for(int old:{Firm,Position,Pressure,Angle,VFirm,VPosition,VPressure,VAngle,Hand,Span,Cup,Snap,Rebound,Slide,SlapDelay,Contact,Release,Delay,FinalGrip,Curve,ReleaseVar,Art,Bleed,Send})if(f==old)return true;}
+ if(id==Accent||id==Drift||id==Humanize||id==VelocityCurve||id==Fatigue||id==Room||id==RoomSize)return true;
+ return id>=gestureStart&&id<Executions::first;
+}
+inline int mapTarget(int v){int i=v/128-1;return i>=0&&(i<globalEnd||Gestures::selector(i)||Depths::depth(i))&&!meter(i)&&!retiredControl(i)?i:-1;}
 inline int mapped(const float* a,int ch,int cc){
     for(int j=mapStart;j<ccMeter;j++)if(a[j]&&int(a[j])%128==cc)return mapTarget(int(a[j]));
     if(!a[FactoryCC]||ch<0||ch>=slots(a))return -1;
-    if(cc==gestures::cc&&Gestures::drum(ch)){
-        int i=Gestures::id(ch);
-        for(int j=mapStart;j<ccMeter;j++)if(mapTarget(int(a[j]))==i)return -1;
-        return i;
-    }
     for(auto m:factory)if(m.cc==cc){
         int i=baseFor(ch)+m.field;
         for(int j=mapStart;j<ccMeter;j++)if(mapTarget(int(a[j]))==i)return -1;
@@ -242,3 +244,4 @@ inline float ccValue(int i,int v){
     auto k=spec(i);
     return clean(i,k.choices?std::floor((k.high+1)*v/128.f):k.low+(k.high-k.low)*v/127.f);
 }
+
