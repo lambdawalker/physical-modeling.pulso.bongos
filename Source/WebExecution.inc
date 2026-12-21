@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Product schema and actions stay native; Common owns both editor views.
 void browserLayout(bool catalog) override {
- EM_ASM({Module.duetoLayout=({key:null,slots:$0});},slots(wk.a));
+ EM_ASM({Module.duetoLayout=({key:null,slots:[]});});
  browserPanels(catalog);
  pm::ui::browser::execution(wk.keyEditor,wk.book());
  EM_ASM({Module.duetoLayout.key=Module.pulsoExecution;Module.onLayout(Module.duetoLayout);});

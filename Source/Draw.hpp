@@ -146,7 +146,7 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
     for(int j=rackSlots.first;j<rackSlots.first+rackSlots.visible;++j){
         auto v=a+baseFor(j);
         int id=int(v[Profile]);
-        rackSlots.draw(g,j,current,slots(a),codes[id<bellBase?id%pairCount:pairCount+id-bellBase],v[Energy],parts[j]);
+        rackSlots.draw(g,j,current,slots(a),profileCode(id),v[Energy],parts[j]);
     }
     piano(g);
     g.frame(tabs,well);
