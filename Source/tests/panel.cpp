@@ -9,8 +9,9 @@
 struct MidiDrag {void start(const char*){}};
 #include "Panel.hpp"
 struct Brush final:pm::ui::theme::Brush {
- void fill(pm::ui::Rect,unsigned,int)override{}
- void line(int,int,int,int,unsigned,double=1)override{}
+ int draws=0;
+ void fill(pm::ui::Rect,unsigned,int)override{draws++;}
+ void line(int,int,int,int,unsigned,double=1)override{draws++;}
  int measure(const char*,pm::ui::Type)override{return 0;}
  void text(int,int,const char*,unsigned,pm::ui::Type)override{}
 };
@@ -71,6 +72,75 @@ int main(){
  // Disk projection is immediate, bell coordinates stay rectangular.
  Recipe hand;hand.set(X,127);hand.set(Y,127);hand.project();assert(pm::play::Profile::radius(int(hand[X]),int(hand[Y]))<=1.01);
  Recipe bell(true);bell.set(X,127);bell.set(Y,127);bell.project();assert(bell[X]==127&&bell[Y]==127);
+ // Physical outlines never reinterpret saved coordinates or scatter.
+ auto charts=p.book();using enum pm::execution::SurfaceShape;
+ assert(charts.surface(0,0).shape==disk&&charts.surface(0,1).shape==annulus&&charts.surface(0,2).shape==rectangle);
+ auto rim=charts.surface(0,1);assert(rim.radialDirection==-1&&rim.innerRadius>.8&&rim.innerRadius<1);
+ for(int face=0;face<3;face++){
+  auto shape=charts.surface(2,face);assert(shape.shape==trapezoid&&shape.rows.size()==17);
+  assert(shape.rows.front().width==1&&shape.rows.back().width==shape.topWidth&&shape.topWidth<.5);
+  pm::ui::SurfaceMap map{shape};for(double x:{.1,.5,.9})for(double y:{0.,.35,1.}){auto q=map.forward(x,y),r=map.inverse(q.x,q.y);assert(std::abs(r.x-x)<1e-8&&std::abs(r.y-y)<1e-8);}
+ }
+ auto front=charts.surface(2,0),side=charts.surface(2,2);assert(std::abs(front.topWidth-side.topWidth)>.001);
+ // A draft 3D click auditions exactly that edited part and leaves persistent
+ // execution data untouched. Hits on a different instrument are ignored.
+ auto sceneClick=[&](int part){
+  p.scene(p.pose);dueto::Mesh mesh;mesh.capture=true;mesh.build(p.pose);
+  for(auto& patch:mesh.patches){if(patch.part!=part)continue;auto first=patch.first;
+   auto a=mesh.triangles[first],b=mesh.triangles[first+1],c=mesh.triangles[first+2];
+   int x=ui::stage.cx()+int((a.x+b.x+c.x)/3),y=ui::stage.cy()-int((a.y+b.y+c.y)/3);
+   if(!ui::stage.contains(x,y))continue;
+   pm::ui::Hit hit{0,1,0,0};for(std::size_t i=0;i+2<mesh.triangles.size();i+=3)pm::ui::hitTriangle(mesh.triangles[i],mesh.triangles[i+1],mesh.triangles[i+2],float(x-ui::stage.cx()),float(ui::stage.cy()-y),i,hit);
+   pulso::art::detail::ContactPoint point;if(hit.depth>=1||mesh.locate(hit.first,hit.u,hit.v,point)!=part)continue;
+   p.down(x,y,false,-1,write);p.up(x,y,write);return true;
+  }return false;
+ };
+ p.keyEditor.cancel();
+ for(int part=0;part<3;part++){
+  p.keyEditor.choose(36+12*part,part);p.keyEditor.ensure(p.book());p.keyEditor.sceneEdit=true;p.keyEditor.audition=false;p.pose.focus=false;
+  p.scene(p.pose);int draws=g.draws;p.projectExecution(g,p.pose,true,false);assert(g.draws==draws&&p.keyEditor.guide.part==part);assert(std::any_of(p.keyEditor.guide.pixels.begin(),p.keyEditor.guide.pixels.end(),[](auto pixel){return pixel.p.face>=0;}));
+  auto stored=std::vector<float>(p.executionData,p.executionData+end-first);
+  assert(sceneClick(part)&&p.keyEditor.audition&&p.keyEditor.draft.part==part);
+  assert(std::equal(stored.begin(),stored.end(),p.executionData));p.keyEditor.audition=false;
+  assert(sceneClick((part+1)%3)&&!p.keyEditor.audition);
+  auto box=ui::toggle(5);bool focus=p.pose.focus;p.down(box.cx(),box.cy(),false,-1,write);p.up(box.cx(),box.cy(),write);assert(p.pose.focus!=focus&&!p.keyEditor.audition);
+  p.keyEditor.cancel();
+ }
+ // Local main-map scatter uses the canonical sampler without moving the
+ // center or writing a profile. With zero scatter the exact aim is retained.
+ p.current=0;p.surfaces[0].aim.point={pm::engines::strike::hand::head,64,64};
+ p.auditionVariation[0]={};p.tap(0,false);assert(p.pending.aim.point.x==64&&p.pending.aim.point.y==64);
+ p.auditionVariation[0]={40,20,65,1};bool scattered=false;
+ for(int i=0;i<16;i++){p.tap(0,false);scattered|=p.pending.aim.point.x!=64||p.pending.aim.point.y!=64;assert(pm::play::Profile::radius(p.pending.aim.point.x,p.pending.aim.point.y)<=1.01);}
+ assert(scattered&&p.surfaces[0].aim.point.x==64&&p.surfaces[0].aim.point.y==64);
+ // Native 2D main map shares the descriptor and callback adapter with HTML.
+ // Its shape switch and scatter remain local, and right-click auditions.
+ p.threeD=false;p.sendTouch=false;auto mapStored=std::vector<float>(p.a,p.a+total);
+ auto noWrite=[](int,float){assert(false&&"local map must not write host parameters");};
+ auto press=[&](pm::ui::Rect r,bool right=false){p.down(r.cx(),r.cy(),right,-1,noWrite);p.up(r.cx(),r.cy(),noWrite);};
+ p.drawContent(g,p.pose,false,false);
+ auto area=p.auditionPad.plot();press({area.cx()-2,area.cy()-2,4,4});assert(!p.sendTouch);
+ press({area.cx()-2,area.cy()-2,4,4},true);assert(p.sendTouch);p.sendTouch=false;
+ auto scatter=p.auditionVariation[0];bool physical=p.auditionPad.physical;press(p.auditionPad.tool(3));assert(p.auditionPad.physical!=physical&&p.auditionVariation[0]==scatter);
+ press(p.auditionPad.face(1));assert(p.surfaces[0].aim.point.face==pm::engines::strike::hand::rim&&p.auditionState().geometry.shape==annulus);
+ press(p.auditionPad.face(2));assert(p.auditionState().geometry.shape==rectangle);press(p.auditionPad.face(0));
+ {pm::ui::DialModifiers shift(true);p.down(area.cx(),area.cy(),false,-1,noWrite);p.move(area.cx()+24,area.cy()-24,noWrite);p.up(area.cx()+24,area.cy()-24,noWrite);}
+ assert(p.auditionVariation[0][0]>scatter[0]&&p.auditionVariation[0][1]>scatter[1]);
+ assert(std::equal(mapStored.begin(),mapStored.end(),p.a));
+ p.keyEditor.choose(36,0);p.keyEditor.ensure(p.book());press({40,550,310,30});assert(p.threeD&&p.keyEditor.sceneEdit);p.keyEditor.cancel();
+ // Mic proxies use the same bell axis and center as the mesh, independent of
+ // the audio radiation model. Repeated redraws cannot accumulate an offset.
+ {
+  namespace fx=pm::dsp::studio;auto& values=p.studioPanel.values;auto& m=values.slot[2];
+  m[fx::polarA]=m[fx::polarB]=1;m[fx::cmB]=4;p.a[baseFor(2)+Distance]=4;
+  for(float az:{-180.f,-90.f,0.f,90.f})for(float el:{-90.f,0.f,90.f}){
+   m[fx::azA]=m[fx::azB]=az;m[fx::elA]=m[fx::elB]=el;
+   p.scene(p.pose);auto first=p.pose.drums[2].pickup[0].position;p.scene(p.pose);auto& bell=p.pose.drums[2];
+   assert(first.x==bell.pickup[0].position.x&&first.y==bell.pickup[0].position.y&&first.z==bell.pickup[0].position.z);
+   double wide=.78*bell.r,top=std::max(.713,.56+.27*wide),bottom=-.31-.59*wide;
+   for(auto& mic:bell.pickup)assert(std::abs(mic.position.x)>wide||mic.position.y>top||mic.position.y<bottom||std::abs(mic.position.z)>bell.h*.5);
+  }
+ }
  // Both native views consume the same physical pressure samples.
  p.keyEditor.choose(60,2);p.keyEditor.ensure(p.book());p.keyEditor.paint(g,p.input,p.book());
  p.keyEditor.sceneEdit=true;double yaw=p.pose.yaw;auto privateRecipe=p.keyEditor.draft.recipe;

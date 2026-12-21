@@ -40,6 +40,13 @@ void browserPanels(bool catalog){
  EM_ASM({Object.assign(Module.duetoLayout,{slot:$0,count:$1,max:$2,profile:$3,catalog:Module.duetoCatalog,studio:Module.pulsoStudio,recording:Module.pulsoRecording,work:{...Module.duetoCatalog.work,slot:$4,step:$5,bar:$6,learn:$7,message:UTF8ToString($8),cells:[]}});},wk.current,slots(wk.a),maxSlots,int(wk.values()[Profile]),wk.slot,wk.step,wk.bar,wk.learn,wk.message);
  EM_ASM({Module.duetoLayout.partNames=(['Macho','Hembra','Campana']);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';Module.duetoLayout.work.surfaceRecording=!!$1;},wk.current,wk.take.bpm!=0);
  EM_ASM({Module.duetoLayout.camera=({yaw:$0,pitch:$1,zoom:$2,x:$3,y:$4,focus:!!$5});Module.duetoLayout.aim=({x:$6,y:$7,face:$8,velocity:$9});},pose.yaw,pose.pitch,pose.zoom,pose.pan.x,pose.pan.y,pose.focus,wk.surfaces[wk.current].aim.point.x,wk.surfaces[wk.current].aim.point.y,wk.surfaces[wk.current].aim.point.face,wk.surfaces[wk.current].velocity);
+ auto& variation=wk.auditionVariation[wk.current];
+ EM_ASM({Object.assign(Module.duetoLayout.aim,{spreadX:$0,spreadY:$1,rotation:$2,variationShape:$3});},variation[0],variation[1],variation[2],variation[3]);
+ EM_ASM({Module.duetoLayout.aim.surfaces=[];});
+ for(int face=0;face<3;face++){
+  pm::ui::browser::surface(wk.book().surface(wk.current,face));
+  EM_ASM({Module.duetoLayout.aim.surfaces.push(Object.assign({id:$0,label:UTF8ToString($1)},Module.pulsoSurface));},face+1,pm::ui::HandSurface::areaName(face,wk.current==Campana));
+ }
  if(browserVisiblePanel==2)for(int b=0;b<slots(wk.a);b++)for(int j=0;j<32;j++){auto s=score(wk.a,-1,b,j);EM_ASM({Module.duetoLayout.work.cells.push({art:$0,velocity:$1,ms:$2});},s.art,s.velocity,s.ms);}
 }
 bool browserPanelAction(int action,float value,float other){
@@ -50,10 +57,10 @@ bool browserPanelAction(int action,float value,float other){
  case 1:break;
  case 2:if(value>=profileBase(wk.current)&&value<profileBase(wk.current)+profileCount(wk.current))wk.loadProfile(int(value),write);break;
  case 3:wk.loadProfile(stepProfile(int(wk.values()[Profile]),value<0?-1:1),write);break;
- case 4:{duetoexec::Recipe p(wk.current==Campana);p.set(duetoexec::Face,std::max(0,int(wk.surfaces[wk.current].aim.point.face)-1));p.set(duetoexec::X,value);p.set(duetoexec::Y,other);p.project();wk.surfaces[wk.current].aim.point={pm::engines::strike::hand::Area(1+int(p[duetoexec::Face])),uint8_t(p[duetoexec::X]),uint8_t(p[duetoexec::Y])};break;}
+ case 4:wk.auditionEdit(pm::ui::SurfacePad::Position,value,other);break;
  case 5:wk.surfaces[wk.current].velocity=std::clamp(int(value),1,127);break;
- case 6:wk.surfaces[wk.current].aim.point.face=pm::engines::strike::hand::Area(std::clamp(int(value),1,3));break;
- case 7:wk.tap(wk.current,false);flushContact();break;
+ case 6:wk.auditionEdit(pm::ui::SurfacePad::Face,value-1,0);break;
+ case 7:wk.auditionEdit(pm::ui::SurfacePad::Audition,0,0);flushContact();break;
  case 8:pose.focus=!pose.focus;break;
  case 9:pose.resetView();break;
  case 10:pose.vibrate=!pose.vibrate;break;
@@ -61,6 +68,9 @@ bool browserPanelAction(int action,float value,float other){
  case 12:pose.yaw=value;pose.pitch=std::clamp(other,-1.5f,1.5f);break;
  case 13:pose.zoom=std::clamp(value,.45f,2.1f);pose.focus=other!=0;break;
  case 14:pose.pan.x=value;pose.pan.y=other;break;
+ case 15:wk.auditionEdit(pm::ui::SurfacePad::Variation,value,other);break;
+ case 16:wk.auditionEdit(pm::ui::SurfacePad::Rotation,value,0);break;
+ case 17:wk.auditionEdit(pm::ui::SurfacePad::Shape,value,0);break;
  case 50:{int index=int(value);if(index<0||index>=slots(wk.a)*32)break;wk.select(index/32);wk.step=index%32;wk.bar=wk.step/16;auto h=wk.selectedStep();if(other)h={};else if(!h.velocity)h={Open,100};wk.edit(h,write);break;}
  case 51:case 52:case 53:{auto h=wk.selectedStep();if(action==51)h.art=std::clamp(int(value),0,int(strokes)-1);else if(action==52)h.velocity=std::clamp(int(value),1,127);else h.ms=std::clamp(int(value),-24,24);if(action==51&&!h.velocity)h.velocity=100;wk.edit(h,write);break;}
  case 54:for(int i=Gestures::end;i<Gestures::total;i++)write(i,0);for(int b=0;b<maxSlots;b++)for(int s=0;s<32;s++)write(grid(b,s),factoryStep(int(wk.a[Preset]),b,s,slots(wk.a)).pack());write(custom,1);break;

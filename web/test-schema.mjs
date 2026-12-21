@@ -5,11 +5,12 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const root=path.resolve(process.argv[2]);
 const {default:create}=await import(pathToFileURL(path.join(root,'editor.js')));
-let state,writes=0,previews=0;
-const editor=await create({wasmBinary:fs.readFileSync(path.join(root,'editor.wasm')),onLayout:x=>state=x,onParameter(){writes++;},onPiano(){},onMidi(){},onState(key){if(key==='executionPreview')previews++;}});
+let state,writes=0,previews=0,lastPreview;
+const editor=await create({wasmBinary:fs.readFileSync(path.join(root,'editor.wasm')),onLayout:x=>state=x,onParameter(){writes++;},onPiano(){},onMidi(){},onState(key,value){if(key==='executionPreview'){previews++;lastPreview=value;}}});
 editor._pulso_ui_init(1120,800,48000);
 const refresh=()=>editor._pulso_ui_layout(1),action=(id,value=0,other=0)=>{editor._pulso_ui_action(id,value,other);refresh();};refresh();
 assert.equal(state.count,3);assert(state.studio.modeMesh.rows.length>0&&state.recording.fields.model_a);
+assert.deepEqual(state.aim.surfaces.map(s=>s.shape),[1,2,0]);assert.equal(state.aim.surfaces[1].radialDirection,-1);action(15,25,12);action(16,45);action(17,1);assert.deepEqual([state.aim.spreadX,state.aim.spreadY,state.aim.rotation,state.aim.variationShape],[25,12,45,1]);
 action(90,1);assert.equal(state.recording.polar.points.length,97);
 action(20,36);assert.equal(state.key.specs.length,37);assert.equal(state.key.preview.points.length,121);assert.equal(state.key.specs[7].selector,9);
 const before=writes;action(24,10,80);action(21,1,state.key.profile);assert.equal(state.key.values[10],80);assert.equal(writes,before);
@@ -18,5 +19,13 @@ action(37,127,127);assert.deepEqual(state.key.values.slice(0,2),[127,127]);
 action(30);assert.equal(writes,before);
 action(20,-1);action(20,36);assert.equal(state.key.values[10],20);
 action(37,127,127);assert(Math.hypot(...state.key.values.slice(0,2).map(v=>(v-64)/(v<64?64:63)))<=1.01);
-action(20,-1);action(90,2);assert.equal(state.work.cells.length,96);action(50,0);action(53,-6);assert.equal(state.work.cells[0].ms,-6);
+action(20,-1);
+for(let part=0;part<3;part++){
+ action(20,36+12*part);action(24,12,54);action(31,1);action(13,1,1);
+ assert.equal(state.key.sceneAudition,true);const count=previews,stored=writes;
+ if(part===2)for(const surface of state.key.position.surfaces){assert.equal(surface.shape,3);assert.equal(surface.rows.length,17);}
+ for(let y=150;y<510&&previews===count;y+=35)for(let x=50;x<610&&previews===count;x+=35){editor._pulso_ui_mouse(x,y,1,1,0);editor._pulso_ui_mouse(x,y,1,0,0);}
+ refresh();assert.equal(previews,count+1,'3D click must audition '+part);const payload=lastPreview.split(' ').map(Number);assert.equal(payload[0],part);assert.equal(payload[2+12],54);assert.equal(writes,stored);action(20,-1);
+}
+action(90,2);assert.equal(state.work.cells.length,96);action(50,0);action(53,-6);assert.equal(state.work.cells[0].ms,-6);
 editor._pulso_ui_destroy();console.log('Dueto native schema, family-specific controls, graphs, draft isolation and sequencer passed');
