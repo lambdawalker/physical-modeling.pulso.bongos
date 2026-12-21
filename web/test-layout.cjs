@@ -10,6 +10,9 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   const page=await browser.newPage({viewport:{width:1280,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{window.audioProbe={peak:0};const Node=AudioWorkletNode;window.AudioWorkletNode=class extends Node{constructor(...args){super(...args);window.testNode=this;const meter=args[0].createAnalyser();this.connect(meter);const data=new Float32Array(meter.fftSize);setInterval(()=>{meter.getFloatTimeDomainData(data);for(const x of data)window.audioProbe.peak=Math.max(window.audioProbe.peak,Math.abs(x));},10);}};});
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);await page.locator('#start').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Ready',null,{timeout:60000});
+  // Fresh host metadata and engine state agree; a saved elevation of zero
+  // remains authored rather than being mistaken for an unset default.
+  await page.evaluate(async()=>{const node=window.testNode,meta=await node.editorRequest('presentation'),info=await node.getParameterInfo(),initial=await node.getState();const ids=[1,2,3].map(n=>Object.keys(meta).find(id=>meta[id].symbol===`pickup_${n}_el`));for(let i=0;i<3;i++){if(info[ids[i]].defaultValue!==(i===2?0:65))throw Error('Wrong fresh microphone default');}const id=ids[0],set=value=>node.setParameterValues({[id]:{id,value,normalized:false}});await set(0);const stored=await node.getState();await set(65);await node.setState(stored);if((await node.getParameterValues(false))[id].value!==0)throw Error('Saved zero microphone elevation changed');await node.setState(initial);});
   await page.selectOption('#view','html');await page.locator('.knob input').first().waitFor();
   const tab=name=>page.locator('.instrument-tabs').getByRole('button',{name,exact:true});
   await tab('Studio').click();await page.getByRole('tab',{name:'Bodies',exact:true}).waitFor();
@@ -26,6 +29,9 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   const [take]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Finish surface MIDI',exact:true}).click()]);assert.equal(take.suggestedFilename(),'dueto-surface.mid');assert.equal(fs.readFileSync(await take.path()).subarray(0,4).toString(),'MThd');
   await tab('All').click();for(const query of ['Slap delay','Execution data','Hand gesture','Room send']){await page.getByRole('searchbox').fill(query);assert.equal(await page.locator('.controls-panel .knob').count(),0);}await page.getByRole('searchbox').fill('');
   if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'Dueto-surfaces-desktop.png'),fullPage:true});}
+  await page.locator('.slot-strip button').nth(2).click();await page.locator('.focus-drum').click();await page.getByRole('button',{name:'Reset camera',exact:true}).click();
+  if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'Dueto-bell-focus.png'),fullPage:true});
+  await page.locator('.focus-drum').click();await page.locator('.slot-strip button').first().click();await page.getByRole('button',{name:'Reset camera',exact:true}).click();
   const modal=page.locator('.execution-editor'),field=name=>modal.getByRole('spinbutton',{name:name+' value',exact:true});
   const open=async note=>{await page.locator(`.piano button[data-midi="${note}"]`).click({modifiers:['Control']});await modal.waitFor({state:'visible'});};
   const change=async(name,v)=>{await field(name).fill(String(v));await field(name).press('Enter');};

@@ -99,6 +99,15 @@ int main(int argc,char** argv){
         v3_edit_controller_cpp** controller=nullptr;
         bool separate=(*c)->query_interface(c,v3_edit_controller_iid,(void**)&controller)!=0;
         if(separate){assert((*factory)->v1.create_instance(factory,controllerId,v3_edit_controller_iid,(void**)&controller)==0);assert((*controller)->base.initialize(controller,nullptr)==0);}
+        int defaults=0;
+        for(int i=0;i<(*controller)->ctrl.get_parameter_count(controller);i++){
+            v3_param_info parameter{};assert((*controller)->ctrl.get_parameter_info(controller,i,&parameter)==0);
+            std::string title;for(auto letter:parameter.title){if(!letter)break;title+=char(letter);}
+            if(title=="Pickup 1 Elevation"||title=="Pickup 2 Elevation"||title=="Pickup 3 Elevation"){
+                double value=(*controller)->ctrl.normalised_parameter_to_plain(controller,parameter.param_id,parameter.default_normalised_value);
+                assert(std::abs(value-(title=="Pickup 3 Elevation"?0:65))<1e-5);defaults++;
+            }
+        }assert(defaults==3);
         v3_param_value_queue_cpp incoming{};v3_param_value_queue_cpp* iq=&incoming;
         incoming.queue.get_param_id=[](void*){return inputId;};
         incoming.queue.get_point_count=[](void*){return int32_t(1);};

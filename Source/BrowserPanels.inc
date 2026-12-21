@@ -61,7 +61,7 @@ bool browserPanelAction(int action,float value,float other){
  case 5:wk.surfaces[wk.current].velocity=std::clamp(int(value),1,127);break;
  case 6:wk.auditionEdit(pm::ui::SurfacePad::Face,value-1,0);break;
  case 7:wk.auditionEdit(pm::ui::SurfacePad::Audition,0,0);flushContact();break;
- case 8:pose.focus=!pose.focus;break;
+ case 8:pose.toggleFocus();break;
  case 9:pose.resetView();break;
  case 10:pose.vibrate=!pose.vibrate;break;
  case 11:pose.hands=!pose.hands;break;

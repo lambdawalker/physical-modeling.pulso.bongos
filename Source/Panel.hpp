@@ -194,7 +194,7 @@ struct Workshop {
         if(a[Linked]&&current!=Campana)
             write(baseFor(1-current)+Profile,profileBase(1-current)+(id%pairCount));
     }
-    Workshop(){for(int i=0;i<total;i++)a[i]=spec(i).start;studioPanel.options.instrumentOwned=true;for(int i=duetoexec::beaterFirst;i<duetoexec::end;i++)executionData[i-duetoexec::first]=duetoexec::beaterSpec(i).start;}
+    Workshop(){for(int i=0;i<total;i++)a[i]=spec(i).start;studioPanel.options.instrumentOwned=true;dueto::microphones::defaults(studioPanel.values);for(int i=duetoexec::beaterFirst;i<duetoexec::end;i++)executionData[i-duetoexec::first]=duetoexec::beaterSpec(i).start;}
 #include "Session.hpp"
     int letter(unsigned key)const{
         if(key>='a'&&key<='z')key-=32;
@@ -251,7 +251,7 @@ struct Workshop {
     }
     void scene(dueto::Pose& camera){
         camera.idleTarget=!keyEditor.open();
-        camera.count=slots(a);camera.selected=keyEditor.open()?keyEditor.selection(book()).part:current;camera.lefty=a[Lefty];
+        camera.count=slots(a);camera.selectView(keyEditor.open()?keyEditor.selection(book()).part:current);camera.lefty=a[Lefty];
         for(int b=0;b<camera.count;b++){
             auto& x=camera.drums[b];auto p=a+baseFor(b);
             x.r=b==Campana?height(p)/5.45f:diameter(p)/7.55f;
@@ -261,12 +261,14 @@ struct Workshop {
             x.rgb=model(p).color;x.skin=skin(p);x.wood=wood(p);
             x.tilt=p[Angle]*.01745f;x.axis=p[Axis];x.dist=p[Distance];x.mic=int(p[Mic]);
             if(b==Campana){
-                // The bell's long axis is Z, with its lip lower than its crown.
-                // Match Art's conservative envelope, then offset its center.
-                double wide=x.r*.78,top=std::max(.713,.56+.27*wide),bottom=-.31-.59*wide;
-                studioPanel.place(x,b,x.axis,x.dist,x.mic,{wide,(top-bottom)*.5,x.h*.5},1,.78);
-                for(auto& mic:x.pickup)if(mic.active)mic.position.y+=float((top+bottom)*.5);
-            }else studioPanel.place(x,b,x.axis,x.dist,x.mic,{x.r,x.h*.5,x.r},1,.78);
+                pm::acoustic::Vec half{height(p)*1.27,diameter(p)*1.27,height(p)*.68};
+                studioPanel.placePhysical(x,b,x.axis,x.dist,x.mic+1,half,1);
+                dueto::microphones::projectBell(x,half);
+            }else{
+                double radius=diameter(p)*1.27,heightCm=height(p)*2.54;
+                studioPanel.placePhysical(x,b,x.axis,x.dist,x.mic+1,{radius,heightCm*.5,radius},1);
+                dueto::microphones::projectBongo(x,radius,heightCm);
+            }
             x.hz=pitch(p);x.decay=model(p).decay*p[Decay]*.01f;
             x.cup=p[Cup]*.01f;x.span=p[Span]*.01f;x.pressure=p[Pressure]*.01f;
             int code=int(p[Hit]);x.time=age(hits[b]);x.left=(code&(1<<19));
@@ -549,7 +551,7 @@ struct Workshop {
                 case 2:pose.hands=!pose.hands;break;
                 case 3:pose.mics=!pose.mics;break;
                 case 4:pose.mode=(pose.mode+1)%4;break;
-                case 5:pose.focus=!pose.focus;break;
+                case 5:pose.toggleFocus();break;
                 case 6:pose.resetView();break;
                 case 7:return current*12+Choke;
             }

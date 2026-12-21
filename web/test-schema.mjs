@@ -10,8 +10,10 @@ const editor=await create({wasmBinary:fs.readFileSync(path.join(root,'editor.was
 editor._pulso_ui_init(1120,800,48000);
 const refresh=()=>editor._pulso_ui_layout(1),action=(id,value=0,other=0)=>{editor._pulso_ui_action(id,value,other);refresh();};refresh();
 assert.equal(state.count,3);assert(state.studio.modeMesh.rows.length>0&&state.recording.fields.model_a);
+assert(Math.abs(state.camera.zoom-.78)<1e-6);action(0,2);action(8);assert(Math.abs(state.camera.zoom-.56)<1e-6);action(13,1.1,1);action(14,.2,-.1);action(0,0);assert(Math.abs(state.camera.zoom-1.1)<1e-6&&Math.abs(state.camera.x-.2)<1e-6);action(8);action(9);assert(Math.abs(state.camera.zoom-.78)<1e-6);
 assert.deepEqual(state.aim.surfaces.map(s=>s.shape),[1,2,0]);assert.equal(state.aim.surfaces[1].radialDirection,-1);action(15,25,12);action(16,45);action(17,1);assert.deepEqual([state.aim.spreadX,state.aim.spreadY,state.aim.rotation,state.aim.variationShape],[25,12,45,1]);
-action(90,1);assert.equal(state.recording.polar.points.length,97);
+action(90,1);assert.equal(state.recording.polar.points.length,97);assert(Math.abs(state.recording.polar.capsule[1]+Math.cos(65*Math.PI/180))<1e-6);
+editor._pulso_ui_parameter(Number(state.recording.fields.el.id),0);refresh();assert.equal(state.recording.polar.capsule[1],-1);editor._pulso_ui_parameter(Number(state.recording.fields.el.id),65);refresh();action(0,2);assert.equal(state.recording.polar.capsule[1],-1);action(0,0);
 action(20,36);assert.equal(state.key.specs.length,37);assert.equal(state.key.preview.points.length,121);assert.equal(state.key.specs[7].selector,9);
 const before=writes;action(24,10,80);action(21,1,state.key.profile);assert.equal(state.key.values[10],80);assert.equal(writes,before);
 action(21,2,state.key.profile);assert.equal(state.key.position.disk,false);assert.equal(state.key.specs[10].group,-1);assert.equal(state.key.specs[12].name,'Incident angle');assert.equal(writes,before);

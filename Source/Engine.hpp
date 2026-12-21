@@ -6,6 +6,7 @@
 #include "Patterns.hpp"
 #include "Membrane.hpp"
 #include "Canonical.hpp"
+#include "MicGeometry.hpp"
 
 #include "vendor/pulso/common/include/pm/dsp/room.hpp"
 #include "vendor/pulso/common/include/pm/audio/event_queue.hpp"
@@ -56,7 +57,7 @@ struct Engine {
     Step next[maxSlots]{};
     Engine(){
         for(int i=0;i<total;i++)a[i]=spec(i).start;
-        studio.options.instrumentOwned=true;
+        studio.options.instrumentOwned=true;dueto::microphones::defaults(studio);
         for(int i=duetoexec::beaterFirst;i<duetoexec::end;i++)executionData[i-duetoexec::first]=duetoexec::beaterSpec(i).start;
         activate();
     }
