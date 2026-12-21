@@ -20,7 +20,7 @@ void browserPanels(bool catalog){
   static constexpr const char* groups[]={"Play","Body","Beater","Release","Mix","Environment","Player","Groove"};
   int saved=wk.page;for(int page=0;page<8;page++){
    wk.page=page;for(int id:wk.shown())EM_ASM({(Module.duetoCatalog.groups[UTF8ToString($0)]||=[]).push(String($1));},groups[page],id);
-   for(int b=0;b<maxSlots;b++)for(int j=0;j<(page==1?9:page==3?6:7);j++){int id=Workshop::list[page][j];if(id<stride)id+=baseFor(b);if(canonical::retired(id)||meter(id))continue;EM_ASM({(Module.duetoCatalog.categories[$0]||=[]).push(UTF8ToString($1));},id,groups[page]);}
+   int selected=wk.current;for(int b=0;b<maxSlots;b++){wk.current=b;for(int id:wk.shown())EM_ASM({(Module.duetoCatalog.categories[$0]||=[]).push(UTF8ToString($1));},id,groups[page]);}wk.current=selected;
   }wk.page=saved;
   EM_ASM({(Module.duetoCatalog.groups.Body||=[]).push(String($0));(Module.duetoCatalog.categories[$0]||=[]).push("Body");},Linked);
   for(int id=duetoexec::beaterFirst;id<duetoexec::end;id++)EM_ASM({Module.duetoCatalog.owners[$0]=({slot:2,label:'Campana'});Module.duetoCatalog.categories[$0]=(['Beater','Material']);},id);

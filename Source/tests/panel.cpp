@@ -56,6 +56,14 @@ int main(){
  old.a[Executions::first+pm::play::Book::profiles+12*pm::play::Book::words+pm::play::X]=82;
  assert(old.book().legacyAuthored(12)&&old.book().used(12));assert(old.book().recipe(12)[X]==81);
  Draft migrate;migrate.load(old.book(),36,0);migrate.copy=true;migrate.name="New hand";assert(migrate.save(old.book(),oldWrite));assert(old.book().route(36).index==13);
+ // Body presets select only a body model. Imported execution controls must
+ // remain unchanged, even before their first canonical save.
+ Workshop body;body.a[Pressure]=37;body.a[::Angle]=61;
+ for(int part=0;part<maxSlots;part++){
+  body.current=part;auto before=body.book().recipe(0,part);
+  body.loadProfile(profileBase(part)+1,[&](int i,float value){assert(i<slotsId&&i%stride==Profile);body.feedback(i,value);});
+  auto after=body.book().recipe(0,part);assert(std::equal(std::begin(before.v),std::end(before.v),std::begin(after.v)));
+ }
  // Disk projection is immediate, bell coordinates stay rectangular.
  Recipe hand;hand.set(X,127);hand.set(Y,127);hand.project();assert(pm::play::Profile::radius(int(hand[X]),int(hand[Y]))<=1.01);
  Recipe bell(true);bell.set(X,127);bell.set(Y,127);bell.project();assert(bell[X]==127&&bell[Y]==127);
@@ -66,7 +74,7 @@ int main(){
  assert(std::equal(std::begin(privateRecipe.v),std::end(privateRecipe.v),std::begin(p.keyEditor.draft.recipe.v)));p.keyEditor.sceneEdit=false;
  auto graph=p.book().preview(p.keyEditor.draft.recipe);assert(graph.points.size()==121&&graph.yMax==100);
  for(auto point:graph.points)assert(std::abs(point.y-p.keyEditor.draft.recipe.pressure(point.x)*100)<1e-9);
- p.current=2;p.page=2;auto shown=p.shown();assert(std::find(shown.begin(),shown.end(),BeaterMass)!=shown.end());
+ p.current=2;p.page=2;auto shown=p.shown();assert(std::find(shown.begin(),shown.end(),BeaterMass)!=shown.end());p.page=1;shown=p.shown();assert(std::find(shown.begin(),shown.end(),baseFor(Campana)+Head)==shown.end());
  p.current=0;p.page=0;for(int i:p.shown())assert(!canonical::retired(i));
  p.kit(1,write);assert(std::string(p.message)=="Kit saved");auto saved=std::vector<float>(p.executionData,p.executionData+end-first);write(id(12,X),5);p.kit(2,write);assert(std::string(p.message)=="Kit loaded"&&std::equal(saved.begin(),saved.end(),p.executionData));
  // Malformed tail is rejected atomically, including the legacy host bank.

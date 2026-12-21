@@ -184,7 +184,7 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
     toolbar(g);
     if(keyEditor.open()){keyEditor.paint(g,input,book());return;}
     if(pointPad.open){pointPad.paint(g,input,pointData(pianoPart()),true);return;}
-    snprintf(s,sizeof s,"%s    /    %s    /    CH %d",names[page],parts[current],current+1);
+    snprintf(s,sizeof s,"%s    /    %s    /    CH %d",page==2&&current==Campana?"Beater":names[page],parts[current],current+1);
     g.text(665,99,s,sand,bold);
     g.button(mute,"Mute",p[Muted]);g.button(solo,"Solo",p[Solo]);
     g.frame(side,surface,11);

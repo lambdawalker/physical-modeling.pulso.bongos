@@ -151,7 +151,7 @@ struct Workshop {
     std::vector<int> shown()const{
         if(current==Campana&&page==2)return {base()+Head,base()+Firm,base()+Span,base()+Snap,duetoexec::BeaterMass,duetoexec::BeaterLength,duetoexec::BeaterFriction};
         std::vector<int> ids;if(page>=8)return ids;int n=page==1?9:page==3?6:7;
-        for(int j=0;j<n;j++){int i=list[page][j];i=i<stride?base()+i:i;if(!canonical::retired(i)&&!(page==0&&i==base()+Firm))ids.push_back(i);}return ids;
+        for(int j=0;j<n;j++){int i=list[page][j];i=i<stride?base()+i:i;if(!canonical::retired(i)&&!(page==0&&i==base()+Firm)&&!(current==Campana&&page==1&&i==base()+Head))ids.push_back(i);}return ids;
     }
     int rows()const{return int(shown().size());}
     Control control(int i)const{return i>=duetoexec::beaterFirst&&i<duetoexec::end?duetoexec::beaterSpec(i):spec(i);}
