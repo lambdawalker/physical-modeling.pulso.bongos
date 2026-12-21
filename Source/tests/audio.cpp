@@ -70,6 +70,21 @@ int main(){
   for(int lane=0;lane<int(std::size(lanes));lane++)for(float sample:guarded[lane])assert(sample==0);
   for(int lane=int(std::size(lanes));lane<int(std::size(guarded));lane++)for(float sample:guarded[lane])assert(sample==.125f);
  }
+ // Radiation is enabled in plugin/standalone configurations. Fresh bongo A
+ // is head-facing; writing a saved zero retains the side pickup after reset.
+ auto recorded=[](int part,bool side){
+  auto engine=std::make_unique<Engine>();engine->studio.options.setup(pm::model::bongo,duetoexec::modelStart);
+  assert(engine->studio.options.enabled(pm::model::sources));
+  auto& elevation=engine->studio.slot[part][pm::dsp::studio::elA];assert(elevation==(part==Campana?0:65));
+  if(side)engine->studio.write(pm::dsp::studio::globalCount+part*pm::dsp::studio::localCount+pm::dsp::studio::elA,0);
+  engine->activate();assert(elevation==(side||part==Campana?0:65));
+  Samples result;float l[256],r[256];float* out[]={l,r};Event event{0,{144,static_cast<unsigned char>(36+12*part),110}};
+  for(int block=0;block<32;block++){engine->run(nullptr,out,256,&event,block?0:1,48000);result.insert(result.end(),l,l+256);}
+  return result;
+ };
+ assert(difference(recorded(Macho,false),recorded(Macho,true))>1e-8);
+ assert(difference(recorded(Hembra,false),recorded(Hembra,true))>1e-8);
+ assert(difference(recorded(Campana,false),recorded(Campana,true))==0);
  // Host routing and all outputs stay finite with concurrent bongo/bell notes.
  auto mix=std::make_unique<Engine>();Event events[]={{0,{144,36,105}},{4,{144,48,117}},{8,{144,60,125}}};mix->run(nullptr,output,256,events,3);
  for(int i=0;i<256;i++)assert(std::isfinite(l[i])&&std::isfinite(r[i])&&std::abs(l[i])<=1&&std::abs(r[i])<=1);

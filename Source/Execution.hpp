@@ -14,7 +14,7 @@ enum Field { X,Y,XVar,YVar,Rotation,Shape,Face,Velocity,VelocityVar,Fixed,
     ReleaseOn,ReleaseDelay,ReleaseTime,Remaining,ReleaseCurve,Action,HandFace,Side,Fields };
 using Spec=pm::execution::Spec;
 inline constexpr Spec specs[]={
- {"X","",0,127,64,0},{"Y","",0,127,16,0},{"X variation","%",0,100,8,0},{"Y variation","%",0,100,3,0},{"Area angle","deg",0,179,0,0},{"Area shape","",0,1,0,0},{"Surface","",0,2,0,0},
+ {"X","",0,127,64,0},{"Y","",0,127,16,0},{"X variation","%",0,100,8,0},{"Y variation","%",0,100,3,0},{"Area angle","deg",0,179,0,0},{"Variation shape","",0,1,0,0},{"Surface","",0,2,0,0},
  {"Velocity","",1,127,110,1},{"Velocity variation","%",0,100,0,1},{"Fixed velocity","",0,1,0,1},
  {"Palm contact","%",0,100,20,1},{"Finger firmness","%",0,100,57,1},{"Hand angle","deg",0,75,22,1},{"Finger spread","%",0,100,49,1},{"Palm cup","%",0,100,45,1},
  {"Tangential speed","cm/s",0,150,0,2},{"Travel direction","deg",0,359,0,2},{"Follow-through","m/s2",0,80,0,2},{"Withdrawal","m/s2",0,200,30,2},{"Withdraw after","ms",0,120,0,2},
@@ -125,6 +125,31 @@ struct Book:pm::play::Book {
  int profileCount()const{return 16;}
  int layoutCount()const{return 13;}
  const char* partName(int part)const{return parts[std::clamp(part,0,2)];}
+ // Display charts follow the rendered mesh; stored coordinates and scatter
+ // remain in each surface's original normalized chart.
+ pm::execution::Surface surface(int part,int face)const{
+  using enum pm::execution::SurfaceShape;
+  auto p=data-base+baseFor(part);
+  if(part!=Campana){
+   if(face==0)return {disk};
+   if(face==2)return {rectangle};
+   double r=diameter(p)/7.55;
+   return {annulus,1,1,(r-.019)/(r+.071),1.5707963267948966,1,-1};
+  }
+  pm::execution::Surface out{trapezoid};
+  // Art's Front, Bend and Side charts span 8, 4 and 8 segments of the
+  // same 48-segment superellipse. Their arc lengths change along the bell.
+  int begin=face==0?8:face==1?16:20,end=face==0?16:face==1?20:28;
+  double belly=model(p).belly*p[Belly]*.01;
+  auto span=[&](double u){
+   double w=.46+.54*std::pow(u,belly),d=.27+.32*u,length=0;
+   auto node=[&](int k){double a=6.283185307179586*k/48;return pm::execution::Point{w*std::copysign(std::pow(std::abs(std::cos(a)),.42),std::cos(a)),d*std::copysign(std::pow(std::abs(std::sin(a)),.42),std::sin(a))};};
+   for(int k=begin;k<end;k++){auto a=node(k),b=node(k+1);length+=std::hypot(b.x-a.x,b.y-a.y);}return length;
+  };
+  double mouth=span(1);out.topWidth=span(0)/mouth;
+  for(int j=0;j<=16;j++)out.rows.push_back({j/16.,span(1-j/16.)/mouth});
+  return out;
+ }
  pm::execution::Schema schema(int part)const{
   static constexpr const char* groups[]={"Position","Contact","Motion","Grip / closing","Release"};
   static constexpr const char* faces[]={"Head","Rim","Shell"},*bellFaces[]={"Front","Bend","Side"},*shapes[]={"Ellipse","Rectangle"},*curves[]={"Linear","Fast","S-curve"},*velocity[]={"From MIDI","Fixed"},*action[]={"Strike","Choke / press"},*sides[]={"From player","Left","Right"};
@@ -142,7 +167,7 @@ struct Book:pm::play::Book {
    table[Angle].name="Incident angle";table[HandX].name="Grip X";table[HandY].name="Grip Y";table[HandArea].name="Grip area";
    table[Side].name="Beater hand";table[CloseOn].name="Close grip";table[ReleaseOn].name="Release grip";
    return table;}();
-  return {(part==Campana?bell:hand).data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,Face},Action,part==Campana?"Move the beater independently of the hand supporting the bell.":"Finger and palm contact drive the head; the support hand has its own pressure and position."};
+  return {(part==Campana?bell:hand).data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,Face},Action,part==Campana?"Move the beater independently of the hand supporting the bell.":"Finger and palm contact drive the head; the support hand has its own pressure and position.",true};
  }
  pm::execution::Preview preview(const Recipe& q)const{
   double end=(q[CloseOn]?q[CloseDelay]+q[CloseTime]:0)+(q[ReleaseOn]?q[ReleaseDelay]+q[ReleaseTime]:0);

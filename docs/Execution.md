@@ -101,3 +101,11 @@ formats when the platform's UI dependencies are present.
 panel restoration, private audition, shared/copy behavior and portrait/landscape
 layouts. The shared CI also checks native/Wasm DSP equivalence and plugin buses.
 Listening in a target DAW and on Android hardware remains release validation.
+
+The physical-shape view preserves the stored surface chart: the head is a disk, the rim is an annular view of the rolled hoop (X around it, Y bottom to top), and the shell is unwrapped. Bell Front, Bend, and Side outlines follow the rendered sheet widths at all 17 longitudinal mesh rows. S1–S3 select the same surfaces in both interfaces. The native 2D view uses this map instead of the old gesture pads; its position and scatter are local audition settings. The physical-shape toggle changes only the view; ellipse/rectangle still selects the variation distribution.
+
+Clicking the assigned instrument in the editor’s 3D view places and auditions the current draft. Other instruments do not change or play the draft. Right-click auditions the existing draft; orbit, pan, zoom, and view controls remain available. These display and preview changes do not alter stored recipes or the sound model. Bell microphone proxies use the rendered bell’s long axis and center; this visual correction does not change audio microphone placement.
+
+Fresh Macho/Hembra Mic A pickups start at 65° elevation, above their heads, rather than the inherited 0° side pickup. Radiation is enabled in the default recording model, so this intentionally changes the fresh bongo recording balance. Saved elevation values, including 0°, still recall exactly; the bell’s default is unchanged. Bongo microphone graphics now use the same centimetre capsule positions as the audio engine, projected through Art’s separate radial and vertical scales.
+
+The bell’s unchanged acoustic capsule coordinates are projected onto its tilted sheet frame, including the lip-to-crown axis. Fresh/reset kit and focused views include the actual capsule bodies; editing mic distance does not refit the camera or replace user zoom and pan.
