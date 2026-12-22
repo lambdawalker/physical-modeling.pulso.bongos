@@ -48,20 +48,20 @@ figure{margin:0;min-width:0}figcaption{color:var(--soft);font-size:.88rem;paddin
 <div>
 <p class="eyebrow">VST3 &nbsp; / &nbsp; Standalone</p>
 <h1>Play the bongos</h1>
-<p>Let the high drum carry the rhythm. Answer on the low drum, then pick up the bell. Dueto models both skins, the wood or fiberglass shells, the bridge between them and a separate campana.</p>
+<p>Let the high drum carry the rhythm. Answer on the low drum. Dueto models both skins, the wood or fiberglass shells, the bridge between them.</p>
 <div class="row"><a class="action" href="https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml">Get a build ↗</a><a href="../Source/standalone/PLAY.txt">Player guide</a></div>
 <div><span class="label">EIGHT BARS &nbsp; / &nbsp; 100 BPM</span>
 <audio controls preload="metadata" src="../Demos/Dueto.wav" aria-label="Dueto performance"></audio>
 <div><a href="../Demos/Dueto.mid" download>Download this MIDI performance</a></div></div>
 </div>
-<figure><a href="../Screenshots/Viewport.png"><img alt="Studio II drums and Bronze Son bell with the strike and variation controls" src="../Screenshots/Viewport.png"></a>
+<figure><a href="../Screenshots/Viewport.png"><img alt="Studio II drums with the strike and variation controls" src="../Screenshots/Viewport.png"></a>
 <figcaption>The macho is on the left. The larger hembra answers on beat four.</figcaption></figure>
 </section>
 <section id="hands">
 <p class="eyebrow">01 &nbsp; / &nbsp; Playing by hand</p>
 <h2>Tap a stroke</h2>
-<p>Play <strong>R E Q W R E A W</strong> as eight even notes. Listen for two dry accents, an open high tone and a low answer. Select Campana to play the bell on the top row.</p>
-<div id="parts" class="row" role="group" aria-label="Choose a part"><button aria-pressed="true">Macho</button><button aria-pressed="false">Hembra</button><button aria-pressed="false">Campana</button></div>
+<p>Play <strong>R E Q W R E A W</strong> as eight even notes. Listen for two dry accents, an open high tone and a low answer.</p>
+<div id="parts" class="row" role="group" aria-label="Choose a part"><button aria-pressed="true">Macho</button><button aria-pressed="false">Hembra</button></div>
 <div id="pads" class="pads" role="group" aria-label="Stroke examples"></div>
 <div class="row"><span id="now" role="status" class="label">Macho · channel 1</span><a href="../Demos/Strokes.wav">Hear all 48 examples</a></div>
 <p>These examples were rendered in Dueto. Each choke follows an open note by 65 ms. The last four keys use the selected part’s MIDI channel. The first key follows the articulation knob in the instrument.</p>
@@ -79,21 +79,20 @@ figure{margin:0;min-width:0}figcaption{color:var(--soft);font-size:.88rem;paddin
 <section class="pair">
 <figure><a href="../Screenshots/Steps.png"><img alt="Two-bar step editor with a lane for each instrument" src="../Screenshots/Steps.png"></a></figure>
 <div class="text"><p class="eyebrow">03 &nbsp; / &nbsp; Phrasing</p><h2>Build a two-bar answer</h2>
-<p>In Dueto, press <strong>X</strong> for the martillo or <strong>M</strong> for the campana. Open Steps, pick a part and click a blank cell to add the selected stroke. Right-click to clear it. Export your phrase to MIDI.</p>
+<p>In Dueto, press <strong>X</strong> for the martillo. Open Steps, pick a part and click a blank cell to add the selected stroke. Right-click to clear it. Export your phrase to MIDI.</p>
 <p>On the macho, set thumb pressure near 80% and open to zero over 45 ms. Increase the delay and listen for the shorter ring. The thumb absorbs energy while it rests on the skin.</p>
 <a href="https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/docs/Model.md">Read the model and listening notes ↗</a></div>
 </section>
 <section>
 <div><p class="eyebrow">04 &nbsp; / &nbsp; Model + I/O</p><h2>Record both microphones</h2></div>
-<p>Open Dueto Multi and choose Outputs. One mix sends everything to the first stereo pair. Keep Independent outs enabled and click One mix for By instrument. Macho, hembra and campana use pairs 1–3 and Room uses 4. By mic adds B on pairs 5–7. Choose Live stage on a part to activate both microphones.</p>
+<p>Open Dueto Multi and choose Outputs. One mix sends everything to the first stereo pair. Keep Independent outs enabled and click One mix for By instrument. Macho and hembra use pairs 1–2 and Room uses 3. By mic adds B on pairs 4–5. Choose Live stage on a part to activate both microphones.</p>
 <a href="https://lambdawalker.github.io/physical-modeling.pulso.bongos/#recording">Explore the model controls ↗</a>
 </section>
 </main>
 <footer><span>Dueto 1.2.0 &nbsp; / &nbsp; Linux · Windows · macOS</span><a href="https://github.com/lambdawalker/physical-modeling.pulso.bongos#install">Installation and MIDI map ↗</a></footer>
 <script>
 const heads=['Open tone','Thumb','Fingertip','Martillo','Center','Muted finger','Open slap','Ghost','Rim','Choke','Press bend','Flam','Muted slap','Shell tap','Finger roll','Left open']
-const bell=['Mouth','Muted mouth','Half mouth','Body','Back','Muted body','Muted back','Dead lip','Edge','Choke','Glance','Flam','Half body','Shoulder','Roll','Side tap']
-const parts=['Macho','Hembra','Campana'],keys=['QWERTYUIOP','ASDFGHJKLZ','QWERTYUIOP']
+const parts=['Macho','Hembra'],keys=['QWERTYUIOP','ASDFGHJKLZ']
 const now=document.getElementById('now'),pads=document.getElementById('pads')
 const tabs=Array.from(document.querySelectorAll('#parts button'))
 const src='../Demos/Strokes.wav'
@@ -103,7 +102,7 @@ function select(d){
   tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===d?'true':'false'))
   now.textContent=parts[d]+' · channel '+(d+1)
   pads.replaceChildren()
-  const labels=d===2?bell:heads
+  const labels=heads
   labels.forEach((name,i)=>{
     const button=document.createElement('button')
     const hint=document.createElement('span')
@@ -123,7 +122,7 @@ async function strike(d,i){
     active.classList.add('active')
     timer=setTimeout(()=>active.classList.remove('active'),220)
   }
-  now.textContent=parts[d]+' · '+(d===2?bell:heads)[i]
+  now.textContent=parts[d]+' · '+(heads)[i]
   try{
     context??=new AudioContext()
     if(context.state==='suspended')await context.resume()

@@ -2,7 +2,7 @@
 #define DISTRHO_PLUGIN_BRAND "Dueto"
 #define DISTRHO_PLUGIN_BRAND_ID Duet
 #ifdef DUETO_MULTI
-#define DISTRHO_PLUGIN_NUM_OUTPUTS 14
+#define DISTRHO_PLUGIN_NUM_OUTPUTS 10
 #define DISTRHO_PLUGIN_NAME "Dueto Multi"
 #define DISTRHO_PLUGIN_URI "urn:dueto:bongos-multi"
 #define DISTRHO_PLUGIN_UNIQUE_ID DuoM

@@ -23,7 +23,6 @@ public:
         if(!std::strcmp(key,"executionPreview")){
             duetoexec::Audition d;std::istringstream in(value);in>>d.part>>d.velocity;
             if(d.part<0||d.part>=maxSlots||d.velocity<1||d.velocity>127)return;
-            d.recipe.bell=d.part==Campana;
             for(int f=0;f<duetoexec::Fields;f++){double x;if(!(in>>x)||!std::isfinite(x)||x<duetoexec::specs[f].lo||x>duetoexec::specs[f].hi)return;d.recipe.set(f,x);}
             std::string trailing;if(in>>trailing)return;engine.drafts.push(d);return;
         }
@@ -38,7 +37,7 @@ public:
     uint32_t getVersion() const override{return d_version(1,2,0);}
 #ifdef DUETO_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
-        const char* names[]={"Macho","Hembra","Campana","Room","Mic_B_1","Mic_B_2","Mic_B_3"};
+        const char* names[]={"Macho","Hembra","Room","Mic_B_1","Mic_B_2"};
         g.name=g.symbol=names[i];
     }
     void initAudioPort(bool,uint32_t i,AudioPort& p) override{
@@ -47,7 +46,6 @@ public:
     }
 #endif
     void initParameter(uint32_t i,Parameter& a) override{
-        if(i>=duetoexec::beaterFirst){auto s=duetoexec::beaterSpec(i);a.name=s.name;a.symbol=s.symbol;a.unit=s.unit;a.hints=kParameterIsAutomatable;a.ranges.min=s.low;a.ranges.max=s.high;a.ranges.def=s.start;return;}
         if(i>=duetoexec::first){
             char name[80],symbol[80];std::snprintf(name,sizeof name,"Execution data %u",i-duetoexec::first);std::snprintf(symbol,sizeof symbol,"execution_data_%u",i-duetoexec::first);
             a.name=name;a.symbol=symbol;a.hints=kParameterIsHidden;a.ranges.min=a.ranges.def=0;a.ranges.max=duetoexec::clean(i,16777215);return;

@@ -7,9 +7,9 @@ void background(ui::Painter& g,int,bool)const{
 pm::ui::PianoLabel pianoLabel(int j)const{
     const auto p=keyboard();
     int n=p.action(j);
-    if(n<0)return {j,0,nullptr,false,true};
+    if(n<0||n>=phraseBase+int(std::size(grooves)))return {j,0,nullptr,false,true};
     bool phrase=n>=phraseBase,unused=!phrase&&n/12>=slots(a);
-    bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:age(played[n])<.19;
+    bool lit=phrase?int(a[phraseMeter])==n-phraseBase+1:age(played[noteForAction(n)])<.19;
     int k=shortcut(n);
     char key=unused?'+':k>=0?letters[k]:n%12==0?char('1'+n/12):0;
     const char* stroke=nullptr;
@@ -69,7 +69,7 @@ void toolbar(ui::Painter& g)const{
         auto& target=surfaces[current];
         auto point=target.aim.point;
         snprintf(s,sizeof s,"%s   /   X %d    Y %d   /   Velocity %d",
-            target.areaName(point.face-1,current==bellPart),point.x,point.y,target.velocity);
+            target.areaName(point.face-1,false),point.x,point.y,target.velocity);
         g.text(32,532,s,sand,bold);
     }else if(hover>=0){
         if(hover>=phraseBase)snprintf(s,sizeof s,"%s    /    Two bars    /    MIDI %d",grooves[hover-phraseBase],noteForAction(hover));
@@ -152,12 +152,11 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
     g.frame(tabs,well);
     for(int j=0;j<=surfacePage;j++){
         g.fill(tab(j),page==j?teal:surface,5);
-        g.center(tab(j),j==2&&current==Campana?"Beater":names[j],page==j?ink:paper);
+        g.center(tab(j),names[j],page==j?ink:paper);
     }
     if(picking){
         g.frame({16,74,1088,498},well,12);
-        bool metal=current==Campana;
-        g.text(32,103,metal?"CAMPANAS":a[Linked]?"BONGO PAIRS":current==Macho?"MACHO":"HEMBRA",teal,bold);
+        g.text(32,103,a[Linked]?"BONGO PAIRS":current==Macho?"MACHO":"HEMBRA",teal,bold);
         g.right(1086,103,"Click outside to close",sand);
         for(int i=0;i<profileCount(current);i++){
             int id=order[profileBase(current)+i];auto& d=drums[id];bool on=p[Profile]==id;
@@ -165,34 +164,37 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
             g.frame(r,on?raised:surface,7,on?teal:edge);
             g.fill({r.x+10,r.y+8,5,33},d.color,2);
             g.text(r.x+26,r.y+20,d.name,paper,bold);
-            if(metal)snprintf(s,sizeof s,"%s   /   %.4g in",metals[d.shell+1],d.diameter);
-            else snprintf(s,sizeof s,"%s   /   %.4g + %.4g in",shells[d.shell+1],pairs[id%pairCount].high,pairs[id%pairCount].low);
+            snprintf(s,sizeof s,"%s   /   %.4g + %.4g in",shells[d.shell+1],pairs[id%pairCount].high,pairs[id%pairCount].low);
             g.text(r.x+26,r.y+38,s,sand);
-            if(metal)snprintf(s,sizeof s,"%.0f Hz",d.open);
-            else snprintf(s,sizeof s,"%.0f / %.0f Hz",pairs[id%pairCount].macho.hz,pairs[id%pairCount].hembra.hz);
+            snprintf(s,sizeof s,"%.0f / %.0f Hz",pairs[id%pairCount].macho.hz,pairs[id%pairCount].hembra.hz);
             g.right(r.x+r.w-13,r.y+29,s,teal);
-        }
-        if(metal){
-            g.text(50,489,"A separate bell for the louder section",amber,title);
-            g.text(50,517,"Strike the lip for a ringing accent. Move toward the back for a short, bright answer.",sand);
         }
         return;
     }
     toolbar(g);
     if(keyEditor.open()){keyEditor.paint(g,input,book());return;}
     if(pointPad.open){pointPad.paint(g,input,pointData(pianoPart()),true);return;}
-    snprintf(s,sizeof s,"%s    /    %s    /    CH %d",page==2&&current==Campana?"Beater":names[page],parts[current],current+1);
+    snprintf(s,sizeof s,"%s    /    %s    /    CH %d",names[page],parts[current],current+1);
     g.text(665,99,s,sand,bold);
-    g.button(mute,"Mute",p[Muted]);g.button(solo,"Solo",p[Solo]);
+    auto die=[&](int x,int y,bool four){
+        g.fill({x-7,y-7,14,14},paper,3);
+        g.fill({x-5,y-5,3,3},ink,2);
+        g.fill({x+2,y+2,3,3},ink,2);
+        if(four){
+            g.fill({x+2,y-5,3,3},ink,2);
+            g.fill({x-5,y+2,3,3},ink,2);
+        }else g.fill({x-1,y-1,3,3},ink,2);
+    };
+    g.button(randomize,"");
+    die(randomize.cx(),randomize.cy(),false);
+    g.button(randomizeAll,"");
+    die(randomizeAll.cx()-6,randomizeAll.cy()-3,true);
+    g.fill({randomizeAll.cx()-1,randomizeAll.cy()-5,16,16},ink,3);
+    die(randomizeAll.cx()+6,randomizeAll.cy()+2,false);
     g.frame(side,surface,11);
     if(page==surfacePage){
         auto depths=surfaceDepths();
-        surfaces[current].paint(g,input,firstDial,base()+Pressure,values()[Pressure],current==bellPart,take,a,depths.data());
-        if(current==Campana){
-            auto dial=bellStroke();
-            g.center({dial.knob.cx()-50,dial.knob.y-19,100,20},"Stroke",paper,smallBold);
-            dial.paint(g,input,base()+Art,p[Art],0,strokes-1,{},controller(base()+Art));
-        }
+        surfaces[current].paint(g,input,firstDial,base()+Pressure,values()[Pressure],false,take,a,depths.data());
         return;
     }
     if(page==8){steps(g);return;}

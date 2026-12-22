@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include <random>
 #define SDL_MAIN_HANDLED
 #define NOMINMAX
 #include <SDL.h>
@@ -171,6 +172,7 @@ int main(int argc,char** argv){
                 SDL_UnlockAudioDevice(device);break;}
             case SDL_USEREVENT:trigger(e.user.code/128,e.user.code%128);break;
             case SDL_KEYDOWN:{
+                if(e.key.repeat&&e.key.keysym.sym==SDLK_SPACE&&wk.keyEditor.open()&&!wk.keyEditor.editName)break;
                 if(wk.input.active()||wk.keyEditor.open()){
                     if(!(e.key.keysym.mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI)))
                         wk.type(pm::ui::editorKey(e.key.keysym.sym,SDLK_KP_0,SDLK_KP_1,SDLK_KP_ENTER,SDLK_KP_PERIOD,SDLK_KP_MINUS),write);

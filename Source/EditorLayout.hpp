@@ -32,15 +32,10 @@ constexpr Rect tab(int j){return {21+j*98,589,96,32};}
 using pm::ui::Piano;
 constexpr Rect articulation=Piano::articulation,fire=pm::ui::dockName;
 constexpr Rect articulationStep(int i){return pm::ui::dockArrow(i);}
-constexpr Rect bellArea(int i){return {28+59*i,644,54,26};}
-constexpr Rect bellStrike{205,644,59,26};
-constexpr pm::ui::Dial bellStroke(){
-    auto dial=pm::ui::HandSurface::dial(3);
-    dial.cc={dial.knob.cx()-35,289,70,21};
-    return dial;
-}
 constexpr Rect keyboard=Piano::frame,keys=Piano::area,rail=Piano::rail;
-constexpr Rect side{660,120,444,452},mute{954,79,70,30},solo{1030,79,72,30};
+constexpr Rect side{660,120,444,452};
+constexpr Rect randomizeAll{side.x+side.w-46,79,46,30};
+constexpr Rect randomize{randomizeAll.x-46,79,40,30};
 constexpr Rect row(int j,int count=7){return {674,129+j*(434/count),416,434/count-1};}
 constexpr Rect cell(int j,int b){return {702+24*j,200+b*53,22,48};}
 constexpr Rect stepButton(int i){return {674+140*(i%3),133+(i/3)*253,136,32};}
@@ -53,12 +48,11 @@ constexpr Rect choice(int i){return {28+i/8*538,119+i%8*55,524,49};}
 constexpr const char* codes[]={
     "STU II","ASP OAK","BARRIO","CLB ABS","CRL GLS","DND 9",
     "GAL ASH","HBR 5","ISL 6","MARIANO","MATADOR","MIN WD",
-    "NGT GLS","PATIO","SOL CUB","SPECTR","BRZ SON","BLK STL",
-    "BRT CHI","DP CAL","OLD BRS","SLV CLR",
+    "NGT GLS","PATIO","SOL CUB","SPECTR",
 };
-static_assert(std::size(codes)==pairCount+bellCount);
-inline const char* profileCode(int id){return codes[id<bellBase?id%pairCount:pairCount+id-bellBase];}
-constexpr pm::ui::Slots strip{{467,10,637,46},maxSlots,3};
+static_assert(std::size(codes)==pairCount);
+inline const char* profileCode(int id){return codes[id%pairCount];}
+constexpr pm::ui::Slots strip{{467,10,637,46},maxSlots,maxSlots};
 constexpr Rect slot(int i){return strip.cell(i);}
 } // namespace ui
 

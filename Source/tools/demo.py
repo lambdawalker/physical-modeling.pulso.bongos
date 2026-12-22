@@ -84,13 +84,13 @@ def play():
                                      (5,8,0,6,106),(5,9,0,15,85),(5,10,1,0,97),
                                      (5,11,0,2,76),(5,12,0,14,112),(5,15,1,0,107)]:
         add(bar,pos,part,art,vel,2)
-    # Switch to bell for the final two bars.
+    # Answer on the hembra for the final two bars.
     for bar in (6,7):
         for j,art in enumerate([0,2,3,4,0,5,3,4]):
             if (bar == 6 and j == 5) or (bar == 7 and j == 1):
                 continue
-            add(bar,j*2,2,art,[116,74,98,87,106,72,93,91][j],3*(j%2))
-    add(7,15,2,1,70)
+            add(bar,j*2,1,art,[116,74,98,87,106,72,93,91][j],3*(j%2))
+    add(7,15,0,1,70)
     midi('Dueto', notes, 8)
     audio('Dueto', render([(t*tempo/1e6/ticks,s,n,v) for t,s,n,v in notes], 19.2))
     pairs = array('f')
@@ -99,7 +99,7 @@ def play():
             pairs.extend(render([(0,144,key,101)],1,profile))
     audio('Pairs',pairs)
     strokes = array('f')
-    for part in range(3):
+    for part in range(2):
         for art in range(16):
             key = 36+part*12
             events = [(0,176+part,26,art*8),(0,144,key,108)]

@@ -17,7 +17,7 @@ from scipy.signal import find_peaks
 
 def engine(profile, part):
     exe = Path(__file__).resolve().parents[1] / 'build/render'
-    command = [exe, '38000', str(profile), 'dry', str(profile if part == 2 else 0)]
+    command = [exe, '38000', str(profile), 'dry']
     out = subprocess.check_output(command, input=f'0 144 {36+part*12} 101\n'.encode())
     x = np.frombuffer(out, '<f4')[::2]
     db = 10*np.log10(np.mean(x[:480*25].reshape(-1,480)**2, axis=1)+1e-14)
@@ -81,8 +81,7 @@ if __name__ == '__main__':
     else:
         print('part,profile,target_hz,render_hz,render_t60_s')
         targets = [[757,758,516,595,655,692,729,797,331,632,730,614,820,803,843,594],
-                   [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353],
-                   [518,452,679,374,489,577]]
+                   [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353]]
         for part, values in enumerate(targets):
             for i,f in enumerate(values):
                 peak,decay = engine(i,part)

@@ -34,10 +34,10 @@ int main(int argc,char** argv){
     v3_audio_processor_cpp** audio=nullptr;
     assert((*c)->query_interface(c,v3_audio_processor_iid,(void**)&audio)==0);
     auto& proc=(*audio)->proc;
-    float buf[14][256]={};
-    float* chans[14];
-    for(int i=0;i<14;i++)chans[i]=buf[i];
-    v3_audio_bus_buffers buses[7]={};
+    float buf[10][256]={};
+    float* chans[10];
+    for(int i=0;i<10;i++)chans[i]=buf[i];
+    v3_audio_bus_buffers buses[5]={};
     for(int b=0;b<count;b++){
         v3_bus_info bus;
         assert(comp.get_bus_info(c,V3_AUDIO,V3_OUTPUT,b,&bus)==0&&bus.channel_count==2);
@@ -70,8 +70,8 @@ int main(int argc,char** argv){
         return (v3_param_value_queue**)&q;
     };
     data.output_params=(v3_param_changes**)&op;
-    for(int d=0;d<3;d++){
-        double en[7]={},peak=0;
+    for(int d=0;d<2;d++){
+        double en[5]={},peak=0;
         for(int j=0;j<510;j++){
             pitch=j?0:36+d*12;
             for(auto& channel:buf)std::fill_n(channel,256,.125f);
@@ -103,11 +103,11 @@ int main(int argc,char** argv){
         for(int i=0;i<(*controller)->ctrl.get_parameter_count(controller);i++){
             v3_param_info parameter{};assert((*controller)->ctrl.get_parameter_info(controller,i,&parameter)==0);
             std::string title;for(auto letter:parameter.title){if(!letter)break;title+=char(letter);}
-            if(title=="Pickup 1 Elevation"||title=="Pickup 2 Elevation"||title=="Pickup 3 Elevation"){
+            if(title=="Pickup 1 Elevation"||title=="Pickup 2 Elevation"){
                 double value=(*controller)->ctrl.normalised_parameter_to_plain(controller,parameter.param_id,parameter.default_normalised_value);
-                assert(std::abs(value-(title=="Pickup 3 Elevation"?0:65))<1e-5);defaults++;
+                assert(std::abs(value-65)<1e-5);defaults++;
             }
-        }assert(defaults==3);
+        }assert(defaults==2);
         v3_param_value_queue_cpp incoming{};v3_param_value_queue_cpp* iq=&incoming;
         incoming.queue.get_param_id=[](void*){return inputId;};
         incoming.queue.get_point_count=[](void*){return int32_t(1);};
@@ -128,10 +128,10 @@ int main(int argc,char** argv){
             for(auto& channel:buf)std::fill_n(channel,256,.125f);
             assert(proc.process(audio,&data)==0);data.input_params=nullptr;
         };
-        for(const char* name:{"Macho Mute","Hembra Mute","Campana Mute"})set(name,1);
+        for(const char* name:{"Macho Mute","Hembra Mute"})set(name,1);
         for(int routing:{0,2}){
             set("Pulso Routing",routing);
-            for(int b:{0,1,2,4,5,6})for(int side=0;side<2;side++)for(float sample:buf[2*b+side])assert(sample==0);
+            for(int b:{0,1,3,4})for(int side=0;side<2;side++)for(float sample:buf[2*b+side])assert(sample==0);
         }
         if(separate)assert((*controller)->base.terminate(controller)==0);(*controller)->unref(controller);
         std::puts("Dirty host buffers: split-off and muted mic lanes overwritten");

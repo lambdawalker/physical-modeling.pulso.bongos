@@ -12,7 +12,6 @@ int main(int argc,char** argv){
         int id=std::clamp(std::atoi(argv[2]),0,pairCount-1);
         engine->setParameterValue(Profile,id);
         engine->setParameterValue(stride+Profile,id+pairCount);
-        if(argc>4)engine->setParameterValue(2*stride+Profile,bellBase+std::atoi(argv[4]));
     }
     if(argc>3){
         for(int b=0;b<maxSlots;b++){

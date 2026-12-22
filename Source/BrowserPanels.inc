@@ -17,13 +17,12 @@ void browserPanels(bool catalog){
    EM_ASM({Module.duetoCatalog.owners[$0]=({slot:$1,mic:$2?"A":""});},id,b,f==Mic||f==Distance||f==Axis);
    auto s=spec(id);if(s.choices){EM_ASM({Module.duetoCatalog.choices[$0]=[];},id);for(int v=int(s.low);v<=int(s.high);v++)EM_ASM({Module.duetoCatalog.choices[$0].push(UTF8ToString($1));},id,s.choices[v]);}
   }
-  static constexpr const char* groups[]={"Play","Body","Beater","Release","Mix","Environment","Player","Groove"};
+  static constexpr const char* groups[]={"Play","Body","Execution","Release","Mix","Environment","Player","Groove"};
   int saved=wk.page;for(int page=0;page<8;page++){
    wk.page=page;for(int id:wk.shown())EM_ASM({(Module.duetoCatalog.groups[UTF8ToString($0)]||=[]).push(String($1));},groups[page],id);
    int selected=wk.current;for(int b=0;b<maxSlots;b++){wk.current=b;for(int id:wk.shown())EM_ASM({(Module.duetoCatalog.categories[$0]||=[]).push(UTF8ToString($1));},id,groups[page]);}wk.current=selected;
   }wk.page=saved;
   EM_ASM({(Module.duetoCatalog.groups.Body||=[]).push(String($0));(Module.duetoCatalog.categories[$0]||=[]).push("Body");},Linked);
-  for(int id=duetoexec::beaterFirst;id<duetoexec::end;id++)EM_ASM({Module.duetoCatalog.owners[$0]=({slot:2,label:'Campana'});Module.duetoCatalog.categories[$0]=(['Beater','Material']);},id);
   for(int f=pm::model::hands;f<=pm::model::rightTouch;f++)EM_ASM({(Module.duetoCatalog.groups.Player||=[]).push(String($0));(Module.duetoCatalog.categories[$0]||=[]).push('Player','Hands','Humanize');},p.options.base+f);
   for(int b=0;b<maxSlots;b++)for(int f=0;f<fx::localCount;f++){auto m=mic;m.slot=b;EM_ASM({Module.duetoCatalog.owners[$0]=({slot:$1,mic:UTF8ToString($2)});Module.duetoCatalog.categories[$0]=Array.of('Mics','Microphones','Recording');},p.local(m,f),b,f<=fx::backA||f==fx::levelA||f==fx::muteA?"A":f==fx::alignTime?"A/B":"B");}
   for(int f=0;f<fx::microphone;f++)EM_ASM({Module.duetoCatalog.categories[$0]=Array.of('FX','Strip','Recording');},p.base+f);
@@ -38,7 +37,7 @@ void browserPanels(bool catalog){
   EM_ASM({Object.assign(Module.duetoCatalog.work,{transport:String($0),tempo:String($1),pattern:String($2),edited:String($3),seed:String($4),factoryCC:String($5),peak:$6,stepMeter:$7});},ClockMode,Bpm,Preset,custom,Seed,FactoryCC,Peak,stepMeter);
  }
  EM_ASM({Object.assign(Module.duetoLayout,{slot:$0,count:$1,max:$2,profile:$3,catalog:Module.duetoCatalog,studio:Module.pulsoStudio,recording:Module.pulsoRecording,work:{...Module.duetoCatalog.work,slot:$4,step:$5,bar:$6,learn:$7,message:UTF8ToString($8),cells:[]}});},wk.current,slots(wk.a),maxSlots,int(wk.values()[Profile]),wk.slot,wk.step,wk.bar,wk.learn,wk.message);
- EM_ASM({Module.duetoLayout.partNames=(['Macho','Hembra','Campana']);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';Module.duetoLayout.work.surfaceRecording=!!$1;},wk.current,wk.take.bpm!=0);
+ EM_ASM({Module.duetoLayout.partNames=(['Macho','Hembra']);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';Module.duetoLayout.work.surfaceRecording=!!$1;},wk.current,wk.take.bpm!=0);
  for(int part=0;part<slots(wk.a);part++){
   int id=int(wk.a[baseFor(part)+Profile]);
   EM_ASM({Module.duetoLayout.slots.push({name:UTF8ToString($0),code:UTF8ToString($1)});},drums[id].name,ui::profileCode(id));
@@ -50,7 +49,7 @@ void browserPanels(bool catalog){
  EM_ASM({Module.duetoLayout.aim.surfaces=[];});
  for(int face=0;face<3;face++){
   pm::ui::browser::surface(wk.book().surface(wk.current,face));
-  EM_ASM({Module.duetoLayout.aim.surfaces.push(Object.assign({id:$0,label:UTF8ToString($1)},Module.pulsoSurface));},face+1,pm::ui::HandSurface::areaName(face,wk.current==Campana));
+  EM_ASM({Module.duetoLayout.aim.surfaces.push(Object.assign({id:$0,label:UTF8ToString($1)},Module.pulsoSurface));},face+1,pm::ui::HandSurface::areaName(face,false));
  }
  if(browserVisiblePanel==2)for(int b=0;b<slots(wk.a);b++)for(int j=0;j<32;j++){auto s=score(wk.a,-1,b,j);EM_ASM({Module.duetoLayout.work.cells.push({art:$0,velocity:$1,ms:$2});},s.art,s.velocity,s.ms);}
 }
@@ -85,6 +84,8 @@ bool browserPanelAction(int action,float value,float other){
  case 62:{wk.saveMidi();EM_ASM({try{Module.pulsoDownload=FS.readFile(UTF8ToString($0));}catch{Module.pulsoDownload=null;}},wk.file);break;}
  case 70:if(value==0)wk.kit(4,write);else if(value==1)wk.kit(5,write);break;
  case 71:if(wk.learn==-2&&value>=0&&value<Executions::first&&!meter(int(value))&&!canonical::retired(int(value))){wk.learn=int(value);wk.message="Move a MIDI controller";}break;
+ case 72:wk.randomizeDrums(false,write);break;
+ case 73:wk.randomizeDrums(true,write);break;
  case 90:browserVisiblePanel=std::clamp(int(value),0,2);break;
  default:return false;
  }return true;

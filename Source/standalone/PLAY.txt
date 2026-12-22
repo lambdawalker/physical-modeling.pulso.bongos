@@ -24,8 +24,7 @@ factory mapping.
 Use Gesture, X, Y and Pressure to the left of the piano. Gesture selects
 the hand shape. X and Y place the strike. Pressure sets the damping. Set
 Velocity on Surface, Decay on Play and Microtiming on Groove. The release
-controls stay independent. Playing Campana replaces these controls with
-Stroke, X, Y and Grip. Play a bongo to return to its hand controls.
+controls stay independent.
 
 Drag the amber center up or down to change a value. Drag the teal outer
 ring to change its variation, or click either number to type. At 0% the
@@ -48,18 +47,18 @@ or both to zero to repeat the same target.
 
 Start with Q for the macho and A for the hembra. Play R E Q W R E A W
 as eight even notes. Let the fingertips and thumb fall more quietly than
-the accents. Press X to hear a two-bar martillo, or M for the campana.
+the accents. Press X to hear a two-bar martillo.
 
-  Q W E R T Y U I O P    macho, or the campana when selected
+  Q W E R T Y U I O P    macho
   A S D F G H J K L Z    hembra
-  X C V B N M            Martillo, Son 2-3, Son 3-2, Bolero, Repique, Campana
+  X C V B N              Martillo, Son 2-3, Son 3-2, Bolero, Repique
 
 Click a part at the top to edit it. Click the profile name for a list.
 Pair linked changes both heads together when you pick a new pair. Unlink
-to mix them independently. The campana always has its own profile.
+to mix them independently.
 
 Drag the view to rotate. Scroll to zoom. Try left and right clicks on the
-skins, rims and bell. Drag a mic to change its angle and distance. The four
+skins and rims. Drag a mic to change its angle and distance. The four
 icons switch between 3D and pads, and toggle vibration, hands and mics.
 Hand gesture changes the hand contact. Set Position or Surface X/Y and
 Release separately. On channels 1-2, CC110 selects in equal bands.
@@ -68,42 +67,38 @@ and thumb directly. Press needs a ringing drum and pressure above zero.
 CC26 restores classic strokes. Use CC110 to return to gestures.
 
 On a bongo, drag the gesture knob and click the gesture name to hear it.
-Play Campana to switch that panel to Front, Bend, Side and Strike. Drag X
-and Y or click a number to type it. Right-click Strike to mute.
-Play either bongo to restore its hand gestures. MIDI switches the
-panel without changing the part being edited. Surface shares the bell
-target and has a Stroke knob for the bell articulation.
+Incoming MIDI updates the performance panel while you edit either drum.
 
-MIDI 36-47 plays the macho, 48-59 the hembra, 60-71 the campana.
-The first key plays the selected gesture or bell stroke. The default is open.
-Offset   Drum                     Campana
-  0      Selected (open tone)     Selected (mouth)
-  1      Thumb                    Muted mouth
-  2      Fingertip                Half mouth
-  3      Martillo accent          Body
-  4      Center                   Back
-  5      Muted finger             Muted body
-  6      Open slap                Muted back
-  7      Ghost                    Dead lip
-  8      Rim                      Edge
-  9      Choke                    Choke
- 10      Press bend               Glance
- 11      Flam                     Flam
+MIDI 36-47 plays the macho, 48-59 the hembra.
+The first key plays the selected gesture. The default is open.
+Offset   Drum
+  0      Selected (open tone)
+  1      Thumb
+  2      Fingertip
+  3      Martillo accent
+  4      Center
+  5      Muted finger
+  6      Open slap
+  7      Ghost
+  8      Rim
+  9      Choke
+ 10      Press bend
+ 11      Flam
 
-On channels 1, 2 and 3 respectively, these extra keys always play the
+On channels 1 and 2 respectively, these extra keys always play the
 specified stroke on that part. Use 27 for a fixed open note in a sequence.
-Note     Drum                     Campana
- 24      Muted slap               Half body
- 25      Shell tap                Shoulder
- 26      Finger roll              Roll
- 27      Open tone                Mouth
- 28      Left open                Side tap
+Note   Drum
+ 24      Muted slap
+ 25      Shell tap
+ 26      Finger roll
+ 27      Open tone
+ 28      Left open
 
-Notes 30-35 start the six two-bar phrases in X through M order. Note-off
+Notes 30-34 start the five two-bar phrases in X C V B N order. Note-off
 lets the sound decay. Use P or Z for a choke. Library can enable GM on
-channel 10, where 60 and 61 play the two bongos and 56 plays the bell.
+channel 10, where 60 and 61 play the two bongos.
 
-On MIDI channels 1-3, CC1 sets thumb pressure or bell grip. CC20 moves the
+On MIDI channels 1-2, CC1 sets thumb pressure. CC20 moves the
 strike and CC21 changes angle. CC22-25 set opening time, hold, final pressure
 and release curve. CC26 recalls one of 16 strokes in bands of 8, in offset
 order followed by notes 24, 25, 26 and 28. CC27-29 set hand, cup and snap.
@@ -116,7 +111,7 @@ In Steps, click a blank cell to insert a stroke, right-click to clear it
 and adjust timing or velocity below. Switch bars to reach all 32 steps.
 Choose the internal loop or host sync in Groove. Library saves eight kits.
 MIDI exports and kits are stored in the .dueto folder in your home directory.
-In By instrument mode, Dueto Multi sends stereo pairs 1-4 to macho, hembra, campana and room.
+In By instrument mode, Dueto Multi sends stereo pairs 1-3 to macho, hembra and room.
 
 https://github.com/lambdawalker/physical-modeling.bongos
 
@@ -126,13 +121,7 @@ Choose Head, Rim or Shell. Click in 3D or set X, Y and Velocity and press
 Strike. On Head, (64,64) is the center. On Rim and Shell, X goes around
 the drum and Y goes from bottom to top. Place damper sets a second point
 on the head. Use Pressure to hear it. Right-click Place damper to clear.
-On Campana, use Front, Bend or Side. X runs across each face and Y goes
-from lip to crown. Right-click for a muted hit.
-Send CC104 (0, 64 or 127), CC102 (X) and CC103 (Y) before a note.
-CC108/109 turn and spread the fingers. CC106/107 position the damping
-hand on the drum channel. CC20 restores classic strike position. CC121
-clears both targets. Record MIDI then Stop & save writes the editor take
-to ~/.dueto/surface1.mid for slot 1. Keep channels and factory CCs on playback.
+
 
 MICROPHONES, EFFECTS AND 3D NAVIGATION
 
@@ -148,15 +137,14 @@ Low cut, tone and compression operate on each source with shared settings. Rever
 
 In 3D, drag the middle mouse button to orbit, hold Shift while dragging it to pan, and use Ctrl with the middle button or the wheel to zoom. Home resets the view when the editor has keyboard focus. Left and right buttons retain the playing gestures.
 
+Press Space in the execution editor to audition the draft. The single die varies the selected drum. The two dice vary both drums by up to 20%.
+
 MODEL + I/O
 
 Play the martillo as even eighths. In the factory map use MIDI 39, 38, 36,
 37, 39, 38, 48, 37. Listen for the low hembra answering on beat four. P (45)
-chokes the macho. Play MIDI 60 on channel 1 for a campana answer. The high
-drum, low drum and bell have independent ranges.
-
-Play MIDI 60 while changing Wall in Bodies. Return to the heads for Tension.
-The bridge couples the two drums and leaves the bell independent.
+chokes the macho.
+The bridge couples the two drums.
 
 Open Model + I/O beside Mic + FX. Player starts on Experienced with Humanize
 enabled. In Inspect, compare the live spectrum with the slow-motion mode
@@ -169,6 +157,4 @@ enable Custom IR and drag IR level vertically. In the VST3 use Import WAV.
 The standalone and regular VST3 mix to stereo. Multi starts on One mix on
 pair 1. In Outputs keep Independent outs on and click the route name.
 
-By instrument combines A and B. Macho, hembra and campana use pairs 1, 2 and
-3. Room uses pair 4. By mic leaves A in place and adds B on pairs 5 through
-7. If B is silent, check its pattern and enable the pair in the host.
+By instrument combines A and B. Macho and hembra use pairs 1 and 2. Room uses pair 3. By mic adds B on pairs 4 and 5. If B is silent, check its pattern and enable the pair in the host.

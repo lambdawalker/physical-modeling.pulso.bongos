@@ -5,7 +5,7 @@
 namespace dueto::microphones {
 constexpr float defaultElevation=65;
 // Constructor defaults only. Explicit host and preset values, including zero,
-// always replace these; Campana retains its existing front-facing pickup.
+// always replace these.
 inline void defaults(pm::dsp::studio::Recording& recording){
     for(int part=0;part<2;part++)recording.slot[part][pm::dsp::studio::elA]=defaultElevation;
 }
@@ -26,14 +26,5 @@ void projectBongo(Instrument& drum,double radiusCm,double heightCm){
     // height from the body-centred pickup. Retain both exact scales.
     const double radial=drum.r/radiusCm,vertical=drum.h/heightCm;
     project(drum,[&](pm::acoustic::Vec p){return pm::acoustic::Vec{p.x*radial,p.y*vertical,p.z*radial};});
-}
-template<class Instrument>
-void projectBell(Instrument& bell,pm::acoustic::Vec half){
-    // Acoustic Y runs lip(-1) to crown(.81), Z faces the sheet. Art runs
-    // u=0(crown)..1(lip) along Z and slopes its center from Y=.56 to -.31.
-    const double wide=.78*bell.r,span=1.81*half.y;
-    project(bell,[&](pm::acoustic::Vec p){return pm::acoustic::Vec{
-        p.x*wide/half.x,p.y*.87/span+p.z*.59*wide/half.z,-p.y*bell.h/span};},
-        {0,.56-.87*.81/1.81,(.81/1.81-.5)*bell.h});
 }
 } // namespace dueto::microphones

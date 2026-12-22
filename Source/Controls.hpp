@@ -14,23 +14,18 @@
 #include "Models.hpp"
 enum Stroke {Open,Thumb,Tip,Martillo,Bass,Muffled,OpenSlap,Touch,Rim,Choke,Press,Flam,MutedSlap,ShellTap,Roll,LeftOpen,strokes};
 constexpr const char* strokeNames[]={"Open tone","Thumb","Fingertip","Martillo","Center","Muted finger","Open slap","Ghost","Rim","Choke","Press bend","Flam","Muted slap","Shell tap","Finger roll","Left open"};
-constexpr const char* bellNames[]={"Mouth","Muted mouth","Half mouth","Body","Back","Muted body","Muted back","Dead lip","Edge","Choke","Glance","Flam","Half body","Shoulder","Roll","Side tap"};
 constexpr const char* shortNames[]={"O","Th","T","M","C","F","S","g","R","X","P","Fl","MS","K","Tr","L"};
-constexpr const char* bellShort[]={"O","M","H","B","K","MB","MK","D","E","X","G","Fl","HB","S","Tr","T"};
-inline const char* strokeName(int d,int i){return d==Campana?bellNames[i]:strokeNames[i];}
-inline const char* symbolFor(int d,int i){return d==Campana?bellShort[i]:shortNames[i];}
-constexpr const char* grooves[]={"Martillo","Son 2-3","Son 3-2","Bolero","Repique","Campana"};
+inline const char* strokeName(int,int i){return strokeNames[i];}
+inline const char* symbolFor(int,int i){return shortNames[i];}
+constexpr const char* grooves[]={"Martillo","Son 2-3","Son 3-2","Bolero","Repique"};
 constexpr const char* shells[]={"Profile","Siam oak","Ash","Fiberglass","Hardwood","ABS"};
 constexpr const char* skins[]={"Profile","Rawhide","Thick hide","Synthetic"};
-constexpr const char* metals[]={"Profile","Bronze","Steel","Brass","Iron","Stainless"};
-constexpr const char* sticks[]={"Profile","Wood","Nylon","Rubber"};
 constexpr const char* hands[]={"Alternate","Left","Right"};
-constexpr const char* stickHands[]={"Follow player","Left","Right"};
 constexpr const char* micTypes[]={"Dynamic","Condenser","Ribbon"};
 constexpr const char* states[]={"Off","On"};
 constexpr const char* clocks[]={"Stopped","Internal","Host"};
 constexpr const char* rooms[]={"Booth","Studio","Hall"};
-constexpr int maxSlots=3,keysPerDrum=12,phraseBase=maxSlots*keysPerDrum,firstNote=36,phraseNote=30;
+constexpr int maxSlots=2,keysPerDrum=12,phraseBase=maxSlots*keysPerDrum,firstNote=36,phraseNote=30;
 enum Field {
     Profile,Tune,Decay,Firm,Position,Pressure,Angle,Volume,
     VTune,VDecay,VFirm,VPosition,VPressure,VAngle,VVolume,
@@ -48,7 +43,7 @@ enum Global {
     playedMeter=handMeter+maxSlots,gestureStart
 };
 namespace gestures = pm::engines::strike::gesture;
-using Gestures = gestures::Bank<gestureStart,Campana,gestures::thumb>;
+using Gestures = gestures::Bank<gestureStart,maxSlots,gestures::thumb>;
 // Append per-drum performance parameters after v2 kit and host IDs.
 enum AimField { StrikeX=stride, StrikeY, Strength, TurnAngle, FingerSpread };
 constexpr int aimId(int d,int axis){return Gestures::total+3*d+axis;}
@@ -132,7 +127,7 @@ constexpr Control globals[]={
     {"Bridge coupling","coupling","%",0,100,28},{"Air temperature","temp","C",0,45,22},
     {"Stereo width","width","%",0,150,100},
     {"Tempo","tempo","BPM",45,240,106},{"Clock","clock","",0,2,0,clocks},
-    {"Pattern","pattern","",0,5,0,grooves},{"Swing","swing","%",0,100,0},
+    {"Pattern","pattern","",0,4,0,grooves},{"Swing","swing","%",0,100,0},
     {"Microtiming","humanize","ms",0,22,1.5f},{"Alternation","accent","%",0,100,15},
     {"Aim drift","drift","%",0,100,11},{"Fatigue","fatigue","%",0,100,4},
     {"Velocity curve","velocity","%",0,100,48},{"Variation seed","seed","",1,9999,139,nullptr,true},
@@ -161,34 +156,6 @@ inline Control spec(int i){
         if(f==Profile){
             k.start=k.low=profileBase(b);k.high=k.low+profileCount(b)-1;
         }
-        if(b==Campana){
-            switch(f){
-            case Firm:k.name="Stick hardness";break;
-            case Position:k.name="Strike position";break;
-            case Pressure:k.name="Grip";break;
-            case Angle:k.name="Stick angle";break;
-            case Diameter:k.name="Bell length";break;
-            case Height:k.name="Mouth width";break;
-            case Belly:k.name="Bell flare";break;
-            case Wood:k.name="Metal";k.choices=metals;break;
-            case Head:k.name="Beater";k.choices=sticks;break;
-            case Mass:k.name="Wall thickness";break;
-            case Rigidity:k.name="Lip stiffness";break;
-            case Port:k.name="Mouth opening";break;
-            case Split:k.name="Wall asymmetry";break;
-            case Hand:k.name="Stick hand";k.choices=stickHands;break;
-            case Span:k.name="Tip width";break;
-            case Cup:k.name="Grip area";break;
-            case Snap:k.name="Stick flex";break;
-            case Rebound:k.name="Rebound";break;
-            case Slide:k.name="Glide / roll speed";break;
-            case SlapDelay:k.name="Double contact";break;
-            case Contact:k.name="Grip position";break;
-            case Release:k.name="Grip release";break;
-            case Art:k.choices=bellNames;break;
-            default:break;
-            }
-        }
         if(f==Pan)k.start=defaultPan[b];
         return k;
     }
@@ -204,17 +171,11 @@ inline float clean(int i,float v){
     return std::clamp(k.choices||k.integer?std::round(v):v,k.low,k.high);
 }
 inline const Drum& model(const float* p){return drums[int(p[Profile])];}
-inline bool isBell(const float* p){return p[Profile]>=bellBase;}
 inline int wood(const float* p){return int(p[Wood])==0?int(model(p).shell):int(p[Wood])-1;}
 inline int skin(const float* p){return int(p[Head])==0?int(model(p).skin):int(p[Head])-1;}
 inline float diameter(const float* p){return model(p).diameter*p[Diameter]*.01f;}
 inline float height(const float* p){return model(p).height*p[Height]*.01f;}
 inline float pitch(const float* p){
-    if(isBell(p)){
-        constexpr float ratios[]={1,1.14f,.95f,.90f,1.18f};
-        return model(p).open*std::exp2(p[Tune]/12.f)*std::pow(100/p[Diameter],1.52f)*
-            std::pow(p[Mass]/100.f,.64f)*ratios[wood(p)]/ratios[model(p).shell];
-    }
     const float load[]={1,.91f,1.065f};
     return model(p).open*std::exp2(p[Tune]/12.f)*100/p[Diameter]*std::sqrt(100/p[Mass])*load[skin(p)]/load[model(p).skin];
 }
@@ -223,7 +184,7 @@ struct Mapping {int cc,field;};
 constexpr Mapping factory[]={{10,Pan},{7,Volume}};
 inline bool retiredControl(int id){
  if(id<0)return true;
- if(id<slotsId){int f=id%stride,part=slotOf(id);if(part==Campana&&(f==Firm||f==Span||f==Snap))return false;
+ if(id<slotsId){int f=id%stride;
   for(int old:{Firm,Position,Pressure,Angle,VFirm,VPosition,VPressure,VAngle,Hand,Span,Cup,Snap,Rebound,Slide,SlapDelay,Contact,Release,Delay,FinalGrip,Curve,ReleaseVar,Art,Bleed,Send})if(f==old)return true;}
  if(id==Accent||id==Drift||id==Humanize||id==VelocityCurve||id==Fatigue||id==Room||id==RoomSize)return true;
  return id>=gestureStart&&id<Executions::first;

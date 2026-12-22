@@ -6,8 +6,8 @@
 
 enum ShellMaterial {Oak,Ash,Glass,Hardwood,Resin};
 enum Skin {Hide,Thick,Fibre};
-constexpr int Macho=0,Hembra=1,Campana=2;
-constexpr const char* parts[]={"Macho","Hembra","Campana"};
+constexpr int Macho=0,Hembra=1;
+constexpr const char* parts[]={"Macho","Hembra"};
 // The main near-rim resonance and two other strong peaks. A measured
 // overtone can be louder than the perceived pitch. See docs/Model.md.
 struct VoiceFit {float hz,decay,companion,body,edge,tap;};
@@ -64,27 +64,15 @@ struct Drum {
     float companion,body,edge,tap;
     int lugs;
 };
-// The first two dimensions for a bell are shell length and mouth width.
-// Material indices refer to metal and beater choices in the bell editor.
-constexpr Drum bells[]={
-    {"Bronze Son","Campana",8,4.75,518,.50,1.21,Oak,Hide,0xbc8a48,1087,933,.92,1,0},
-    {"Black Steel","Campana",8.5,4.95,452,.42,1.25,Ash,Hide,0x474758,893,745,.81,1.27,0},
-    {"Bright Chico","Campana",6.25,3.7,679,.37,1.17,Glass,Thick,0xd1b05f,1377,1122,.78,1.29,0},
-    {"Deep Calle","Campana",9.5,5.6,374,.61,1.26,Hardwood,Hide,0x616f77,711,573,.72,.92,0},
-    {"Old Brass","Campana",7.75,4.15,489,.33,1.15,Glass,Fibre,0xc87837,947,800,.63,.88,0},
-    {"Silver Claro","Campana",7.5,4.35,577,.63,1.16,Resin,Thick,0x97acba,1163,971,.95,1.10,0}
-};
-constexpr int bellCount=std::size(bells),bellBase=pairCount*2;
 constexpr int profileBase(int part){return part*pairCount;}
-constexpr int profileCount(int part){return part==Campana?bellCount:pairCount;}
+constexpr int profileCount(int){return pairCount;}
 constexpr auto drums=[]{
-    std::array<Drum,bellBase+bellCount> result{};
+    std::array<Drum,2*pairCount> result{};
     for(int i=0;i<pairCount;i++)for(int d=0;d<2;d++){
         auto p=pairs[i];auto v=d?p.hembra:p.macho;
         result[profileBase(d)+i]={p.name,parts[d],d?p.low:p.high,p.depth,v.hz,v.decay,
             p.flare,p.shell,p.skin,p.rgb,v.companion,v.body,v.edge,v.tap,p.lugs};
     }
-    for(int i=0;i<bellCount;i++)result[bellBase+i]=bells[i];
     return result;
 }();
 constexpr int drumCount=std::size(drums);
@@ -95,7 +83,7 @@ constexpr auto order=[]{
         while(*a&&*a==*b){++a;++b;}
         return *a<*b;
     };
-    for(int d=0;d<3;d++)
+    for(int d=0;d<2;d++)
         for(int i=profileBase(d);i<profileBase(d)+profileCount(d);i++){
             int at=i;
             while(at>profileBase(d)&&before(drums[i].name,drums[ids[at-1]].name)){
@@ -106,7 +94,7 @@ constexpr auto order=[]{
     return ids;
 }();
 inline int stepProfile(int id,int step){
-    int d=id>=bellBase?2:id/pairCount,start=profileBase(d),n=profileCount(d);
+    int d=id/pairCount,start=profileBase(d),n=profileCount(d);
     int at=int(std::find(order.begin(),order.end(),id)-order.begin())-start;
     return order[start+(at+step+n)%n];
 }

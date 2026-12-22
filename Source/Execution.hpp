@@ -33,14 +33,12 @@ inline const char* choice(int f,int v){
  return nullptr;
 }
 constexpr int nameWords=8,words=Fields+nameWords,layoutWords=128+nameWords;
-constexpr int layoutStart=1+32*words,size=layoutStart+8*layoutWords,beaterFirst=first+size,BeaterMass=beaterFirst,BeaterLength=beaterFirst+1,BeaterFriction=beaterFirst+2,end=beaterFirst+3;
-inline int bank(int part){return part==Campana?1:0;}
-inline int id(int p,int f,int part=0){return first+1+(16*bank(part)+p)*words+f;}
+constexpr int layoutStart=1+16*words,size=layoutStart+8*layoutWords,end=first+size;
+inline int id(int p,int f,int=0){return first+1+p*words+f;}
 inline int layoutId(int l,int f){return first+layoutStart+(l-5)*layoutWords+f;}
 inline float clean(int i,float v){
  if(!std::isfinite(v))return 0;
  int j=i-first;
- if(i>=beaterFirst&&i<end){constexpr float low[]={5,10,0},high[]={120,40,100};return std::clamp(v,low[i-beaterFirst],high[i-beaterFirst]);}
  if(j==0)return std::clamp(std::round(v),0.f,8.f);
  if(j<1||j>=size)return 0;
  if(j<layoutStart){int f=(j-1)%words;return f<Fields?float(std::clamp(double(std::round(v)),0.,specs[f].hi+1)):std::clamp(std::round(v),0.f,16777215.f);}
@@ -48,11 +46,10 @@ inline float clean(int i,float v){
 }
 inline double curve(double u,int k){u=std::clamp(u,0.,1.);return k==1?1-std::pow(1-u,3):k==2?u*u*(3-2*u):u;}
 struct Recipe {
- bool bell=false;double v[Fields];Recipe(bool metal=false):bell(metal){for(int f=0;f<Fields;f++)v[f]=specs[f].initial;}
+ double v[Fields];Recipe(){for(int f=0;f<Fields;f++)v[f]=specs[f].initial;}
  double operator[](int f)const{return v[f];}
  bool enabled(int f)const{
   if(f==Direction&&!v[Speed])return false;
-  if(bell&&(f==Palm||f==Firmness||f==Spread||f==Cup))return false;
   if(f>=CloseDelay&&f<=CloseCurve)return v[CloseOn]!=0;
   if(f>=ReleaseDelay&&f<=ReleaseCurve)return v[ReleaseOn]!=0;
   if(f==Velocity)return !v[Action]&&v[Fixed];
@@ -60,13 +57,13 @@ struct Recipe {
   return true;
  }
  void set(int f,double x){if(f>=0&&f<Fields&&std::isfinite(x))v[f]=std::clamp(std::round(x),specs[f].lo,specs[f].hi);}
- void project(){if(!bell&&!v[Face]){pm::play::Profile p{};p.v[pm::play::X]=int(v[X]);p.v[pm::play::Y]=int(v[Y]);p.project(pm::play::Dueto);v[X]=p[pm::play::X];v[Y]=p[pm::play::Y];}}
+ void project(){if(!v[Face]){pm::play::Profile p{};p.v[pm::play::X]=int(v[X]);p.v[pm::play::Y]=int(v[Y]);p.project(pm::play::Dueto);v[X]=p[pm::play::X];v[Y]=p[pm::play::Y];}}
  void samplePosition(pm::dsp::Performance& rng){
   project();double cx=v[X],cy=v[Y],a=v[Rotation]*.017453292519943295,c=std::cos(a),s=std::sin(a),rx=v[XVar]*1.27,ry=v[YVar]*1.27;
   for(int j=0;j<32;j++){
    double u=rx?rng.draw():0,w=ry?rng.draw():0;if(!v[Shape]&&u*u+w*w>1)continue;
    int x=int(std::round(cx+c*u*rx-s*w*ry)),y=int(std::round(cy+s*u*rx+c*w*ry));
-   if(x<0||x>127||y<0||y>127||(!bell&&!v[Face]&&pm::play::Profile::radius(x,y)>1))continue;
+   if(x<0||x>127||y<0||y>127||(!v[Face]&&pm::play::Profile::radius(x,y)>1))continue;
    double dx=c*(x-cx)+s*(y-cy),dy=c*(y-cy)-s*(x-cx);
    if(std::abs(dx)>rx+(rx?1e-8:.501)||std::abs(dy)>ry+(ry?1e-8:.501))continue;
    if(!v[Shape]&&rx&&ry&&dx*dx/(rx*rx)+dy*dy/(ry*ry)>1.00000001)continue;
@@ -81,27 +78,8 @@ struct Recipe {
  }
 };
 // Named techniques are recipes only: no name or gesture reaches the solver.
-inline Recipe preset(int art,int part=0){
- Recipe q(part==Campana);
- if(q.bell){
-  q.set(Y,9);q.set(Angle,16);q.set(HandY,95);q.set(HandArea,38);q.set(ReleaseTime,60);
-  switch(art){
-  case Thumb:q.set(Grip,88);q.set(ReleaseOn,0);break;
-  case Tip:q.set(Grip,45);break;
-  case Martillo:q.set(Y,65);break;case Bass:q.set(Y,109);break;
-  case Muffled:q.set(Y,65);q.set(Grip,88);q.set(ReleaseOn,0);break;
-  case OpenSlap:q.set(Y,109);q.set(Grip,88);q.set(ReleaseOn,0);break;
-  case Touch:q.set(Grip,100);q.set(HandY,9);q.set(ReleaseOn,0);break;
-  case Rim:q.set(Y,2);q.set(Angle,40);break;
-  case Choke:q.set(Action,1);q.set(Grip,100);q.set(CloseOn,1);q.set(ReleaseOn,0);break;
-  case Press:q.set(Speed,65);q.set(Angle,60);q.set(WithdrawAfter,14);break;
-  case Flam:q.set(Follow,50);q.set(WithdrawAfter,45);q.set(Withdraw,180);break;
-  case MutedSlap:q.set(Y,65);q.set(Grip,45);break;
-  case ShellTap:q.set(Face,1);q.set(Y,55);break;
-  case Roll:q.set(Follow,30);q.set(WithdrawAfter,100);q.set(Withdraw,80);break;
-  case LeftOpen:q.set(Face,2);q.set(Y,65);break;default:break;
-  }return q;
- }
+inline Recipe preset(int art,int=0){
+ Recipe q;
  if(art>=gestures::flat){constexpr int legacy[]={Open,Bass,Thumb,Tip,OpenSlap,Press,Roll,Thumb};art=legacy[std::clamp(art-int(gestures::flat),0,7)];}
  switch(art){
  case Flam:q.set(Firmness,82);q.set(Palm,10);q.set(Angle,10);q.set(Follow,80);q.set(Withdraw,160);q.set(WithdrawAfter,45);break;
@@ -124,35 +102,20 @@ struct Book:pm::play::Book {
  const float* extra;
  int profileCount()const{return 16;}
  int layoutCount()const{return 13;}
- const char* partName(int part)const{return parts[std::clamp(part,0,2)];}
+ const char* partName(int part)const{return parts[std::clamp(part,0,maxSlots-1)];}
  // Display charts follow the rendered mesh; stored coordinates and scatter
  // remain in each surface's original normalized chart.
  pm::execution::Surface surface(int part,int face)const{
   using enum pm::execution::SurfaceShape;
   auto p=data-base+baseFor(part);
-  if(part!=Campana){
-   if(face==0)return {disk};
-   if(face==2)return {rectangle};
-   double r=diameter(p)/7.55;
-   return {annulus,1,1,(r-.019)/(r+.071),1.5707963267948966,1,-1};
-  }
-  pm::execution::Surface out{trapezoid};
-  // Art's Front, Bend and Side charts span 8, 4 and 8 segments of the
-  // same 48-segment superellipse. Their arc lengths change along the bell.
-  int begin=face==0?8:face==1?16:20,end=face==0?16:face==1?20:28;
-  double belly=model(p).belly*p[Belly]*.01;
-  auto span=[&](double u){
-   double w=.46+.54*std::pow(u,belly),d=.27+.32*u,length=0;
-   auto node=[&](int k){double a=6.283185307179586*k/48;return pm::execution::Point{w*std::copysign(std::pow(std::abs(std::cos(a)),.42),std::cos(a)),d*std::copysign(std::pow(std::abs(std::sin(a)),.42),std::sin(a))};};
-   for(int k=begin;k<end;k++){auto a=node(k),b=node(k+1);length+=std::hypot(b.x-a.x,b.y-a.y);}return length;
-  };
-  double mouth=span(1);out.topWidth=span(0)/mouth;
-  for(int j=0;j<=16;j++)out.rows.push_back({j/16.,span(1-j/16.)/mouth});
-  return out;
+  if(face==0)return {disk};
+  if(face==2)return {rectangle};
+  double r=diameter(p)/7.55;
+  return {annulus,1,1,(r-.019)/(r+.071),1.5707963267948966,1,-1};
  }
- pm::execution::Schema schema(int part)const{
+ pm::execution::Schema schema(int)const{
   static constexpr const char* groups[]={"Position","Contact","Motion","Grip / closing","Release"};
-  static constexpr const char* faces[]={"Head","Rim","Shell"},*bellFaces[]={"Front","Bend","Side"},*shapes[]={"Ellipse","Rectangle"},*curves[]={"Linear","Fast","S-curve"},*velocity[]={"From MIDI","Fixed"},*action[]={"Strike","Choke / press"},*sides[]={"From player","Left","Right"};
+  static constexpr const char* faces[]={"Head","Rim","Shell"},*shapes[]={"Ellipse","Rectangle"},*curves[]={"Linear","Fast","S-curve"},*velocity[]={"From MIDI","Fixed"},*action[]={"Strike","Choke / press"},*sides[]={"From player","Left","Right"};
   static const auto hand=[](){std::array<Spec,Fields> table{};std::copy(std::begin(specs),std::end(specs),table.begin());
    table[X].variation=XVar;table[Y].variation=YVar;table[Velocity].variation=VelocityVar;table[Velocity].selector=Fixed;table[Grip].variation=GripVar;
    for(int f:{Face,HandFace}){table[f].choices=faces;table[f].choiceCount=3;}
@@ -161,17 +124,11 @@ struct Book:pm::play::Book {
    table[Fixed].choices=velocity;table[Fixed].choiceCount=2;table[Action].choices=action;table[Action].choiceCount=2;
    table[Side].choices=sides;table[Side].choiceCount=3;table[CloseOn].toggle=table[ReleaseOn].toggle=true;
    return table;}();
-  static const auto bell=[](){auto table=hand;
-   for(int f:{Face,HandFace})table[f].choices=bellFaces;
-   for(int f:{Palm,Firmness,Spread,Cup})table[f].group=-1;
-   table[Angle].name="Incident angle";table[HandX].name="Grip X";table[HandY].name="Grip Y";table[HandArea].name="Grip area";
-   table[Side].name="Beater hand";table[CloseOn].name="Close grip";table[ReleaseOn].name="Release grip";
-   return table;}();
-  return {(part==Campana?bell:hand).data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,Face},Action,part==Campana?"Move the beater independently of the hand supporting the bell.":"Finger and palm contact drive the head; the support hand has its own pressure and position.",true};
+  return {hand.data(),Fields,groups,5,{X,Y,XVar,YVar,Rotation,Shape,Face},Action,"Finger and palm contact drive the head; the support hand has its own pressure and position.",true};
  }
  pm::execution::Preview preview(const Recipe& q)const{
   double end=(q[CloseOn]?q[CloseDelay]+q[CloseTime]:0)+(q[ReleaseOn]?q[ReleaseDelay]+q[ReleaseTime]:0);
-  pm::execution::Preview preview{q.bell?"Supporting hand pressure":"Hand pressure","ms","%",std::max(100.,end),100};
+  pm::execution::Preview preview{"Hand pressure","ms","%",std::max(100.,end),100};
   for(int i=0;i<=120;i++){double t=preview.xMax*i/120;preview.points.push_back({t,q.pressure(t)*100});}return preview;
  }
  int layout()const{return extra[0]?4+int(extra[0]):pm::play::Book::layout();}
@@ -182,23 +139,22 @@ struct Book:pm::play::Book {
    int code=int(data[keys+l*128+n]);if(code)return code==1?pm::play::Route{-2}:((code-2)/16<slots?pm::play::Route{(code-2)/16,(code-2)%16}:pm::play::Route{-2});
    if(l==0){if(n>=firstNote&&n<firstNote+slots*12)return {(n-firstNote)/12,legacyProfile((n-firstNote)%12,(n-firstNote)/12)};return {};}
    // Resolve factory layout without modifying stored state.
-   static constexpr int patterns[4][12]={{0x11,0x16,0x02,0x03,0x00,0x10,0x12,0x01,0x13,0x07,0x06,0x05},{0x00,0x07,0x04,0x06,0x05,0x10,0x13,0x01,0x02,0x20,0x03,0x21},{0x04,0x07,0x05,0x06,0x02,0x00,0x03,0x10,0x12,0x11,0x20,0x21},{0x01,0x13,0x02,0x06,0x05,0x03,0x12,0x00,0x14,0x11,0x20,0x07}};
+   static constexpr int patterns[4][12]={{0x11,0x16,0x02,0x03,0x00,0x10,0x12,0x01,0x13,0x07,0x06,0x05},{0x00,0x07,0x04,0x06,0x05,0x10,0x13,0x01,0x02,0x10,0x03,0x11},{0x04,0x07,0x05,0x06,0x02,0x00,0x03,0x10,0x12,0x11,0x10,0x11},{0x01,0x13,0x02,0x06,0x05,0x03,0x12,0x00,0x14,0x11,0x10,0x07}};
    int j=n-firstNote;if(j<0||j>=12)return {};int c=patterns[l-1][j];return {(c>>4)%slots,c&15};
   }
   int c=int(extra[routeId(l,n)-first]);return c<2?pm::play::Route{c==1?-2:-1}:((c-2)/16<slots?pm::play::Route{(c-2)/16,(c-2)%16}:pm::play::Route{-2});
  }
- static int legacyProfile(int art,int part=0){constexpr int p[]={0,4,5,2,1,6,3,7,8,9,10,11},bell[]={0,2,8,1,7,2,2,6,3,9,10,11};return (part==Campana?bell:p)[(art<0?0:art>11?11:art)];}
+ static int legacyProfile(int art,int=0){constexpr int p[]={0,4,5,2,1,6,3,7,8,9,10,11};return p[std::clamp(art,0,11)];}
  pm::play::Route route(int n)const{return routeAt(layout(),n);}
  Recipe recipe(int p,int part=0)const{
   constexpr int arts[]={Open,Bass,Martillo,OpenSlap,Thumb,Tip,Muffled,Touch,Rim,Choke,Press,Flam};
-  constexpr int bellArts[]={Open,Martillo,Thumb,Rim,ShellTap,LeftOpen,Touch,Bass,Tip,Choke,Press,Flam};
-  Recipe q=preset((part==Campana?bellArts:arts)[p>=8&&legacyAuthored(p,part)?p%8:p%12],part);
+  Recipe q=preset(arts[p>=8&&legacyAuthored(p,part)?p%8:p%12],part);
   auto old=pm::play::Book::read({part,p});
-  if(data[start({part,p})+pm::play::Gesture])q=preset(part==Campana?old[pm::play::Gesture]:int(gestures::flat)+old[pm::play::Gesture],part);
+  if(data[start({part,p})+pm::play::Gesture])q=preset(int(gestures::flat)+old[pm::play::Gesture],part);
   const float* legacy=data-base+baseFor(part);
   if(p==0&&!data[start({part,p})+pm::play::Gesture]){
    int action=int(legacy[Art]);
-   if(part!=Campana&&data[-base+Gestures::id(part)]>0)action=Gestures::selected(data-base,part,action);
+   if(data[-base+Gestures::id(part)]>0)action=Gestures::selected(data-base,part,action);
    if(action)q=preset(action,part);
   }
   for(auto pair:{std::pair{Firmness,::Firm},{Palm,::Span},{duetoexec::Angle,::Angle},{duetoexec::Cup,::Cup},{Grip,::Pressure},{ReleaseTime,::Release},{ReleaseDelay,::Delay},{Remaining,::FinalGrip},{ReleaseCurve,::Curve}})
@@ -211,9 +167,9 @@ struct Book:pm::play::Book {
   for(int f=0;f<Fields;f++)if(float raw=extra[id(p,f,part)-first])q.set(f,raw-1);
   q.project();return q;
  }
- void name(pm::play::Route r,char* s)const{decode(extra+id(r.index,Fields,r.part)-first,s);if(!*s&&legacyAuthored(r.index,r.part)){pm::play::Book::name(r,s);return;}if(!*s){constexpr const char* names[]={"Open tone","Bass","Closed slap","Open slap","Heel","Toe","Mute","Touch","Rim","Choke","Press","Rebound"};constexpr const char* bellNames[]={"Mouth","Body","Muted mouth","Lip","Bend","Side","Dead lip","Back","Half mouth","Choke","Glance","Rebound"};if(r.index<12)std::snprintf(s,25,"%s",(r.part==Campana?bellNames:names)[r.index]);else std::snprintf(s,25,"User %d",r.index-11);}}
+ void name(pm::play::Route r,char* s)const{decode(extra+id(r.index,Fields,r.part)-first,s);if(!*s&&legacyAuthored(r.index,r.part)){pm::play::Book::name(r,s);return;}if(!*s){constexpr const char* names[]={"Open tone","Bass","Closed slap","Open slap","Heel","Toe","Mute","Touch","Rim","Choke","Press","Rebound"};if(r.index<12)std::snprintf(s,25,"%s",names[r.index]);else std::snprintf(s,25,"User %d",r.index-11);}}
  bool legacyAuthored(int p,int part=0)const{for(int j=0;j<pm::play::Book::words;j++)if(data[start({part,p})+j])return true;return false;}
- bool used(int p,int part=0)const{if(legacyAuthored(p,part))return true;for(int f=0;f<words;f++)if(extra[id(p,f,part)-first])return true;for(int l=0;l<13;l++)if(layoutUsed(l))for(int n=0;n<128;n++){auto r=routeAt(l,n);if(r.assigned()&&bank(r.part)==bank(part)&&r.index==p)return true;}return false;}
+ bool used(int p,int part=0)const{if(legacyAuthored(p,part))return true;for(int f=0;f<words;f++)if(extra[id(p,f,part)-first])return true;for(int l=0;l<13;l++)if(layoutUsed(l))for(int n=0;n<128;n++){auto r=routeAt(l,n);if(r.assigned()&&r.index==p)return true;}return false;}
  bool layoutUsed(int l)const{if(l<5)return true;for(int f=0;f<layoutWords;f++)if(extra[layoutId(l,f)-first])return true;return false;}
  void layoutName(int l,char* s)const{if(l<5)std::snprintf(s,25,"%s",pm::play::layouts[l]);else decode(extra+layoutId(l,128)-first,s);}
 };
@@ -226,8 +182,8 @@ struct Draft {
  if(f==X||f==Y||f==Face)recipe.project();
  dirty=true;}
  void place(double x,double y){recipe.set(X,x);recipe.set(Y,y);recipe.project();dirty=true;}
- void assign(Book b,int nextPart,int nextProfile){int previous=part;part=std::clamp(nextPart,0,b.slots-1);if(nextProfile!=profile||bank(previous)!=bank(part))select(b,nextProfile);dirty=true;}
- template<class Fn>void affected(Book b,Fn fn)const{if(!copy)for(int l=0;l<13;l++)if(b.layoutUsed(l))for(int n=0;n<128;n++){auto r=b.routeAt(l,n);if(r.assigned()&&bank(r.part)==bank(part)&&r.index==profile)fn(l,n,r.part);}}
+ void assign(Book b,int nextPart,int nextProfile){part=std::clamp(nextPart,0,b.slots-1);if(nextProfile!=profile)select(b,nextProfile);dirty=true;}
+ template<class Fn>void affected(Book b,Fn fn)const{if(!copy)for(int l=0;l<13;l++)if(b.layoutUsed(l))for(int n=0;n<128;n++){auto r=b.routeAt(l,n);if(r.assigned()&&r.index==profile)fn(l,n,r.part);}}
  static bool valid(const std::string& s){return !s.empty()&&s.size()<=24&&std::all_of(s.begin(),s.end(),[](unsigned char c){return c>=32&&c<127;});}
  template<class Write>bool save(Book b,Write write){
   error.clear();for(int f=0;f<Fields;f++)if(!std::isfinite(recipe[f])||recipe[f]<specs[f].lo||recipe[f]>specs[f].hi){error="Invalid physical profile";return false;}int p=profile,l=layout;if(note<0||note>127||part<0||part>=b.slots){error="Select an active drum and MIDI key";return false;}
@@ -241,6 +197,4 @@ struct Draft {
  }
 };
 struct Audition {int part=0,velocity=112;Recipe recipe;};
-inline Control beaterSpec(int i){constexpr Control list[]={{"Beater mass","beater_mass","g",5,120,28},{"Beater length","beater_length","cm",10,40,25},{"Beater friction","beater_friction","%",0,100,35}};return list[std::clamp(i-beaterFirst,0,2)];}
-struct Beater {double mass=28,length=25,friction=35;};
 }

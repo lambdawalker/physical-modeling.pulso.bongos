@@ -17,7 +17,7 @@ struct Engine {
     // Strike coordinates follow the note channel. A resting hand belongs
     // to a physical drum, like its existing live pressure controller.
     void place(int d,strikeHand::Location p,double rate){
-        if(d>=0&&d<slots(a)&&d!=Campana)voices[d].place(p,a+baseFor(d),rate);
+        if(d>=0&&d<slots(a))voices[d].place(p,a+baseFor(d),rate);
     }
     bool spatialCC(int ch,int cc,int v,double rate){
         auto& aim=aims[ch];
@@ -58,7 +58,6 @@ struct Engine {
     Engine(){
         for(int i=0;i<total;i++)a[i]=spec(i).start;
         studio.options.instrumentOwned=true;dueto::microphones::defaults(studio);
-        for(int i=duetoexec::beaterFirst;i<duetoexec::end;i++)executionData[i-duetoexec::first]=duetoexec::beaterSpec(i).start;
         activate();
     }
     void stopPhrase(){a[phraseMeter]=0;hostPhrase=false;groove=0;a[stepMeter]=0;}
@@ -114,7 +113,7 @@ struct Engine {
         for(int d=0;d<slots(a);d++){
             auto p=a+baseFor(d);
             auto& q=mix[d];
-            double pan=std::clamp(p[Pan]*a[Width]*.0001*(a[Lefty]&&d!=Campana?-1.:1.),-1.,1.);
+            double pan=std::clamp(p[Pan]*a[Width]*.0001*(a[Lefty]?-1.:1.),-1.,1.);
             q.l=std::sqrt(.5-.5*pan);q.r=std::sqrt(.5+.5*pan);
             double axis=std::cos(p[Axis]*sound::pi/180);
             double distance=p[Distance];
@@ -127,22 +126,18 @@ struct Engine {
     void radiate(int b,const float* p,strikeHand::Aim aim){
         auto q=aim.point;
         double x=q.face?q.x/127.:.5,y=q.face?q.y/127.:.5-.5*p[Position]*.01;
-        if(b==Campana){
-            studio.emit(b,pm::acoustic::bell({height(p)*1.27,diameter(p)*1.27,height(p)*.68},q.face,x,y));
-            return;
-        }
         studio.emit(b,pm::acoustic::drum(diameter(p)*1.27,height(p)*2.54,q.face,x,y));
     }
-    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={},const pm::play::Profile* old=nullptr){
+    void hit(int b,int art,int velocity,double rate,strikeHand::Aim aim={},const pm::play::Profile* old=nullptr,int midi=-1){
         if(b<0||b>=slots(a)||velocity<=0)return;
         auto q=duetoexec::preset(art,b);
         if(old){q.set(duetoexec::Face,(*old)[pm::play::Face]);q.set(duetoexec::X,(*old)[pm::play::X]);q.set(duetoexec::Y,(*old)[pm::play::Y]);q.set(duetoexec::Grip,(*old)[pm::play::Pressure]);q.set(duetoexec::ReleaseTime,(*old)[pm::play::Release]);}
         if(aim.point.face){q.set(duetoexec::Face,aim.point.face-1);q.set(duetoexec::X,aim.point.x);q.set(duetoexec::Y,aim.point.y);}
-        execute(b,q,velocity,rate);
+        execute(b,q,velocity,rate,-1,midi>=0?midi:(art>=0&&art<12?firstNote+b*12+art:-1));
     }
-    void execute(int b,duetoexec::Recipe q,int velocity,double rate,int ch=-1){
+    void execute(int b,duetoexec::Recipe q,int velocity,double rate,int ch=-1,int midi=-1){
         using namespace duetoexec;if(b<0||b>=slots(a)||velocity<=0)return;
-        q.bell=b==Campana;auto& rng=human[b];
+        auto& rng=human[b];
         if(q[Fixed])velocity=int(q[duetoexec::Velocity]);
         velocity=rng.midi(velocity,q[VelocityVar],1);
         if(ch>=0){displacement.select(book().mode());q.set(X,q[X]+displacement.delta(ch,0));q.set(Y,q[Y]+displacement.delta(ch,1));}
@@ -151,7 +146,7 @@ struct Engine {
         if(!q[Action]){
             auto player=studio.perform(b,true);voice.responseModel=studio.emitters[b].response;
             velocity=player.velocity(velocity);q.set(X,q[X]+player.dx);q.set(Y,q[Y]+player.dy);
-            if(!q.bell)q.set(Firmness,q[Firmness]-30*player.soft);
+            q.set(Firmness,q[Firmness]-30*player.soft);
         }
         q.project();float patch[stride];std::copy_n(a+baseFor(b),stride,patch);
         for(int f:{Tune,Decay}){int depth=variationId(b,f);if(depth>=0)patch[f]=rng.apply(patch[f],fields[f].low,fields[f].high,a[depth]);}
@@ -159,12 +154,15 @@ struct Engine {
             if(voice.responseModel.restart)for(auto& mode:voice.m)mode.x=mode.y=0;
             voice.outputGain=sound::gain(rng.apply(patch[Volume],fields[Volume].low,fields[Volume].high,a[baseFor(b)+VVolume])-patch[Volume]);
         }
-        Beater beater{getParameterValue(BeaterMass),getParameterValue(BeaterLength),getParameterValue(BeaterFriction)};
-        voice.strikeResolved(patch,a,q,velocity,rate,beater);
+        voice.strikeResolved(patch,a,q,velocity,rate);
         if(!q[Action]){
             radiate(b,patch,voice.strikePoint);
-            int serial=(int(a[playedMeter])/4+1)%65536;a[playedMeter]=float(4*serial+1+b);
-            if(b!=Campana&&studio.options.linked()&&a[Coupling]>0)voices[1-b].wake(a+baseFor(1-b),a,rate);
+            // Eight bits hold MIDI + 1, fourteen hold the serial, and two hold
+            // the part + 1. The packed feedback remains exact in a float.
+            const unsigned serial=(unsigned(a[playedMeter])/4+1)&0x3fff;
+            const unsigned note=midi>=0&&midi<=127?unsigned(midi+1):0;
+            a[playedMeter]=float((note<<16)|(serial<<2)|unsigned(b+1));
+            if(studio.options.linked()&&a[Coupling]>0)voices[1-b].wake(a+baseFor(1-b),a,rate);
         }
     }
     void bridge(){
@@ -265,22 +263,20 @@ struct Engine {
                     else if(!r.silent()&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
                 }
                 else if(s==144&&v){
-                    if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){hit(k==56?Campana:k-60,Open,v,rate,aims[ch]);continue;}
+                    if(ch==9&&a[GMMode]&&(k==60||k==61)){hit(k-60,Open,v,rate,aims[ch]);continue;}
                     auto r=book().route(k);
                     if(r.silent())continue;
                     if(r.assigned()){
-                        execute(r.part,book().recipe(r.index,r.part),v,rate,ch);
+                        execute(r.part,book().recipe(r.index,r.part),v,rate,ch,k);
                         continue;
                     }
-                    if(ch==9&&a[GMMode]&&(k==60||k==61||k==56)){
-                        hit(k==56?Campana:k-60,Open,v,rate,aims[ch]);
-                    }else if(k>=phraseNote&&k<firstNote){
+                    if(k>=phraseNote&&k<phraseNote+int(std::size(grooves))){
                         a[phraseMeter]=k-phraseNote+1;groove=0;phraseVelocity=v/110.f;
                         hostPhrase=playing&&hostBpm>0&&a[ClockMode]!=1;
                         update(t);
                     }else if(k>=firstNote&&k<firstNote+phraseBase){
                         int d=(k-firstNote)/12,art=(k-firstNote)%12;
-                        hit(d,art?art:selectedAction(a,d),v,rate,aims[ch]);
+                        hit(d,art?art:selectedAction(a,d),v,rate,aims[ch],nullptr,k);
                     }else if(Gestures::drum(ch)&&Gestures::direct(k)){
                         hit(ch,k,v,rate,aims[ch]);
                     }else if(k>=24&&k<=28&&ch<maxSlots)hit(ch,k==27?Open:k==28?LeftOpen:MutedSlap+k-24,v,rate,aims[ch]);
@@ -329,7 +325,7 @@ struct Engine {
             studio.monitor(.5*(l+r+wl+wr));
             if(multi)studio.limit(wl,wr);
             else {l+=wl;r+=wr;studio.limit(l,r);wl=wr=0;}
-            if(multi){out[6][t]=protect(wl);out[7][t]=protect(wr);}
+            if(multi){out[2*maxSlots][t]=protect(wl);out[2*maxSlots+1][t]=protect(wr);}
             else {out[0][t]=protect(l+wl);out[1][t]=protect(r+wr);}
             peak=std::max({peak,std::abs(l+wl),std::abs(r+wr)});
         }

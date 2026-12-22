@@ -11,18 +11,6 @@ inline Step unpack(int x){return x?Step{std::min(x%16,int(strokes-1)),x/16%128,s
 inline Step factoryStep(int pattern,int d,int s,int){
     int t=s%16,bar=s/16;
     if(pattern==2){bar=1-bar;pattern=1;}
-    if(pattern==5){
-        // The player puts the pair down to play a son bell. Open mouth
-        // strokes outline the pulse, short back and body strokes answer.
-        if(d!=Campana)return {};
-        if(t==0||t==8)return {Open,t?105:118};
-        if(t==4||t==12)return {Martillo,t==12?97:84};
-        if(t==6||t==14)return {Bass,89};
-        if(t==(bar?10:2))return {Tip,77};
-        if(bar&&t==15)return {Muffled,61};
-        return {};
-    }
-    if(d==Campana)return {};
     if(pattern==3){
         if(d==Hembra)return t==12||(t==6&&bar)?Step{Open,t==12?103:82}:Step{};
         switch(t){

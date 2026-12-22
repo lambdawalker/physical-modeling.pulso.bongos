@@ -27,9 +27,8 @@ def cc(part, value):
 
 
 pitches = [[757,758,516,595,655,692,729,797,331,632,730,614,820,803,843,594],
-           [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353],
-           [518,452,679,374,489,577]]
-for part, name in enumerate(['Macho','Hembra','Campana']):
+           [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353]]
+for part, name in enumerate(['Macho','Hembra']):
     key = 36 + 12*part
     for index,target in enumerate(pitches[part]):
         plugin._get_parameter(name+' Profile').raw_value = index/(len(pitches[part])-1)
@@ -49,7 +48,9 @@ for part, name in enumerate(['Macho','Hembra','Campana']):
         else:
             assert np.max(abs(x)) < .00001
     print(name, len(hits), 'different strikes and silent choke')
-for trigger in range(30,36):
+for trigger in range(30,35):
     phrase = run([hit(trigger)], 5)
     assert np.max(abs(phrase[160000:204000])) > .002
+for retired in (35, 60):
+    assert not np.any(run([hit(retired)]))
 print('VST3 profile, articulation and two-bar renders passed')

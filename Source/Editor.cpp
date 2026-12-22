@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include <random>
 #include "DistrhoUI.hpp"
 #ifdef PULSO_BROWSER_UI
 #include "studio-panels.hpp"
@@ -106,7 +107,7 @@ class Editor final : public UI {
     bool& threeD=wk.threeD;
     bool& dirty=wk.dirty;
     int active=-1,learning=0,editing=-1;
-    bool held[phraseBase+6]{};
+    bool held[phraseBase+6]{},spaceHeld=false;
     Clock::time_point lastFrame{};
 #ifdef DUETO_PORTABLE_UI
     SoftwareCanvas display;
@@ -182,10 +183,19 @@ class Editor final : public UI {
         if(!focus){endStudio();wk.studioPanel.blur();wk.keyEditor.drag=-1;}
         if(focus)return;
         finish();wk.drag=Workshop::Idle;wk.target=-1;
+        spaceHeld=false;
         std::fill_n(held,std::size(held),false);
         wk.input.cancel();dirty=true;
     }
     bool onKeyboard(const KeyboardEvent& e) override {
+        if(e.key==' '){
+            if(!e.press&&spaceHeld){spaceHeld=false;return true;}
+            if(e.press&&wk.keyEditor.open()&&!wk.keyEditor.editName&&!wk.input.active()&&
+               !(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))){
+                if(spaceHeld)return true;
+                spaceHeld=true;
+            }
+        }
         if(e.press&&!wk.input.active()&&wk.stripVisible()&&
            !(e.mod&(kModifierControl|kModifierAlt|kModifierSuper))&&
            wk.studioPanel.key(pose,threeD,e.key==kKeyHome,

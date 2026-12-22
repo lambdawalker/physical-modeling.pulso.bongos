@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: MIT */
+[data-product="Dueto"] .drum-dice-buttons {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+[data-product="Dueto"] .drum-dice-button {
+  font-family: system-ui, sans-serif;
+  font-size: 21px;
+  line-height: 1;
+  white-space: nowrap;
+}

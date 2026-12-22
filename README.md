@@ -1,16 +1,16 @@
 # Dueto
 
-Physical execution profiles now own playing contact, motion and support-hand pressure. Bongos and campana have separate banks; native and HTML views share draft/save/cancel behavior. See [execution ownership and sound-recall changes](docs/Execution.md).
+Physical execution profiles now own playing contact, motion and support-hand pressure. Macho and Hembra share an execution bank, and native and HTML views share draft/save/cancel behavior. See [execution ownership and sound-recall changes](docs/Execution.md).
 
 **[▶ Play Dueto in your browser](https://lambdawalker.github.io/physical-modeling.pulso.bongos/play/)** · [Download desktop plug-ins](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases/latest)
 
 [Open the Dueto guide](https://lambdawalker.github.io/physical-modeling.pulso.bongos/) · [All Pulso instruments](https://lambdawalker.github.io/physical-modeling.pulso/)
 
-Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **16 pairs of bongos** and **six campanas**. Each hit excites vibrating head, shell or bell modes in real time. No sample library is required.
+Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **16 pairs of bongos**. Each hit excites vibrating head, cavity, and shell modes in real time. No sample library is required.
 
 [Listen to eight bars](Demos/Dueto.wav) · [Get the MIDI](Demos/Dueto.mid) · [Compare four pairs](Demos/Pairs.wav) · [Hear the strokes](Demos/Strokes.wav) · [Player guide](Source/standalone/PLAY.txt) · [Sound model and references](docs/Model.md)
 
-![Dueto with the Studio II pair and Bronze Son bell, surface controls, hand gesture selector and playable keyboard](Screenshots/Viewport.png)
+![Dueto with the Studio II pair, surface controls, hand gesture selector and playable keyboard](Screenshots/Viewport.png)
 
 [Model + I/O and output pairs](#modeling-and-capture) · [Pulso feature guide](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/roadmap.md)
 
@@ -47,9 +47,11 @@ Click the small rectangle above a key to edit it without playing it. Scroll to r
 
 **Studio** starts with the live controls. **Rock**, **Cha-cha**, **Salsa** and **Timba** each suggest a different fingering for C2–B2 (MIDI 36–47). They are editable maps. You supply the rhythm. Changing an assignment affects only the current layout.
 
-Select Macho or Hembra for hand gestures, pressure and release. Campana has a separate bank of bell gestures, grip and release. In **Cha-cha**, A2 plays the mouth of the bell and B2 plays its body.
+Press **Space** in the execution editor to audition the unsaved stroke. The single die varies the selected part. The two dice vary the physical settings of Macho and Hembra by up to 20% from their current values, within the control limits.
 
-**Edit on the 3D model.** With the key editor open, the amber point marks the saved offset before MIDI movement. The teal area shows the variation shape, radii and angle from **Position**. Click or drag on the assigned drum or bell to move the point without playing a note. A new click can select another playable face. A drag stays on the face where it started. Middle-drag to orbit, Shift + middle-drag to pan and scroll to zoom. If the point is hidden, rotate the model to bring it into view. Use **Copy** first to edit just this key.
+Select Macho or Hembra for hand gestures, pressure and release.
+
+**Edit on the 3D model.** With the key editor open, the amber point marks the saved offset before MIDI movement. The teal area shows the variation shape, radii and angle from **Position**. Click or drag on the assigned drum to move the point without playing a note. A new click can select another playable face. A drag stays on the face where it started. Middle-drag to orbit, Shift + middle-drag to pan and scroll to zoom. If the point is hidden, rotate the model to bring it into view. Use **Copy** first to edit just this key.
 
 ![A custom execution projected onto the 3D instrument and its square position map](Screenshots/Execution.png)
 
@@ -75,7 +77,7 @@ Drag a knob up or down. Click its number once to type in the displayed unit. Pre
 
 Drag the amber center up or down to change a value. Drag the teal outer ring to change its variation, or click either number to type. At 0% the ring is off. A depth of 25% on a 0–100 control allows 60 to range from 35 to 85. The engine picks a new value for each strike or movement and leaves the knob at its base setting.
 
-Use Gesture, X, Y and Pressure to the left of the piano. Gesture selects the hand shape. X and Y place the strike. Pressure sets the damping. Set Velocity on Surface, Decay on Play and Microtiming on Groove. The release controls stay independent. Playing Campana replaces these controls with Stroke, X, Y and Grip. Play a bongo to return to its hand controls.
+Use Gesture, X, Y and Pressure to the left of the piano. Gesture selects the hand shape. X and Y place the strike. Pressure sets the damping. Set Velocity on Surface, Decay on Play and Microtiming on Groove. The release controls stay independent.
 
 ### Surface point
 
@@ -91,34 +93,30 @@ Send **CC110** on the drum channel (1–2) before playing the first key of its o
 
 | Dial | Gesture | CC110 | Fixed note | Contact |
 |---|---|---|---|---|
-| 1 | Flat fingers | 0–15 | 16 | Even finger contact, a good starting sound |
-| 2 | Palm | 16–31 | 17 | A wide, soft contact that favors low modes |
-| 3 | Heel | 32–47 | 18 | A compact strike with the base of the palm |
-| 4 | Fingertips | 48–63 | 19 | Narrow, light contact |
-| 5 | Slap | 64–79 | 20 | A sharp attack with a delayed finger snap |
-| 6 | Press | 80–95 | 21 | Reapply pressure to a ringing head without a new attack |
-| 7 | Rub | 96–111 | 22 | A short series of friction pulses controlled by Slide speed |
-| 8 | Thumb | 112–127 | 23 | A rounded thumb contact |
+| 1 | Flat fingers | 0–15 | 16 |
+| 2 | Palm | 16–31 | 17 |
+| 3 | Heel | 32–47 | 18 |
+| 4 | Fingertips | 48–63 | 19 |
+| 5 | Slap | 64–79 | 20 |
+| 6 | Press | 80–95 | 21 |
+| 7 | Rub | 96–111 | 22 |
+| 8 | Thumb | 112–127 | 23 |
 
 **Press** needs a sounding head and some pressure. Try 70% Pressure, a short Hold, a 50 ms Release and zero Final pressure. Play note 16, then note 21 a moment later. A press on a silent drum stays silent.
 
-**Compatibility.** The host parameter *Hand gesture* uses zero to follow the original stroke parameter. The initial open tone is shown as Flat fingers. CC26 recalls a classic stroke with its original placement and damping. Use the gesture arrows or CC110 to resume independent control. Fixed strokes and factory phrases still play as recorded. New kits store gestures and edited steps in version 2 and can load version 1. Surface takes and exported steps use fixed notes, so later selections leave them intact.
+**Compatibility.** The host parameter *Hand gesture* uses zero to follow the original stroke parameter. The initial open tone is shown as Flat fingers. CC26 recalls a classic stroke with its original placement and damping. Use the gesture arrows or CC110 to resume independent control. Fixed strokes and factory phrases still play as recorded. New kits store gestures and edited steps in the two-drum format. Surface takes and exported steps use fixed notes, so later selections leave them intact.
 
 ## Play the surface
 
-Select or play **Campana** and the panel beside the piano switches to **Front**, **Bend**, **Side** and **Strike**. Drag X and Y or click a number to type it. Set Velocity on **Surface**. Click **Strike** to play the target or right-click for a muted hit. Play **Macho** or **Hembra** to bring back that drum's hand gestures. Dueto remembers the bell target when you switch back.
-
-Incoming MIDI follows the last hit in this panel while leaving the main editor and typing shortcuts on your selected part. The compact controls share the bell target with **Surface**, where **Stroke** sets the bell articulation and its CC assignment.
+Incoming MIDI follows the last hit in this panel while leaving the main editor and typing shortcuts on your selected part.
 
 Open **Surface** and choose **Head**, **Rim** or **Shell** to focus the camera. Click the instrument or set X, Y and Velocity and press **Strike**. On a head, X runs left to right and Y runs near to far, relative to the drum. The center is (64, 64). Coordinates outside the disk land on its edge. On the rim and shell, X wraps around the drum with the seam at the back and Y runs bottom to top. Drag to orbit without triggering a stroke.
 
 The teal ring marks the target and amber shows a hit. Rotation and Spread turn and separate the four modeled finger contacts. The gesture determines how the hand contacts the selected surface. **Place damper** lets you click a separate point on the head (purple). Click **Aim strike** to return to hitting. Try holding Pressure high and moving Damp X during a ringing hit, then vary hold and release on the Release page. Right-click the placement button to clear the point.
 
-On **Campana**, the three buttons select **Front**, **Bend** and **Side** on the outside of the bell. Y runs from lip (0) to crown (127). To sweep across the fold, move X from 0 to 127 on Side, then Bend, then Front. The shared edges meet at the same sound. Right-click to mute. Grip replaces the resting hand on metal.
-
 | Factory MIDI | Action |
 |---|---|
-| CC104 | 0–42 Head, 43–84 Rim, 85–127 Shell (Front, Bend, Side on Campana) |
+| CC104 | 0–42 Head, 43–84 Rim, 85–127 Shell |
 | CC102, CC103 | Strike X and Y, each 0–127. Any of CC102–104 enables positioning on the note channel. |
 | CC108, CC109 | Finger rotation and spread on the head. Defaults are 64 and 48. |
 | Note On | Velocity sets impact strength. Send coordinates before each note that changes location. |
@@ -132,10 +130,10 @@ Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1
 ## First minute
 
 1. Play **R E Q W R E A W** as eighth notes. R gives you a short accent, E a fingertip, Q an open high tone, W a thumb and A the low answer. Play the E and W notes gently on a velocity-sensitive keyboard.
-2. Press **X** to hear a two-bar martillo. Press **M** for the bell phrase. Some DAWs reserve letter keys. The on-screen piano works there too.
-3. Select **Macho** or **Hembra**, click the profile name and try [Mini Wood or Dandy Nine](Screenshots/Profiles.png). **Pair linked** changes both profiles together in the editor. Unlink to combine heads. A host can automate the two profiles independently. Campana has its own picker.
+2. Press **X** to hear a two-bar martillo. Some DAWs reserve letter keys. The on-screen piano works there too.
+3. Select **Macho** or **Hembra**, click the profile name and try [Mini Wood or Dandy Nine](Screenshots/Profiles.png). **Pair linked** changes both profiles together in the editor. Unlink to combine heads. A host can automate the two profiles independently.
 4. On a bongo, drag the Hand gesture knob and click the gesture name to audition it. Drag the outer ring of a Play control or set it to zero. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
-5. Rotate the view by dragging, zoom with the wheel and click the skins, rims and bell. Right-click for alternate contacts. Drag a mic to change distance and angle. Toggle the cube for pads. Vibration, hands and mics have their own switches.
+5. Rotate the view by dragging, zoom with the wheel and click the skins and rims. Right-click for alternate contacts. Drag a mic to change distance and angle. Toggle the cube for pads. Vibration, hands and mics have their own switches.
 
 ## Install
 
@@ -149,7 +147,7 @@ Open a successful [build on main](https://github.com/lambdawalker/physical-model
 | Windows x64 | Run the unsigned Setup executable. Choose a writable plug-in path scanned by your host. Launch Dueto from the Start menu. The portable ZIP includes its required DLL. |
 | macOS 11+ on Apple silicon or Intel | Open the DMG and run Install Dueto. Choose a VST3 directory. The default is `~/Library/Audio/Plug-Ins/VST3`. The application goes in `~/Applications`. Mac binaries are ad hoc signed and unnotarized. |
 
-Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (macho, hembra, campana and room in By instrument mode). Enable the extra outputs on the instrument track when using Multi. For the standalone, connect MIDI before launch.
+Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (macho, hembra and room in By instrument mode). Enable the extra outputs on the instrument track when using Multi. For the standalone, connect MIDI before launch.
 
 ## Play and sequence
 
@@ -157,33 +155,32 @@ Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (macho, hembra
 |---|---|---|---|
 | Macho · high | 36–47 | 1 | Q W E R T Y U I O P |
 | Hembra · low | 48–59 | 2 | A S D F G H J K L Z |
-| Campana · bell | 60–71 | 3 | Q W E R T Y U I O P with the bell selected |
-| Two-bar triggers | 30–35 | Any | X C V B N M |
+| Two-bar triggers | 30–34 | Any | X C V B N |
 
-The three chromatic ranges work on any channel. Optional General MIDI mode in Library maps channel 10 notes 60, 61 and 56 to open macho, hembra and bell. Note-off lets the part ring. Choke cancels scheduled contacts as well as damping the voice.
+The two chromatic ranges work on any channel. Optional General MIDI mode in Library maps channel 10 notes 60 and 61 to open macho and hembra. Note-off lets the part ring. Choke cancels scheduled contacts as well as damping the voice.
 
-| Classic CC26 index | MIDI key | Bongo | Bell |
-|---|---|---|---|
-| 0 | Range start, follows selector | Open tone | Mouth |
-| 1 | +1 | Thumb | Muted mouth |
-| 2 | +2 | Fingertip | Half mouth |
-| 3 | +3 | Martillo accent | Body |
-| 4 | +4 | Center | Back |
-| 5 | +5 | Muted finger | Muted body |
-| 6 | +6 | Open slap | Muted back |
-| 7 | +7 | Ghost | Dead lip |
-| 8 | +8 | Rim | Edge |
-| 9 | +9 | Choke | Choke |
-| 10 | +10 | Press bend | Glance |
-| 11 | +11 | Flam | Flam |
-| 12 | 24 on part channel | Muted slap | Half body |
-| 13 | 25 on part channel | Shell tap | Shoulder |
-| 14 | 26 on part channel | Finger roll | Roll |
-| 15 | 28 on part channel | Left open | Side tap |
+| Classic CC26 index | MIDI key | Bongo |
+|---|---|---|
+| 0 | Range start, follows selector | Open tone |
+| 1 | +1 | Thumb |
+| 2 | +2 | Fingertip |
+| 3 | +3 | Martillo accent |
+| 4 | +4 | Center |
+| 5 | +5 | Muted finger |
+| 6 | +6 | Open slap |
+| 7 | +7 | Ghost |
+| 8 | +8 | Rim |
+| 9 | +9 | Choke |
+| 10 | +10 | Press bend |
+| 11 | +11 | Flam |
+| 12 | 24 on part channel | Muted slap |
+| 13 | 25 on part channel | Shell tap |
+| 14 | 26 on part channel | Finger roll |
+| 15 | 28 on part channel | Left open |
 
-Note **27** on the part channel always plays open. CC26 uses bands of eight values per classic stroke, starting at 0–7. CC1 controls pressure or grip, CC20–21 position and angle, CC22–25 release duration, delay, final pressure and curve, CC27–29 hand, cup and snap, CC7 level and CC10 pan. CC64 and aftertouch add damping. **Library → MIDI Learn** stores up to 16 assignments. A learned CC works across channels and takes priority over factory mappings.
+Note **27** on the part channel always plays open. CC26 uses bands of eight values per classic stroke, starting at 0–7. CC1 controls thumb pressure, CC20–21 position and angle, CC22–25 release duration, delay, final pressure and curve, CC27–29 hand, cup and snap, CC7 level and CC10 pan. CC64 and aftertouch add damping. **Library → MIDI Learn** stores up to 16 assignments. A learned CC works across channels and takes priority over factory mappings.
 
-The six triggers play **Martillo, Son 2-3, Son 3-2, Bolero, Repique and Campana**. Select a loop or follow DAW transport in Groove. On the [Steps page](Screenshots/Steps.png), click empty cells to add the current stroke and right-click to erase. Adjust the timing and velocity for each hit across 32 sixteenths. An edited pattern plays through Groove. The six trigger notes always call the factory phrases. Export writes a two-bar MIDI file. Preserve channels when importing it. Kits and exports live in `~/.dueto`. Save a kit before loading a factory arrangement from Library.
+The five triggers play **Martillo, Son 2-3, Son 3-2, Bolero and Repique**. Select a loop or follow DAW transport in Groove. On the [Steps page](Screenshots/Steps.png), click empty cells to add the current stroke and right-click to erase. Adjust the timing and velocity for each hit across 32 sixteenths. An edited pattern plays through Groove. The five trigger notes always call the factory phrases. Export writes a two-bar MIDI file. Preserve channels when importing it. Kits and exports live in `~/.dueto`. Save a kit before loading a factory arrangement from Library.
 
 ## Build and verify
 
@@ -216,8 +213,6 @@ After cloning or pulling, run `git submodule update --init --recursive` from thi
 Open **Model + I/O** beside **Mic + FX** in Dueto 1.2.0. Start with the factory map. To compare one control, keep velocity fixed and turn off Player humanization and variation.
 
 - **Compare the heads.** With the room and mic bleed down, hit the macho. Listen to the hembra return as you enable Sympathetic and raise coupling.
-- **Try metal.** Play MIDI 60 while changing Wall in Bodies. Return to the heads for Tension. The bridge couples the two drums and leaves the bell independent.
-- **Inspect the bell.** Set damper Pressure to zero and select Part 3 in Bodies. In Inspect, cycle Mode to compare the approximate bell shape with the membranes on Parts 1 and 2.
 
 **Two hands** enables separate strength, scatter and touch. **Alternate** changes hand choice during quick repetitions. A key's execution profile still selects the gesture. Turning off **Persistence** restarts the struck resonators on the next hit.
 
@@ -230,10 +225,10 @@ Open **Outputs**, leave **Independent outs** on and click the route name. Each n
 | Route | What to connect |
 | --- | --- |
 | One mix | Pair 1 carries the complete mix by default. The standard VST3 and standalone always use stereo. |
-| By instrument | Macho, hembra and campana use pairs 1, 2 and 3. Room uses pair 4. |
-| By mic | A stays on the original part pairs. B uses pairs 5–7 in the same order. Room stays on 4. |
+| By instrument | Macho and hembra use pairs 1 and 2. Room uses pair 3. |
+| By mic | A stays on the original part pairs. B uses pairs 4–5 in the same order. Room stays on 3. |
 
-Select **Live stage** on the current strip to activate B. If the host shows fewer than 7 pairs, rescan Multi and enable the additional returns. To restore the older split layout, select **By instrument**.
+Select **Live stage** on the current strip to activate B. If the host shows fewer than 5 pairs, rescan Multi and enable the additional returns. To restore the older split layout, select **By instrument**.
 
 [Physical model](docs/Model.md) · [Controls and IR formats](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/f1bfca321ae8fd6445d8994f867cba9ade7dd336/docs/Modeling.md) · [Compare takes in Escenario](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/escenario.md#compare-and-listen)
 

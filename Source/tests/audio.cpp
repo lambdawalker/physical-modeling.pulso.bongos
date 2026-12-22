@@ -16,7 +16,7 @@ static double difference(const Samples& x,const Samples& y){double s=0;for(size_
 static Samples note(int part,duetoexec::Recipe q,int id=-1,float value=0,double rate=48000){auto e=std::make_unique<Engine>();if(id>=0)e->setParameterValue(id,value);return render(*e,part,q,rate);}
 int main(){
  using namespace duetoexec;
- for(int part=0;part<3;part++){
+ for(int part=0;part<maxSlots;part++){
   auto q=preset(Open,part);auto baseline=note(part,q);assert(energy(baseline)>1e-5);
   for(int f:{X,Y,duetoexec::Angle,Speed,Follow,Withdraw,Grip}){auto changed=q;changed.set(f,f==X?105:f==Y?64:f==duetoexec::Angle?65:f==Speed?90:f==Follow?60:f==Withdraw?150:80);assert(difference(baseline,note(part,changed))>1e-8);}
   auto damp=q;damp.set(Grip,95);damp.set(ReleaseOn,0);auto dry=note(part,damp);assert(energy(dry)<energy(baseline));
@@ -29,18 +29,14 @@ int main(){
    auto x=render(*e,part,loud,rate,int(rate*.2));assert(energy(x)>0);assert(e->voices[part].maximumForce<=600.00001&&e->voices[part].normalImpulse>=0);
   }
  }
- for(int id:{baseFor(Campana)+Firm,baseFor(Campana)+Span,baseFor(Campana)+Snap,BeaterMass,BeaterLength,BeaterFriction}){
-  auto q=preset(Open,Campana);q.set(Speed,50);auto spec=id>=beaterFirst?beaterSpec(id): ::spec(id);
-  assert(difference(note(Campana,q,id,spec.low),note(Campana,q,id,spec.high))>1e-9);
- }
  // A physical cm/s stroke reaches a rectangular chart boundary after the
  // corresponding surface distance, independent of the other dimension.
- for(int part:{Macho,Campana})for(int direction:{0,90}){
+ for(int part:{Macho,Hembra})for(int direction:{0,90}){
   auto body=std::make_unique<Engine>();const float* patch=body->a+baseFor(part);
-  auto moving=preset(Open,part);moving.set(Face,part==Campana?0:2);moving.set(X,120);moving.set(Y,120);moving.set(XVar,0);moving.set(YVar,0);moving.set(Speed,150);moving.set(Direction,direction);
+  auto moving=preset(Open,part);moving.set(Face,2);moving.set(X,120);moving.set(Y,120);moving.set(XVar,0);moving.set(YVar,0);moving.set(Speed,150);moving.set(Direction,direction);
   body->voices[part].strikeResolved(patch,body->a,moving,110,48000);
   int frames=0;while(body->voices[part].contacting&&frames<5761){body->voices[part].tick(patch,48000);frames++;}
-  double centimetres=part==Campana?(direction?diameter(patch):height(patch)):(direction?height(patch):sound::pi*diameter(patch));
+  double centimetres=direction?height(patch):sound::pi*diameter(patch);
   double expected=(127-120)/127.*centimetres*2.54/150.;
   assert(std::abs(frames/48000.-expected)<3./48000.);
  }
@@ -48,9 +44,9 @@ int main(){
  // impulse count survives; rebound emerges from the same unilateral contact.
  auto e=std::make_unique<Engine>();auto q=preset(Open);auto sound=render(*e,0,q);
  auto old=std::vector<float>(e->a,e->a+total);auto data=std::vector<float>(e->executionData,e->executionData+end-first);
- e->drafts.push({2,105,preset(Open,2)});float l[256]{},r[256]{};float* output[]={l,r};e->run(nullptr,output,256,(Event*)nullptr,0);
+ e->drafts.push({1,105,preset(Open,1)});float l[256]{},r[256]{};float* output[]={l,r};e->run(nullptr,output,256,(Event*)nullptr,0);
  assert(std::equal(old.begin(),old.begin()+ccMeter,e->a));assert(std::equal(data.begin(),data.end(),e->executionData));
- assert(e->voices[2].alive>0);
+ assert(e->voices[1].alive>0);
  // A choke changes the live pressure without injecting a new impact.
  auto choke=preset(Choke);e->execute(0,choke,100,48000);assert(!e->voices[0].contacting);
  for(int i=0;i<2400;i++)e->voices[0].tick(e->a,48000);assert(e->voices[0].grip>.99);
@@ -75,17 +71,17 @@ int main(){
  auto recorded=[](int part,bool side){
   auto engine=std::make_unique<Engine>();engine->studio.options.setup(pm::model::bongo,duetoexec::modelStart);
   assert(engine->studio.options.enabled(pm::model::sources));
-  auto& elevation=engine->studio.slot[part][pm::dsp::studio::elA];assert(elevation==(part==Campana?0:65));
+  if(part<maxSlots)assert(engine->studio.slot[part][pm::dsp::studio::elA]==65);
   if(side)engine->studio.write(pm::dsp::studio::globalCount+part*pm::dsp::studio::localCount+pm::dsp::studio::elA,0);
-  engine->activate();assert(elevation==(side||part==Campana?0:65));
+  engine->activate();if(part<maxSlots)assert(engine->studio.slot[part][pm::dsp::studio::elA]==(side?0:65));
   Samples result;float l[256],r[256];float* out[]={l,r};Event event{0,{144,static_cast<unsigned char>(36+12*part),110}};
   for(int block=0;block<32;block++){engine->run(nullptr,out,256,&event,block?0:1,48000);result.insert(result.end(),l,l+256);}
   return result;
  };
  assert(difference(recorded(Macho,false),recorded(Macho,true))>1e-8);
  assert(difference(recorded(Hembra,false),recorded(Hembra,true))>1e-8);
- assert(difference(recorded(Campana,false),recorded(Campana,true))==0);
- // Host routing and all outputs stay finite with concurrent bongo/bell notes.
+ assert(energy(recorded(2,false))==0);
+ // Host routing and all outputs stay finite with concurrent bongo notes.
  auto mix=std::make_unique<Engine>();Event events[]={{0,{144,36,105}},{4,{144,48,117}},{8,{144,60,125}}};mix->run(nullptr,output,256,events,3);
  for(int i=0;i<256;i++)assert(std::isfinite(l[i])&&std::isfinite(r[i])&&std::abs(l[i])<=1&&std::abs(r[i])<=1);
  std::puts("Dueto physical audio: audible controls, passive contacts, rates, routing and isolated audition passed");
