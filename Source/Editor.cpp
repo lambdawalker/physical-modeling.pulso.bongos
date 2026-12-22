@@ -30,6 +30,15 @@ using MidiDrag = pm::ui::FileDrag;
 #include <sstream>
 #include "ExecutionEditor.hpp"
 
+#ifndef PULSO_BROWSER_UI
+#include <pm/ui/native_workspace.hpp>
+#ifdef DUETO_PORTABLE_UI
+#include <pm/ui/native_software.inc>
+#else
+#include <pm/ui/native_cairo.hpp>
+#endif
+#endif
+
 START_NAMESPACE_DISTRHO
 namespace {
 #include "Patterns.hpp"
@@ -102,6 +111,31 @@ struct CairoPainter final : ui::Painter {
 #endif
 class Editor final : public UI {
     Canvas view() const {return {int(getWidth()),int(getHeight())};}
+#ifndef PULSO_BROWSER_UI
+    pm::ui::NativeWorkspace native{{650,66,470,518},{16,84,628,42},{16,126,628,446},584,42,true};
+#ifdef DUETO_PORTABLE_UI
+    pm::ui::NativeSoftwareBrush nativeOutput;
+#endif
+    void syncNative(){
+        native.setView(view(),wk.stripVisible()&&!wk.studioPanel.open);
+    }
+    void refreshNative(){
+        native.catalog.clear();
+        const int page=wk.page;
+        for(wk.page=0;wk.page<8;++wk.page)for(int i:wk.shown()){
+            auto k=spec(i);
+            if(canonical::retired(i)||!k.name||i==ClockMode||i==Preset||i==custom)continue;
+            int v=i<slotsId?variationId(wk.current,i-wk.base()):-1;
+            if(wk.page==0&&i<slotsId)v=i+VTune-Tune;
+            if(v>=0&&canonical::retired(v))v=-1;
+            pm::ui::NativeControl c{i,v,wk.controller(i),v>=0?wk.controller(v):-1,k.name,Workshop::names[wk.page],{},wk.a[i],k.low,k.high,k.start,v>=0?wk.a[v]:0,wk.units(i)};
+            if(k.choices){c.discrete=true;c.choice=k.choices[int(wk.a[i])];}
+            native.add(std::move(c));
+        }
+        wk.page=page;
+        native.filter();
+    }
+#endif
     Workshop wk;
     Pose& pose=wk.pose;
     bool& threeD=wk.threeD;
@@ -154,6 +188,9 @@ class Editor final : public UI {
             finish();editParameter(i,true);editing=i;
         }
         wk.feedback(i,value);setParameterValue(i,value);
+#ifndef PULSO_BROWSER_UI
+        drag=drag||native.dragActive();
+#endif
         if(!drag)finish();
     }
     void flushContact(){
@@ -180,6 +217,9 @@ class Editor final : public UI {
         sendNote(0,k,velocity);sendNote(0,k,0);
     }
     void uiFocus(bool focus,CrossingMode) override {
+#ifndef PULSO_BROWSER_UI
+        if(!focus){finish();native.blur();}
+#endif
         if(!focus){endStudio();wk.studioPanel.blur();wk.keyEditor.drag=-1;}
         if(focus)return;
         finish();wk.drag=Workshop::Idle;wk.target=-1;
@@ -188,6 +228,12 @@ class Editor final : public UI {
         wk.input.cancel();dirty=true;
     }
     bool onKeyboard(const KeyboardEvent& e) override {
+#ifndef PULSO_BROWSER_UI
+        syncNative();
+        const bool find=(e.mod&(kModifierControl|kModifierSuper))&&(e.key=='f'||e.key=='F');
+        const bool modified=e.mod&(kModifierControl|kModifierAlt|kModifierSuper);
+        if(native.routeKey(e.key,e.press,modified,find,wk.input)){repaint();return true;}
+#endif
         if(e.key==' '){
             if(!e.press&&spaceHeld){spaceHeld=false;return true;}
             if(e.press&&wk.keyEditor.open()&&!wk.keyEditor.editName&&!wk.input.active()&&
@@ -230,7 +276,20 @@ class Editor final : public UI {
     }
     bool onMouse(const MouseEvent& e) override {
         pm::ui::DialModifiers modifiers(e.press&&e.button==kMouseButtonLeft&&(e.mod&kModifierShift));
+#ifndef PULSO_BROWSER_UI
+        syncNative();
+        const int px=e.pos.getX(),py=e.pos.getY();
+        if(!e.press&&(native.dragActive()||native.state.handle!=pm::ui::WorkspaceInteraction::Handle::None)){finish();native.release();repaint();return true;}
+        if(e.press){refreshNative();
+            if(native.press(px,py,e.button==kMouseButtonRight,wk.input,[this](int id,float v){write(id,v);},[this](bool all){wk.randomizeDrums(all,[this](int id,float v){write(id,v);});})){repaint();return true;}
+            native.capture(px,py);
+        }
+        const auto [x,y]=native.point(px,py,true);
+        if(!e.press)native.release();
+        if(e.press&&native.visible&&ui::tabs.contains(x,y)){native.state.all=false;native.state.search.clear();}
+#else
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+#endif
         if(wk.studioPanel.mouse(wk.micStrip(),wk.stripVisible(),threeD,x,y,e.press,
                            e.button==kMouseButtonMiddle,e.mod&kModifierShift,e.mod&kModifierControl,
                            [this](int i,float v){writeStudio(i,v);})){
@@ -260,7 +319,15 @@ class Editor final : public UI {
         repaint();return true;
     }
     bool onMotion(const MotionEvent& e) override {
+#ifndef PULSO_BROWSER_UI
+        syncNative();
+        const int px=e.pos.getX(),py=e.pos.getY();
+        if(native.focusedPointer(px,py))repaint();
+        if(native.move(px,py,[this](int id,float v){write(id,v);})){repaint();return true;}
+        const auto [x,y]=native.point(px,py,true);
+#else
         int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+#endif
         if(wk.studioPanel.move(pose,x,y,[this](int i,float v){writeStudio(i,v);})){
             dirty=true;repaint();return true;
         }
@@ -270,31 +337,50 @@ class Editor final : public UI {
         return wk.drag!=Workshop::Idle;
     }
     bool onScroll(const ScrollEvent& e) override {
-        int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());double delta=e.delta.getY()?e.delta.getY():e.delta.getX();
+#ifndef PULSO_BROWSER_UI
+        syncNative();
+        const int px=e.pos.getX(),py=e.pos.getY();
+        refreshNative();
+        if(native.scroll(px,py,e.delta.getY()?e.delta.getY():e.delta.getX(),e.mod&kModifierControl,e.mod&kModifierShift,[this](int id,float v){write(id,v);})){repaint();return true;}
+        const auto [x,y]=native.point(px,py);
+#else
+        int x=view().localX(e.pos.getX()),y=view().localY(e.pos.getY());
+#endif
+        double delta=e.delta.getY()?e.delta.getY():e.delta.getX();
         if(wk.keyEditor.scroll(x,y,delta,e.mod&kModifierControl,e.mod&kModifierShift,wk.book())){dirty=true;repaint();return true;}
-        return wk.wheel(view().localX(e.pos.getX()),view().localY(e.pos.getY()),e.delta.getY()?e.delta.getY():e.delta.getX());
+        return wk.wheel(x,y,e.delta.getY()?e.delta.getY():e.delta.getX());
     }
 #ifdef DUETO_PORTABLE_UI
     void onDisplay() override {
         auto canvas=view();
         if(canvas.w<2||canvas.h<2)return;
+#ifndef PULSO_BROWSER_UI
+        syncNative();refreshNative();
+        const auto raster=native.visible?native.rasterView<Canvas>():canvas;
+        wk.scene(pose);display.paint(raster,wk,pose,active,threeD);
+        if(native.visible)nativeOutput.compose(native,display,wk.input);
+        auto& screen=native.visible?nativeOutput.screen:display.screen;
+#else
         wk.scene(pose);display.paint(canvas,wk,pose,active,threeD);
         auto& screen=display.screen;
+#endif
         glClearColor(17.f/255,19.f/255,21.f/255,1);
         glClear(GL_COLOR_BUFFER_BIT);
         glDisable(GL_BLEND);
         glMatrixMode(GL_PROJECTION);glLoadIdentity();
         glMatrixMode(GL_MODELVIEW);glLoadIdentity();
+#ifndef PULSO_BROWSER_UI
+        glRasterPos2f(native.visible?-1.f:-1.f+2.f*canvas.x()/canvas.w,native.visible?1.f:1.f-2.f*canvas.y()/canvas.h);
+#else
         glRasterPos2f(-1.f+2.f*canvas.x()/canvas.w,1.f-2.f*canvas.y()/canvas.h);
+#endif
         glPixelZoom(1,-1);
         glDrawPixels(screen.w,screen.h,0x80E1 /* BGRA */,GL_UNSIGNED_BYTE,screen.data.data());
         glPixelZoom(1,1);
         wk.fading=wk.moving();dirty=false;lastFrame=Clock::now();
     }
 #else
-    void onCairoDisplay(const CairoGraphicsContext& context) override {
-        auto c=context.handle;
-        auto canvas=view();
+    void paintLegacy(cairo_t* c,Canvas canvas){
         if(canvas.w<2||canvas.h<2)return;
         cairo_save(c);
         CairoPainter g(c);
@@ -333,6 +419,14 @@ class Editor final : public UI {
         wk.fading=wk.moving();dirty=false;lastFrame=Clock::now();
         cairo_restore(c);
     }
+    void onCairoDisplay(const CairoGraphicsContext& context) override {
+#ifndef PULSO_BROWSER_UI
+        syncNative();refreshNative();
+        pm::ui::paintNativeCairo(context.handle,native,wk.input,[this](cairo_t* c,Canvas canvas){paintLegacy(c,canvas);});
+#else
+        paintLegacy(context.handle,view());
+#endif
+    }
 #endif
 public:
 #ifdef PULSO_BROWSER_UI
@@ -343,7 +437,11 @@ public:
     Editor():UI(Canvas::width,Canvas::height){
         wk.studioPanel.options.multi=DISTRHO_PLUGIN_NUM_OUTPUTS>2;
         static_assert(Canvas::width==DISTRHO_UI_DEFAULT_WIDTH&&Canvas::height==DISTRHO_UI_DEFAULT_HEIGHT);
+#ifdef PULSO_BROWSER_UI
         setGeometryConstraints(Canvas::width*3/4,Canvas::height*3/4,true,false,false);
+#else
+        setGeometryConstraints(560,520,false,false,false);
+#endif
         wk.scene(pose);
 #ifndef DUETO_PORTABLE_UI
         renderer.open();
