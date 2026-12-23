@@ -107,34 +107,15 @@ struct CairoPainter final : ui::Painter {
     }
 };
 #endif
+#include "Workspace.inc"
 class Editor final : public UI {
     Canvas view() const {return {int(getWidth()),int(getHeight())};}
-    pm::ui::NativeWorkspace native{{650,66,470,518},{16,84,628,42},{16,126,628,446},584,42,true};
+    pm::ui::NativeWorkspace native=makeWorkspace();
 #ifdef DUETO_PORTABLE_UI
     pm::ui::NativeSoftwareBrush nativeOutput;
 #endif
-    void syncNative(){
-#ifdef PULSO_BROWSER_UI
-        if(pm::ui::browser::sceneOnly){native.setView(view(),false);return;}
-#endif
-        native.setView(view(),wk.stripVisible()&&!wk.studioPanel.open);
-    }
-    void refreshNative(){
-        native.catalog.clear();
-        const int page=wk.page;
-        for(wk.page=0;wk.page<8;++wk.page)for(int i:wk.shown()){
-            auto k=spec(i);
-            if(canonical::retired(i)||!k.name||i==ClockMode||i==Preset||i==custom)continue;
-            int v=i<slotsId?variationId(wk.current,i-wk.base()):-1;
-            if(wk.page==0&&i<slotsId)v=i+VTune-Tune;
-            if(v>=0&&canonical::retired(v))v=-1;
-            pm::ui::NativeControl c{i,v,wk.controller(i),v>=0?wk.controller(v):-1,k.name,Workshop::names[wk.page],{},wk.a[i],k.low,k.high,k.start,v>=0?wk.a[v]:0,wk.units(i)};
-            if(k.choices){c.discrete=true;c.choice=k.choices[int(wk.a[i])];}
-            native.add(std::move(c));
-        }
-        wk.page=page;
-        native.filter();
-    }
+    void syncNative(){configureWorkspace(native,wk,view());}
+    void refreshNative(){populateWorkspace(native,wk);}
     Workshop wk;
     Pose& pose=wk.pose;
     bool& threeD=wk.threeD;
