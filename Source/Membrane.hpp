@@ -22,6 +22,75 @@ inline double shape(int j,double r){
     return a[k]+(a[k+1]-a[k])*(x-k);
 }
 using Mode = pm::dsp::BoundedMembraneMode;
+struct Partial {
+    double hz,t60,soft,hard;
+};
+struct BongoResponse {
+    Partial modes[10];
+    double noiseSoft,noiseHard;
+    double level[10];
+    double velocityGain(int velocity)const{
+        const double position=(std::clamp(velocity,1,127)-1)/14.;
+        const int lower=std::min(8,int(position));
+        return gain(std::lerp(level[lower],level[lower+1],position-lower));
+    }
+};
+// Dry open tones. Each pair is stored Macho first, then Hembra.
+// Frequencies and T60 are in Hz and seconds. Soft and hard are relative
+// drive coefficients, interpolated per strike before adding to a live mode.
+inline constexpr BongoResponse cubaResponse[][2]={
+    { // Set 1
+    {{{371,.385,0.0649,0.0779},{843,.134,0.356,0.349},{814,.27,0.241,0.392},
+      {1236,.205,0.301,0.111},{1318,.235,0.153,0.0445},{828,.085,0.506,0.491},
+      {721,.31,0.0288,0.0374},{1786,.23,0.0424,0.0697},{1651,.155,0.118,0.193},
+      {506,.265,0.053,0.0635}},
+     0.283,0.433,{35.19,34.02,33.88,33.67,35.00,38.23,39.50,39.39,42.23,43.26}},
+    {{{493,.28,0.212,0.976},{314,.254,0.0549,0.395},{461,.215,0.589,3.43},
+      {658,.292,0.323,0.828},{394,.33,0.0317,0.379},{919,.31,0.186,0.228},
+      {289,.235,0.0187,0.381},{1680,.12,0.305,1.17},{1012,.155,0.415,0.8},
+      {312,.055,0.244,6.53}},
+     0.381,3.58,{39.53,34.06,34.07,32.97,33.18,32.29,30.97,29.57,27.98,27.44}},
+    },{ // Set 2
+    {{{371,.355,0.0512,0.0776},{851,.082,0.044,0.044},{886,.185,0.11,0.11},
+      {1275,.22,0.17,0.0802},{1360,.24,0.349,0.0235},{861,.061,1.84,1.79},
+      {760,.285,0.055,0.0831},{1850,.235,0.0366,0.0366},{1651,.19,0.239,0.149},
+      {852,.32,0.354,0.394}},
+     1.33,1.19,{43.43,37.39,38.42,38.11,38.45,39.25,40.21,40.73,40.05,41.85}},
+    {{{521,.235,0.546,2.3},{339,.245,0.0692,0.308},{458,.188,0.522,1.91},
+      {758,.344,0.764,1.24},{395,.216,0.102,0.489},{1055,.24,0.389,0.206},
+      {310,.245,0.0832,0.387},{1360,.23,0.864,1.01},{545,.088,1.87,5.3},
+      {287,.075,0.932,3.91}},
+     0.809,2.96,{34.35,32.14,31.10,30.56,30.38,30.86,28.91,28.08,26.10,25.71}},
+    }
+};
+inline const BongoResponse* responseFor(int profile){
+    const int pair=profile%pairCount,part=profile/pairCount;
+    if(pair==solDeCuba)return &cubaResponse[0][part];
+    if(pair==solDeCuba2)return &cubaResponse[1][part];
+    return nullptr;
+}
+
+// Surface texture follows the force change during compression and rebound.
+// The difference between adjacent low-pass stages rejects DC and limits hiss.
+struct SkinNoise {
+    double level=0,fast=0,slow=0,attackDecay=0,skinDecay=0,pole=0;
+    double stage1=0,stage2=0,stage3=0;
+    void start(double rate,double gain){
+        level=.001*gain*std::sqrt(rate/48000.);
+        attackDecay=std::exp(-1/(.002*rate));
+        skinDecay=std::exp(-1/(.036*rate));
+        pole=1-std::exp(-2*pi*2430/rate);
+        fast=slow=stage1=stage2=stage3=0;
+    }
+    double tick(double noise,double change,double slide){
+        fast=std::max(fast*attackDecay,change);
+        slow=std::max(slow*skinDecay,change);
+        stage1+=pole*(noise-stage1);
+        stage2+=pole*(stage1-stage2);
+        stage3+=pole*(stage2-stage3);
+        return (stage2-stage3)*(fast+.095*slow+.005*slide)*level;
+    }
+};
 struct Voice {
     pm::model::Emission radiation;
     pm::model::Response responseModel;
@@ -34,6 +103,9 @@ struct Voice {
     int age=0,alive=0;
     double f0=0,tail=0,air=0,motion=0,grip=0,contact=.5,at=0,aftertouch=0;
     double envelopeStart=0,contactAge=0,outputGain=1,env=0,stretch=0,tight=0;
+    const BongoResponse* reference=nullptr;
+    double drive[N]{};
+    SkinNoise texture;
     double chartXcm=20,chartYcm=20,maximumForce=0,normalImpulse=0,friction=.35;
     bool left=false,contacting=false;
     struct Pad {pm::engines::strike::Contact normal;double area=.2,share=1;};
@@ -77,6 +149,13 @@ struct Voice {
             if(j==3)hz=d.companion*f0/d.open*(1.+.00082*(p[Rigidity]-25));
             if(j>3)hz*=1+imbalance*.29*std::sin(double(j)*2.7);
             double decay=tail*(j==0?.64*(.65+.43*port):j==1?1.05:j==2?.74:j==3?.90:.64/std::pow(r,1.19));
+            if(reference&&j<int(std::size(reference->modes))){
+                const auto& partial=reference->modes[j];
+                hz=partial.hz*f0/d.open;
+                if(j==2)hz*=1.+imbalance-.00088*12;
+                if(j>=3)hz*=1.+.00082*(p[Rigidity]-25);
+                decay=partial.t60*tail/d.decay;
+            }
             m[j].tune(hz,decay,rate,handLoss(j,p));
         }
         m[16].tune(cavity,tail*(.17+.23*port),rate,72);
@@ -106,6 +185,18 @@ struct Voice {
         strikeHand::Aim aim;aim.point={strikeHand::Area(1+int(q[Face])),uint8_t(q[X]),uint8_t(q[Y])};
         aim.turn=int(q[duetoexec::Angle]*127/75);aim.spread=int(q[Spread]*1.27);strikePoint=aim;
         left=q[Side]?q[Side]==1:(!(count&1))!=bool(a[Lefty]);
+        const int profile=int(p[Profile]);
+        reference=responseFor(profile);
+        if(reference){
+            const double strength=limit(velocity/127.),level=reference->velocityGain(velocity);
+            std::fill_n(drive,16,.22*level);
+            std::fill(drive+16,drive+N,.04*level);
+            for(std::size_t j=0;j<std::size(reference->modes);++j){
+                const auto& partial=reference->modes[j];
+                drive[j]=level*std::lerp(partial.soft,partial.hard,strength);
+            }
+            texture.start(rate,level*std::lerp(reference->noiseSoft,reference->noiseHard,strength));
+        }
         f0=pitch(p);tail=model(p).decay*p[Decay]*.01;
         tail*=skin(p)==Thick?.93:skin(p)==Fibre?1.12:1.;
         tune(p,a,rate);age=0;alive=int(rate*std::clamp(1.7*tail+.6,1.,5.));
@@ -127,7 +218,16 @@ struct Voice {
             for(int j=0;j<N;j++){
                 double w=0;
                 if(j<16&&!q[Face]){
-                    auto coupling=[&](double pos,double phi){return shape(j,pos)*(j==2?std::sin(phi)*.44:j==3?.85+.12*std::cos(2*phi):std::cos(modes[j].m*phi+.14*modes[j].m));};
+                    auto coupling=[&](double pos,double phi){
+                        double angular=std::cos(modes[j].m*phi+.14*modes[j].m);
+                        if(j==2)angular=std::sin(phi)*.44;
+                        if(j==3)angular=.85+.12*std::cos(2*phi);
+                        // The short Macho attack lobe faces the playing edge.
+                        // Align it with the open stroke so normal finger scatter
+                        // does not consistently boost hits away from that point.
+                        if(reference&&profile<pairCount&&j==5)angular=.68*std::cos(3*(phi-.065));
+                        return shape(j,pos)*angular;
+                    };
                     double base=pads.project(coupling),blur=std::exp(-.013*pad.area*modes[j].root*modes[j].root);
                     double fit=j==0?.65:j<3?1.18:j==3?1.02*model(p).edge:.98/std::pow(modes[j].root/3.83,1.2);
                     auto shifted=local;shifted.point.x=std::min(127,int(point.x)+1);strikeHand::Fingers px(shifted,pad.area);
@@ -144,13 +244,15 @@ struct Voice {
     }
     void wake(const float* p,const float* a,double rate){
         if(alive)return;
+        const int profile=int(p[Profile]);
+        reference=responseFor(profile);
         grip=stretch=0;f0=pitch(p);tail=model(p).decay*p[Decay]*.01;contact=.5;tune(p,a,rate);alive=int(rate*std::max(.55,tail));age=int(rate);
     }
     double tick(const float*,double rate){
         if(!alive)return 0;
         using namespace duetoexec;
         at+=1/rate;grip=execution.pressure(at*1000,envelopeStart);
-        double pressure=limit(grip+aftertouch),loss=pressure*std::sqrt(pressure),bend=stretch+.08*pressure;
+        double pressure=limit(grip+aftertouch),loss=pressure*std::sqrt(pressure),bend=(reference?.16:1.)*stretch+.08*pressure;
         stretch*=tight;double transient=0;
         if(contacting){
             double distance=execution[Speed]*contactAge*127,angle=execution[Direction]*pi/180;
@@ -159,22 +261,31 @@ struct Voice {
             double load=0,acc=execution[Follow]-(contactAge*1000>=execution[WithdrawAfter]?execution[Withdraw]:0);
             for(int k=0;k<2;k++){
                 double force=contacts[k].normal.tick(1/rate,acc,contacting);load+=force;
-                for(int j=0;j<N;j++)m[j].y-=std::clamp(projection[k][j]+gradientX[k][j]*dx+gradientY[k][j]*dy,-2.,2.)*force*(8/rate);
+                for(int j=0;j<N;j++){
+                    const double weight=projection[k][j]+gradientX[k][j]*dx+gradientY[k][j]*dy;
+                    m[j].y-=std::clamp(weight,-2.,2.)*force*(8/rate)*(reference?drive[j]:1.);
+                }
             }
             maximumForce=std::max(maximumForce,load);normalImpulse+=load/rate;
-            transient=randSigned()*(load*execution[Speed]*friction*.00013+std::abs(load-env)*.00045);
+            const double change=std::abs(load-env),slide=load*execution[Speed]*friction;
+            transient=reference?texture.tick(randSigned(),change,slide):randSigned()*(slide*.00013+change*.00045);
             env=load;stretch=std::max(stretch,std::min(.08,load*.0002));
             contactAge+=1/rate;if(contactAge>=.12){contacting=false;env=0;}
         }
+
         double x=transient;radiation={transient,0,0,0};
         for(int j=0;j<N;j++){
             auto& mode=m[j];responseModel.rotate(mode.x,mode.y,j,-mode.s);
-            double part=mode.tick(loss,j<16?std::min(.35,bend):0);x+=part;
+            double part=mode.tick(loss,j<16?std::min(.35,bend):0);
+            // Velocity pickup suppresses quasi-static displacement under the hand.
+            if(reference&&j<16)part=-mode.y;
+            x+=part;
             if(!j)radiation.port+=part;else if(j<16)radiation.body+=part;else radiation.shell+=part;
         }
         motion=std::max(motion*(1-32/rate),std::abs(x));
         if(!--alive){for(auto& q:m)q.x=q.y=0;motion=0;}
-        ++age;radiation=radiation.scaled(outputGain);return x*outputGain;
+        ++age;
+        radiation=radiation.scaled(outputGain);return x*outputGain;
     }
 };
 }

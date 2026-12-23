@@ -80,8 +80,8 @@ if __name__ == '__main__':
             reference(path)
     else:
         print('part,profile,target_hz,render_hz,render_t60_s')
-        targets = [[757,758,516,595,655,692,729,797,331,632,730,614,820,803,843,594],
-                   [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353]]
+        targets = [[757,758,516,595,655,692,729,797,331,632,730,614,820,803,843,594,851],
+                   [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353,758]]
         for part, values in enumerate(targets):
             for i,f in enumerate(values):
                 peak,decay = engine(i,part)

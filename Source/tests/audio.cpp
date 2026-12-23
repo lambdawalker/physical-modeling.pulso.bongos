@@ -84,5 +84,37 @@ int main(){
  // Host routing and all outputs stay finite with concurrent bongo notes.
  auto mix=std::make_unique<Engine>();Event events[]={{0,{144,36,105}},{4,{144,48,117}},{8,{144,60,125}}};mix->run(nullptr,output,256,events,3);
  for(int i=0;i<256;i++)assert(std::isfinite(l[i])&&std::isfinite(r[i])&&std::abs(l[i])<=1&&std::abs(r[i])<=1);
+ // Check the dry pairs through the plugin mic path. Compare both the
+ // 120 ms level and the 90-150 ms ring against independent reference hits.
+ struct Target {int pair,part,note;double level,late;};
+ const Target targets[]={
+  {solDeCuba,Macho,36,-19.65,-46.92},{solDeCuba,Hembra,48,-19.64,-38.77},
+  {solDeCuba2,Macho,36,-19.55,-47.99},{solDeCuba2,Hembra,48,-22.05,-38.32}
+ };
+ for(auto t:targets){
+  double previous=-100;
+  for(int velocity:{29,71,127}){
+   auto fitted=std::make_unique<Engine>();
+   fitted->studio.options.setup(pm::model::bongo,duetoexec::modelStart);
+   int id=baseFor(t.part)+Profile;
+   assert(fitted->a[id]==profileBase(t.part)+solDeCuba);
+   fitted->setParameterValue(id,profileBase(t.part)+t.pair);
+   fitted->activate();
+   float left[7200]{},right[7200]{};float* stereo[]={left,right};
+   Event event{0,{144,static_cast<unsigned char>(t.note),static_cast<unsigned char>(velocity)}};
+   fitted->run(nullptr,stereo,std::size(left),&event,1);
+   auto rms=[&](int start,int stop){
+    double sum=0;
+    for(int i=start;i<stop;++i)sum+=left[i]*left[i]+right[i]*right[i];
+    return 10*std::log10(sum/(2*(stop-start)));
+   };
+   const double level=rms(0,5760);
+   assert(level>previous);previous=level;
+   if(velocity==127){
+    assert(std::abs(level-t.level)<1.0);
+    assert(std::abs(rms(4320,7200)-t.late)<3.0);
+   }
+  }
+ }
  std::puts("Dueto physical audio: audible controls, passive contacts, rates, routing and isolated audition passed");
 }

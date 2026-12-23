@@ -6,7 +6,9 @@ Physical execution profiles now own playing contact, motion and support-hand pre
 
 [Open the Dueto guide](https://lambdawalker.github.io/physical-modeling.pulso.bongos/) · [All Pulso instruments](https://lambdawalker.github.io/physical-modeling.pulso/)
 
-Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **16 pairs of bongos**. Each hit excites vibrating head, cavity, and shell modes in real time. No sample library is required.
+Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **17 pairs of bongos**. Each hit excites vibrating head, cavity, and shell modes in real time. No sample library is required.
+
+New instances start with the **Sol de Cuba 1** Macho and Hembra. Open **Library** and choose **Sol de Cuba 2** to hear a brighter pair with a longer high ring on the low drum. Play Q and A to compare open tones. For a mixed pair, turn off **Pair linked** and choose a body for each drum. **Studio II** remains available in Library.
 
 [Listen to eight bars](Demos/Dueto.wav) · [Get the MIDI](Demos/Dueto.mid) · [Compare four pairs](Demos/Pairs.wav) · [Hear the strokes](Demos/Strokes.wav) · [Player guide](Source/standalone/PLAY.txt) · [Sound model and references](docs/Model.md)
 

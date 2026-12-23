@@ -140,7 +140,7 @@ constexpr int grid(int d,int step){return gridStart+32*d+step;}
 constexpr int slotOf(int i){return i<slotsId?i/stride:-1;}
 constexpr bool meter(int i){return (i>=ccMeter&&i<gestureStart)||(i<slotsId&&i%stride>=Hit);}
 constexpr int defaultPan[]={-25,28,6};
-inline Control spec(int i){
+inline Control spec(int i,int pair=solDeCuba){
     if(i>=Executions::first)return {"Execution","execution","",0,float(Executions::high(i)),0,nullptr,true};
     if(i>=Depths::route)return {"Point shape","point_shape","",0,1,0,areaShapes};
     if(Depths::depth(i))return {"Variation","depth","%",0,100,0};
@@ -154,16 +154,26 @@ inline Control spec(int i){
     if(i<slotsId){
         int b=i/stride,f=i%stride;auto k=fields[f];
         if(f==Profile){
-            k.start=k.low=profileBase(b);k.high=k.low+profileCount(b)-1;
+            k.low=profileBase(b);k.start=k.low+pair;k.high=k.low+profileCount(b)-1;
         }
         if(f==Pan)k.start=defaultPan[b];
+        if(pair==solDeCuba||pair==solDeCuba2){
+            if(f==Pan||f==VTune||f==VDecay||f==VVolume)k.start=0;
+        }
         return k;
     }
-    if(i<globalEnd)return globals[i-slotsId];
+    if(i<globalEnd){
+        auto k=globals[i-slotsId];
+        if((pair==solDeCuba||pair==solDeCuba2)&&(i==Coupling||i==Room))k.start=0;
+        return k;
+    }
     if(i<mapStart)return {"Pattern cell","cell","",0,131071,0,nullptr,true};
     if(i<ccMeter)return {"CC mapping","mapping","",0,131071,0,nullptr,true};
     return {"Feedback","meter","",0,16777215,0};
 }
+// DPF stores plain parameter values in sessions. Keep the Hembra bank at
+// its original host offset even when the internal Macho table grows.
+constexpr int hostOffset(int i){return i==baseFor(Hembra)+Profile?profileBase(Hembra)-16:0;}
 inline bool discrete(int i){auto k=spec(i);return k.integer||k.choices;}
 inline float clean(int i,float v){
     auto k=spec(i);

@@ -33,7 +33,7 @@ export async function mountHtmlEditor(plugin,root,options={}){
    root.querySelector('.instrument-header').append(diceButtons);
    return {...editor,dispose(){diceButtons.remove();editor.dispose();}};
   },
-  mountWorkbench:(host,opts)=>mountWorkbench(host,opts,{product:'dueto',storageDir:'.dueto',stepsPerSlot:32,stepsPerBar:16,factoryKits:[{id:8,label:'Sol de Cuba'},{id:9,label:'Studio II'}],libraryActions:[{id:6,label:'Toggle left-handed'},{id:7,label:'Toggle GM channel 10'}],midiActions:[{id:10,action:61,label:'Record surface MIDI',active:'surfaceRecording',activeLabel:'Finish surface MIDI',download:{property:'pulsoSurfaceDownload',filename:'dueto-surface.mid',type:'audio/midi'}}]})
+  mountWorkbench:(host,opts)=>mountWorkbench(host,opts,{product:'dueto',storageDir:'.dueto',stepsPerSlot:32,stepsPerBar:16,factoryKits:[{id:8,label:'Sol de Cuba 1'},{id:11,label:'Sol de Cuba 2'},{id:9,label:'Studio II'}],libraryActions:[{id:6,label:'Toggle left-handed'},{id:7,label:'Toggle GM channel 10'}],midiActions:[{id:10,action:61,label:'Record surface MIDI',active:'surfaceRecording',activeLabel:'Finish surface MIDI',download:{property:'pulsoSurfaceDownload',filename:'dueto-surface.mid',type:'audio/midi'}}]})
  });
 }
 

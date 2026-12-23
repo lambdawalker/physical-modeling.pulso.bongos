@@ -41,14 +41,16 @@ constexpr Rect cell(int j,int b){return {702+24*j,200+b*53,22,48};}
 constexpr Rect stepButton(int i){return {674+140*(i%3),133+(i/3)*253,136,32};}
 constexpr Rect stepControl(int j){return {760,428+46*j,183,44};}
 constexpr Rect audition{675,523,200,36},exportMidi{884,523,206,36};
-constexpr Rect libraryRow(int j){return {674,131+36*j,416,32};}
-constexpr Rect choice(int i){return {28+i/8*538,119+i%8*55,524,49};}
+// Keep existing kit action IDs while grouping both Cuba pairs together.
+constexpr int libraryActions[]={0,1,2,3,4,5,6,7,8,11,9,10};
+constexpr Rect libraryRow(int j){return {674,129+33*j,416,30};}
+constexpr Rect choice(int i){return {28+i/9*538,116+i%9*50,524,46};}
 
 // Display codes follow stored profile IDs, independently of menu ordering.
 constexpr const char* codes[]={
     "STU II","ASP OAK","BARRIO","CLB ABS","CRL GLS","DND 9",
     "GAL ASH","HBR 5","ISL 6","MARIANO","MATADOR","MIN WD",
-    "NGT GLS","PATIO","SOL CUB","SPECTR",
+    "NGT GLS","PATIO","SOL 1","SPECTR","SOL 2",
 };
 static_assert(std::size(codes)==pairCount);
 inline const char* profileCode(int id){return codes[id%pairCount];}

@@ -27,15 +27,13 @@ template<class Write>void kit(int j,Write write){
     if(j==6){write(Lefty,1-a[Lefty]);return;}
     if(j==7){write(GMMode,1-a[GMMode]);return;}
     if(j==10){recordSurface();return;}
-    if(j>=8){
-        for(int i=0;i<globalEnd;i++)if(!meter(i))write(i,spec(i).start);
+    if(j==8||j==9||j==11){
+        const int pair=j==8?solDeCuba:j==11?solDeCuba2:0;
+        for(int i=0;i<globalEnd;i++)if(!meter(i))write(i,spec(i,pair).start);
         for(int i=gridStart;i<mapStart;i++)write(i,0);
         for(int i=gestureStart;i<total;i++)write(i,spec(i).start);
         for(int i=duetoexec::first;i<duetoexec::end;i++)write(i,0);
-        if(j==8){
-            write(Profile,14);write(stride+Profile,pairCount+14);
-            message="Sol de Cuba loaded";
-        }else message="Studio II loaded";
+        message=j==8?"Sol de Cuba 1 loaded":j==11?"Sol de Cuba 2 loaded":"Studio II loaded";
         current=0;reveal();return;
     }
     if(j==3){write(FactoryCC,1-a[FactoryCC]);return;}
@@ -43,7 +41,7 @@ template<class Write>void kit(int j,Write write){
     FILE* f=std::fopen(file,j==1?"w":"r");
     if(!f){message="Slot missing or unavailable";return;}
     if(j==1){
-        std::fprintf(f,"DUETO 7\n");
+        std::fprintf(f,"DUETO 8\n");
         for(int i=0;i<ccMeter;i++)std::fprintf(f,"%.9g\n",meter(i)?0:a[i]);
         for(int i=gestureStart;i<total;i++)std::fprintf(f,"%.9g\n",a[i]);
         for(float value:executionData)std::fprintf(f,"%.9g\n",value);
@@ -53,9 +51,14 @@ template<class Write>void kit(int j,Write write){
     std::array<float,total> data{};
     std::array<float,duetoexec::end-duetoexec::first> canonicalData{};
     int version=0;
-    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&version==7;
-    for(int i=0;i<ccMeter&&valid;i++)
-        valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];
+    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&(version==7||version==8);
+    for(int i=0;i<ccMeter&&valid;i++){
+        valid=std::fscanf(f,"%f",&data[i])==1;
+        // Version 7 stored the low drum immediately after 16 high drums.
+        if(version==7&&i==Profile&&data[i]>=16)valid=false;
+        if(version==7&&i==baseFor(Hembra)+Profile)data[i]+=profileBase(Hembra)-16;
+        valid=valid&&clean(i,data[i])==data[i];
+    }
     for(int i=Gestures::total;i<total;i++)data[i]=spec(i).start;
     for(int i=gestureStart;i<total&&valid;i++)
         valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];

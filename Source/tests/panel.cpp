@@ -20,6 +20,39 @@ int main(){
  using namespace duetoexec;
  Workshop p;Brush g;
  auto write=[&](int i,float v){if(i>=first&&i<end)p.executionData[i-first]=duetoexec::clean(i,v);else p.feedback(i,::clean(i,v));};
+ // Both Cuba pairs are reachable in the library and the body chooser.
+ auto checkKit=[&](int pair){
+  for(int part:{Macho,Hembra})assert(p.a[baseFor(part)+Profile]==profileBase(part)+pair);
+ };
+ checkKit(solDeCuba);
+ p.page=9;
+ for(int row:{9,10,8}){
+  auto button=ui::libraryRow(row);
+  p.down(button.cx(),button.cy(),false,-1,write);
+  checkKit(row==9?solDeCuba2:row==10?0:solDeCuba);
+  assert(p.a[Coupling]==(row==10?28:0));
+ }
+ p.page=0;
+ for(int i=0;i<pairCount;i++){
+  auto button=ui::choice(i);
+  assert(button.x>=16&&button.y>=112&&button.x+button.w<=1104&&button.y+button.h<=572);
+  p.picking=true;p.down(button.cx(),button.cy(),false,-1,write);
+  checkKit(order[i]);
+ }
+ p.kit(8,write);
+ // A saved version 7 kit uses plain Hembra IDs from 16 through 31.
+ p.kit(1,write);
+ {
+  std::ifstream file(p.file);std::string line,body;
+  for(int i=-1;std::getline(file,line);i++){
+   if(i==-1)line="DUETO 7";
+   if(i==baseFor(Hembra)+Profile)line="30";
+   body+=line+"\n";
+  }
+  file.close();std::ofstream(p.file)<<body;
+ }
+ p.kit(11,write);checkKit(solDeCuba2);
+ p.kit(2,write);checkKit(solDeCuba);
  auto legacy=std::vector<float>(p.a,p.a+total),extra=std::vector<float>(p.executionData,p.executionData+end-first);
  // The old cap above each key is inert. Both native adapters call editKey
  // only for Ctrl-click, with the original key geometry preserved.

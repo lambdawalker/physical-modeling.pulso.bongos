@@ -26,8 +26,8 @@ def cc(part, value):
     return mido.Message('control_change', channel=part, control=26, value=value)
 
 
-pitches = [[757,758,516,595,655,692,729,797,331,632,730,614,820,803,843,594],
-           [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353]]
+pitches = [[757,758,516,595,655,692,729,797,331,632,730,614,820,803,843,594,851],
+           [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353,758]]
 for part, name in enumerate(['Macho','Hembra']):
     key = 36 + 12*part
     for index,target in enumerate(pitches[part]):

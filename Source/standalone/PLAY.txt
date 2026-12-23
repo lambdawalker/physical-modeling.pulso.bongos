@@ -1,5 +1,9 @@
 Dueto 1.2.0   /   Bongos
 
+Bongo pairs
+Dueto opens with Sol de Cuba 1. Use Library to switch to Sol de Cuba 2
+or Studio II. Press Q and A for the open Macho and Hembra strokes.
+
 Execution profiles
 Click the small rectangle above any key to choose its destination and
 execution. Match the key tip to the selector color. Click the key to play.

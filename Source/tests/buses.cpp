@@ -99,15 +99,22 @@ int main(int argc,char** argv){
         v3_edit_controller_cpp** controller=nullptr;
         bool separate=(*c)->query_interface(c,v3_edit_controller_iid,(void**)&controller)!=0;
         if(separate){assert((*factory)->v1.create_instance(factory,controllerId,v3_edit_controller_iid,(void**)&controller)==0);assert((*controller)->base.initialize(controller,nullptr)==0);}
-        int defaults=0;
+        int defaults=0,profiles=0;
         for(int i=0;i<(*controller)->ctrl.get_parameter_count(controller);i++){
             v3_param_info parameter{};assert((*controller)->ctrl.get_parameter_info(controller,i,&parameter)==0);
             std::string title;for(auto letter:parameter.title){if(!letter)break;title+=char(letter);}
+            if(title=="Macho Profile"||title=="Hembra Profile"){
+                const double base=title=="Macho Profile"?0:16;
+                auto plain=[&](double normalized){return (*controller)->ctrl.normalised_parameter_to_plain(controller,parameter.param_id,normalized);};
+                assert(plain(0)==base&&plain(1)==base+16);
+                assert(plain(parameter.default_normalised_value)==base+14);
+                profiles++;
+            }
             if(title=="Pickup 1 Elevation"||title=="Pickup 2 Elevation"){
                 double value=(*controller)->ctrl.normalised_parameter_to_plain(controller,parameter.param_id,parameter.default_normalised_value);
                 assert(std::abs(value-65)<1e-5);defaults++;
             }
-        }assert(defaults==2);
+        }assert(defaults==2&&profiles==2);
         v3_param_value_queue_cpp incoming{};v3_param_value_queue_cpp* iq=&incoming;
         incoming.queue.get_param_id=[](void*){return inputId;};
         incoming.queue.get_point_count=[](void*){return int32_t(1);};
@@ -128,6 +135,17 @@ int main(int argc,char** argv){
             for(auto& channel:buf)std::fill_n(channel,256,.125f);
             assert(proc.process(audio,&data)==0);data.input_params=nullptr;
         };
+        // Select the second pair by host values, then play both open tones.
+        set("Macho Profile",16);set("Hembra Profile",32);
+        for(int part=0;part<2;++part){
+            double energy=0;
+            for(int j=0;j<100;++j){
+                pitch=j?0:36+part*12;
+                assert(proc.process(audio,&data)==0);
+                for(int side=0;side<2;++side)for(float x:buf[side])energy+=x*x;
+            }
+            assert(std::isfinite(energy)&&energy>1);
+        }
         for(const char* name:{"Macho Mute","Hembra Mute"})set(name,1);
         for(int routing:{0,2}){
             set("Pulso Routing",routing);

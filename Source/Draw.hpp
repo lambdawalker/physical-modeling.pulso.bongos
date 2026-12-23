@@ -202,8 +202,9 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
         snprintf(s,sizeof s,"Kit slot   %d / 8",slot);
         const char* labels[]={s,"Save kit","Load kit",a[FactoryCC]?"Factory controllers   /   On":"Factory controllers   /   Off",
             learn==-1?"MIDI Learn":"Cancel MIDI Learn","Clear MIDI assignments",a[Lefty]?"Left-handed   /   On":"Left-handed   /   Off",
-            a[GMMode]?"GM notes on channel 10   /   On":"GM notes on channel 10   /   Off","Sol de Cuba","Reset to Studio II",take.bpm?"Finish surface MIDI":"Record surface MIDI"};
-        for(int j=0;j<11;j++)g.button(libraryRow(j),labels[j],j==4&&learn!=-1);
+            a[GMMode]?"GM notes on channel 10   /   On":"GM notes on channel 10   /   Off","Sol de Cuba 1","Studio II",take.bpm?"Finish surface MIDI":"Record surface MIDI","Sol de Cuba 2"};
+        static_assert(std::size(labels)==std::size(libraryActions));
+        for(int j=0;j<int(std::size(libraryActions));j++)g.button(libraryRow(j),labels[libraryActions[j]],j==4&&learn!=-1);
         g.text(679,549,message,teal);return;
     }
     if(!page)pm::ui::playGrid(g,input,learn!=-1?"MIDI Learn active":nullptr);

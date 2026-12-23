@@ -22,6 +22,7 @@ int main(int argc,char** argv){
         for(int i:{int(Coupling),int(Accent),int(Drift),int(Fatigue),int(Room),int(ReleaseVar)})engine->setParameterValue(i,0);
 
     }
+    engine->studio.options.setup(pm::model::bongo,duetoexec::modelStart);
     engine->activate();
     std::vector<Event> events;
     unsigned t,s,k,v;

@@ -174,7 +174,7 @@ class Editor final : public UI {
             dirty=true;repaint();return;
         }
         if(i>=total)return;
-        wk.feedback(i,clean(i,value));
+        wk.feedback(i,clean(i,value+hostOffset(i)));
     }
     void finish(){
         if(editing>=0){editParameter(editing,false);editing=-1;}
@@ -187,7 +187,7 @@ class Editor final : public UI {
         if(editing!=i){
             finish();editParameter(i,true);editing=i;
         }
-        wk.feedback(i,value);setParameterValue(i,value);
+        wk.feedback(i,value);setParameterValue(i,value-hostOffset(i));
 #ifndef PULSO_BROWSER_UI
         drag=drag||native.dragActive();
 #endif

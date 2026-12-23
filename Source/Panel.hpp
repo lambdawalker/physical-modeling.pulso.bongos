@@ -583,7 +583,7 @@ struct Workshop {
             return -1;
         }
         if(page==9){
-            for(int j=0;j<11;j++)if(in(libraryRow(j)))kit(j,write);
+            for(int j=0;j<int(std::size(libraryActions));j++)if(in(libraryRow(j)))kit(libraryActions[j],write);
         }
         if(page==8){
             if(in(stepButton(0))){bar=1-bar;step=step%16+16*bar;}

@@ -100,14 +100,15 @@ public:
            (i<slotsId&&i%stride==Art&&Gestures::drum(slotOf(i))))a.hints|=kParameterIsHidden;
         if(canonical::retired(i))a.hints=kParameterIsHidden;
         if(discrete(i))a.hints|=kParameterIsInteger;
-        a.ranges.min=k.low;a.ranges.max=k.high;a.ranges.def=k.start;
+        const int offset=hostOffset(i);
+        a.ranges.min=k.low-offset;a.ranges.max=k.high-offset;a.ranges.def=k.start-offset;
         bool profile=i<slotsId&&i%stride==Profile;
         if(k.choices||profile){
             int n=int(k.high-k.low)+1;
             a.enumValues.count=n;a.enumValues.restrictedMode=true;
             auto* items=new ParameterEnumerationValue[n];a.enumValues.values=items;
             for(int j=0;j<n;j++){
-                items[j].value=j+k.low;items[j].label=profile?drums[j+int(k.low)].name:k.choices[j];
+                items[j].value=j+k.low-offset;items[j].label=profile?drums[j+int(k.low)].name:k.choices[j];
             }
         }
     }
@@ -115,12 +116,12 @@ public:
         if(i>=duetoexec::first)return engine.getParameterValue(i);
         if(i>=modelStart)return engine.studio.options.v[i-modelStart];
         if(i>=fxStart)return engine.studio.get(i-fxStart,fxCount);
-        return engine.getParameterValue(i);}
+        return engine.getParameterValue(i)-hostOffset(i);}
     void setParameterValue(uint32_t i,float v) override{
         if(i>=duetoexec::first){engine.setParameterValue(i,v);return;}
         if(i>=modelStart){if(i<modelStart+pm::model::fields)engine.studio.options.set(i-modelStart,v);return;}
         if(i>=fxStart){engine.studio.set(i-fxStart,v,fxCount);return;}
-        engine.setParameterValue(i,v);}
+        engine.setParameterValue(i,v+hostOffset(i));}
     void activate() override{engine.activate();}
     void run(const float** in,float** out,uint32_t n,const MidiEvent* events,uint32_t count) override{
         // Preserve the original A/room pair indices. In one-mix mode all
@@ -131,7 +132,7 @@ public:
         engine.run(in,out,n,midi.prepare(events,count),count,getSampleRate(),valid?b.beatsPerMinute:0,
             valid?(b.bar-1)*b.beatsPerBar+b.beat-1+b.tick/b.ticksPerBeat:0,pos.playing,engine.studio.options.grouped());
         if(engine.changes.any())for(int i=0;i<total;i++)
-            if(engine.changes[i])requestParameterValueChange(i,engine.a[i]);
+            if(engine.changes[i])requestParameterValueChange(i,engine.a[i]-hostOffset(i));
     }
 };
 Plugin* createPlugin(){return new Dueto;}
