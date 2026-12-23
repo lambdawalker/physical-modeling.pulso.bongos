@@ -8,7 +8,30 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{window.audioProbe={peak:0};const Node=AudioWorkletNode;window.AudioWorkletNode=class extends Node{constructor(...args){super(...args);window.testNode=this;const meter=args[0].createAnalyser();this.connect(meter);const data=new Float32Array(meter.fftSize);setInterval(()=>{meter.getFloatTimeDomainData(data);for(const x of data)window.audioProbe.peak=Math.max(window.audioProbe.peak,Math.abs(x));},10);}};});
+  // Start each audition with a fresh analyser so the previous hit cannot
+  // satisfy it. Retain short transients across slow software-rendered frames.
+  await page.addInitScript(()=>{
+   const Node=AudioWorkletNode;
+   window.AudioWorkletNode=class extends Node{
+    constructor(...args){
+     super(...args);window.testNode=this;
+     let timer,meter;
+     window.resetProbe=()=>{
+      clearInterval(timer);
+      if(meter)this.disconnect(meter);
+      meter=args[0].createAnalyser();meter.fftSize=16384;this.connect(meter);
+      const data=new Float32Array(meter.fftSize);
+      window.audioProbe={peak:0};
+      timer=setInterval(()=>{
+       meter.getFloatTimeDomainData(data);
+       let peak=window.audioProbe.peak;
+       for(const x of data)peak=Math.max(peak,Math.abs(x));
+       window.audioProbe.peak=peak;
+      },10);
+     };
+    }
+   };
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);await page.locator('#start').click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Ready',null,{timeout:60000});
   // Fresh host metadata and engine state agree; a saved elevation of zero
   // remains authored rather than being mistaken for an unset default.
@@ -57,7 +80,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   assert.equal(await modal.locator('.part option').count(),2);assert.deepEqual(await saved(),original);
   // Scene playback must dispatch the unsaved Hembra draft, even while the main
   // panel still selects Macho. Observe the real state message and audio node.
-  await change('Hand angle',54);await page.evaluate(()=>{window.draftPreviews=[];const node=window.testNode,send=node.editorRequest.bind(node);node.editorRequest=(method,payload)=>{if(method==='state'&&payload.key==='executionPreview')window.draftPreviews.push(payload.value);return send(method,payload);};window.audioProbe.peak=0;});
+  await change('Hand angle',54);await page.evaluate(()=>{window.draftPreviews=[];const node=window.testNode,send=node.editorRequest.bind(node);node.editorRequest=(method,payload)=>{if(method==='state'&&payload.key==='executionPreview')window.draftPreviews.push(payload.value);return send(method,payload);};window.resetProbe();});
   await modal.locator('.scene').click();await page.locator('.execution-scene-bar').waitFor({state:'visible'});
   const focus=page.locator('.focus-drum');if(await focus.getAttribute('aria-pressed')!=='true')await focus.click();
   const stage=page.locator('.stage-canvas');await stage.scrollIntoViewIfNeeded();const stageBox=await stage.boundingBox();
@@ -67,7 +90,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   await page.mouse.move(stageBox.x+stageBox.width*.5,stageBox.y+stageBox.height*.5);await page.mouse.down({button:'middle'});await page.mouse.move(stageBox.x+stageBox.width*.6,stageBox.y+stageBox.height*.5);await page.mouse.up({button:'middle'});await page.mouse.wheel(0,-100);assert.equal(await page.evaluate(()=>window.draftPreviews.length),1);
   await page.getByRole('button',{name:'Return to profile editor',exact:true}).click();await modal.waitFor({state:'visible'});
   const outline=await modal.locator('.surface-outline').getAttribute('d');await modal.locator('.surface-physical').click();assert.notEqual(await modal.locator('.surface-outline').getAttribute('d'),outline);assert.deepEqual(await saved(),original);await modal.locator('.surface-physical').click();
-  await page.evaluate(()=>window.audioProbe.peak=0);await modal.locator('.surface-map').click({button:'right'});await page.waitForFunction(()=>window.audioProbe.peak>1e-6);assert.deepEqual(await saved(),original);await modal.locator('footer .cancel').click();
+  await page.evaluate(()=>window.resetProbe());await modal.locator('.surface-map').click({button:'right'});await page.waitForFunction(()=>window.audioProbe.peak>1e-6);assert.deepEqual(await saved(),original);await modal.locator('footer .cancel').click();
   await open(36);await change('Palm contact',65);await modal.locator('.save').click();await modal.waitFor({state:'hidden'});await open(48);assert.equal(await field('Palm contact').inputValue(),'65');await modal.locator('footer .cancel').click();
   await open(48);await modal.locator('.profile-mode').click();await modal.locator('.name').fill('Bongo practice');await modal.locator('.layout-mode').click();await modal.locator('.layout-name').fill('Practice');await change('Grip amount',85);await modal.getByRole('checkbox',{name:'Close hand',exact:true}).check();const beforeCurve=await modal.locator('.envelope-line').getAttribute('d');await change('Closing time',100);assert.notEqual(await modal.locator('.envelope-line').getAttribute('d'),beforeCurve);
   const graph=await modal.locator('.envelope-line').getAttribute('d');assert(graph.length>300&&!graph.includes('NaN'));
