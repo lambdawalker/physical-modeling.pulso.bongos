@@ -50,6 +50,7 @@ struct Workshop {
     pm::ui::HandSurface surfaces[maxSlots];
     std::array<float,4> auditionVariation[maxSlots]{}; // X%, Y%, angle, distribution; local only.
     pm::dsp::Performance auditionRandom;
+    pm::ui::SurfacePad dockPad{{22,644,248,134}};
     pm::ui::SurfacePad auditionPad{ui::stage};
     pm::ui::SurfacePad::State auditionState()const{
         auto p=surfaces[current].aim.point;auto& v=auditionVariation[current];
@@ -360,6 +361,7 @@ struct Workshop {
     }
     bool wheel(int x,int y,double v){
         if(picking)return false;
+        if(!keyEditor.open()&&dockPad.scroll(x,y,v,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);})){dirty=true;return true;}
         if(!threeD&&!keyEditor.open()&&auditionPad.scroll(x,y,v,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);})){dirty=true;return true;}
         if(rackSlots.scroll(x,y,v)){dirty=true;return true;}
         if(ui::keyboard.contains(x,y)){
@@ -393,6 +395,7 @@ struct Workshop {
             if(hitTest(x,y)==keyEditor.draft.part&&picked.face&&int(picked.face)-1==keyEditor.dragFace){keyEditor.draft.place(picked.x,picked.y);}dirty=true;return;
         }
         if(!cameraDrag&&keyEditor.move(x,y,book(),write)){dirty=true;return;}
+        if(!keyEditor.open()&&dockPad.move(x,y,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);})){dirty=true;return;}
         if(!threeD&&!keyEditor.open()&&auditionPad.move(x,y,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);})){dirty=true;return;}
         if(drag==PointDrag){editPoint(pointPad.part,x,y,false,write);return;}
         if(drag==Idle){
@@ -436,7 +439,7 @@ struct Workshop {
         return n;
     }
     template<class Write>int up(int x,int y,Write write){
-        keyEditor.drag=-1;auditionPad.up();
+        keyEditor.drag=-1;auditionPad.up();dockPad.up();
         int n=-1;
         if(drag==Rail||drag==Tap||drag==Scroll)move(x,y,write);
         if(drag==Tap&&!moved&&ui::keys.contains(x,y))n=noteAt(downX,downY,write);
@@ -477,6 +480,7 @@ struct Workshop {
             else if(hitTest(x,y)==keyEditor.draft.part&&picked.face){keyEditor.draft.edit(duetoexec::Face,int(picked.face)-1);keyEditor.draft.place(picked.x,picked.y);keyEditor.audition=true;keyEditor.drag=102;keyEditor.dragFace=int(picked.face)-1;}return -1;
         }
         if(keyEditor.down(x,y,reverse,input,book(),write,viewControl)){if(keyEditor.sceneEdit)threeD=true;return -1;}
+        if(!keyEditor.open()&&dockPad.down(x,y,reverse,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);},pm::ui::shiftDialDrag))return -1;
         if(!threeD&&!keyEditor.open()&&auditionPad.down(x,y,reverse,auditionState(),[&](auto event,double value,double other){auditionEdit(event,value,other);},pm::ui::shiftDialDrag))return -1;
         if(pointPad.open&&editPoint(part,x,y,true,write))return -1;
         if(in(profileName)){picking=true;return -1;}
@@ -503,7 +507,6 @@ struct Workshop {
             else {drag=SurfaceDial;target=id;turn={y,float(surfaces[part].value(j))};}
             return true;
         };
-        if(in(articulation)){keyEditor.choose(firstNote+part*12,part);keyEditor.ensure(book());return -1;}
         auto press=[&](pm::ui::Dial dial,int i){
             if(!dial.contains(x,y))return false;
             if(learn==-2){learn=i;message="Move a controller";return true;}
@@ -623,4 +626,3 @@ struct Workshop {
     }
 #include "Draw.hpp"
 };
-
