@@ -2,7 +2,7 @@
 void background(ui::Painter& g,int,bool)const{
     using namespace ui;
     g.fill({0,0,1120,800},backgroundColor);
-    g.frame(viewport,well,12);
+    g.fill(viewport,well);
 }
 pm::ui::PianoLabel pianoLabel(int j)const{
     const auto p=keyboard();
@@ -23,11 +23,8 @@ void piano(ui::Painter& g)const{
     using namespace ui;
     const auto p=keyboard();
     p.paint(g,[&](int j){return pianoLabel(j);},book(),keyEditor.note,current,false);
-    int part=pianoPart();
-    g.frame(articulation,surface,10);g.center({18,642,266,34},parts[part],teal,bold);
-    g.center({18,680,266,36},"Edit execution profile",amber,bold);
-    g.center({18,724,266,30},"Ctrl-click any key to edit",muted,smallBold);
-
+    g.frame(articulation,surface,10);
+    dockPad.paint(g,auditionState());
 }
 void toolbar(ui::Painter& g)const{
     using namespace ui;
@@ -227,4 +224,3 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
         dial.paint(g,input,i,value(i),k.low,k.high,units(i),controller(i),i==base()+ReleaseVar?teal:amber);
     }
 }
-
