@@ -1,6 +1,6 @@
 # Dueto
 
-[Sound benchmark](benchmark/README.md) · [MIDI and profile mapping](benchmark/cases.json)
+[HTML benchmark](benchmark/index.html) · [Sound measurements](benchmark/README.md) · [MIDI and profile mapping](benchmark/cases.json)
 
 Physical execution profiles now own playing contact, motion and support-hand pressure. Macho and Hembra share an execution bank, and native and HTML views share draft/save/cancel behavior. See [execution ownership and sound-recall changes](docs/Execution.md).
 
