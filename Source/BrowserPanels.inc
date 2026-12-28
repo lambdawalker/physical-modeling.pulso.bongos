@@ -37,7 +37,7 @@ void browserPanels(bool catalog){
   EM_ASM({Object.assign(Module.duetoCatalog.work,{transport:String($0),tempo:String($1),pattern:String($2),edited:String($3),seed:String($4),factoryCC:String($5),peak:$6,stepMeter:$7});},ClockMode,Bpm,Preset,custom,Seed,FactoryCC,Peak,stepMeter);
  }
  EM_ASM({Object.assign(Module.duetoLayout,{slot:$0,count:$1,max:$2,profile:$3,catalog:Module.duetoCatalog,studio:Module.pulsoStudio,recording:Module.pulsoRecording,work:{...Module.duetoCatalog.work,slot:$4,step:$5,bar:$6,learn:$7,message:UTF8ToString($8),cells:[]}});},wk.current,slots(wk.a),maxSlots,int(wk.values()[Profile]),wk.slot,wk.step,wk.bar,wk.learn,wk.message);
- EM_ASM({Module.duetoLayout.partNames=(['Macho','Hembra']);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';Module.duetoLayout.work.surfaceRecording=!!$1;},wk.current,wk.take.bpm!=0);
+ EM_ASM({Module.duetoLayout.partNames=([UTF8ToString($2),UTF8ToString($3)]);Module.duetoLayout.profileNote=36+12*$0;Module.duetoLayout.work.partNames=Module.duetoLayout.partNames;Module.duetoLayout.work.product='dueto';Module.duetoLayout.work.surfaceRecording=!!$1;},wk.current,wk.take.bpm!=0,parts[0],parts[1]);
  for(int part=0;part<slots(wk.a);part++){
   int id=int(wk.a[baseFor(part)+Profile]);
   EM_ASM({Module.duetoLayout.slots.push({name:UTF8ToString($0),code:UTF8ToString($1)});},drums[id].name,ui::profileCode(id));

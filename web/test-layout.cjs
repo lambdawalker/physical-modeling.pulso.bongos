@@ -40,9 +40,9 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   const slot=part=>page.locator(`.slot-strip .slot-card[data-slot="${part}"]`);
   assert.equal(await page.locator('.slot-card').count(),2);assert.deepEqual(await page.locator('.slot-card .slot-name').allTextContents(),['SOL 1','SOL 1']);
   assert.equal(await page.locator('.add-drum').isVisible(),false);assert.equal(await page.locator('.remove-drum').isVisible(),false);
-  await page.evaluate(async()=>{const node=window.testNode,meta=await node.editorRequest('presentation'),id=Object.keys(meta).find(id=>meta[id].symbol==='drum2_profile');await node.setParameterValues({[id]:{id,value:17,normalized:false}});});
+  await page.evaluate(async()=>{const node=window.testNode,meta=await node.editorRequest('presentation'),id=Object.keys(meta).find(id=>meta[id].symbol==='drum2_profile');await node.setParameterValues({[id]:{id,value:1,normalized:false}});});
   await page.waitForFunction(()=>document.querySelector('.slot-card[data-slot="1"]').title==='Aspire Oak');assert.equal(await slot(1).locator('.slot-name').textContent(),'ASP OAK');assert.equal(await slot(0).getAttribute('title'),'Sol de Cuba 1');
-  await page.evaluate(async()=>{const node=window.testNode,meta=await node.editorRequest('presentation'),id=Object.keys(meta).find(id=>meta[id].symbol==='drum2_profile');await node.setParameterValues({[id]:{id,value:16,normalized:false}});});await page.waitForFunction(()=>document.querySelector('.slot-card[data-slot="1"]').title==='Studio II');
+  await page.evaluate(async()=>{const node=window.testNode,meta=await node.editorRequest('presentation'),id=Object.keys(meta).find(id=>meta[id].symbol==='drum2_profile');await node.setParameterValues({[id]:{id,value:0,normalized:false}});});await page.waitForFunction(()=>document.querySelector('.slot-card[data-slot="1"]').title==='Studio II');
   for(const command of ['vibration','hands']){const button=page.locator(`[data-command="${command}"]`);assert.equal(await button.getAttribute('aria-pressed'),'true');await button.click();assert.equal(await button.getAttribute('aria-pressed'),'false');await button.click();}
   const tab=name=>page.locator('.instrument-tabs').getByRole('button',{name,exact:true});
   await tab('Studio').click();await page.getByRole('tab',{name:'Bodies',exact:true}).waitFor();
@@ -60,7 +60,7 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   await tab('All').click();for(const query of ['Slap delay','Execution data','Hand gesture','Room send']){await page.getByRole('searchbox').fill(query);assert.equal(await page.locator('.controls-panel .knob').count(),0);}await page.getByRole('searchbox').fill('');
   if(process.env.SCREENSHOT_DIR){fs.mkdirSync(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'Dueto-surfaces-desktop.png'),fullPage:true});}
   await slot(1).click();await page.locator('.focus-drum').click();await page.getByRole('button',{name:'Reset camera',exact:true}).click();
-  if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'Dueto-hembra-focus.png'),fullPage:true});
+  if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'Dueto-macho-focus.png'),fullPage:true});
   await page.locator('.focus-drum').click();await slot(0).click();await page.getByRole('button',{name:'Reset camera',exact:true}).click();
   const modal=page.locator('.execution-editor'),field=name=>modal.getByRole('spinbutton',{name:name+' value',exact:true});
   const open=async note=>{await page.locator(`.piano button[data-midi="${note}"]`).click({modifiers:['Control']});await modal.waitFor({state:'visible'});};
@@ -78,8 +78,8 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+deco
   assert.deepEqual(await modal.locator('.surface-selectors [data-surface]').allTextContents(),['S1','S2','S3']);await modal.locator('[data-surface="1"]').click();assert.equal((await modal.locator('.surface-outline').getAttribute('d')).match(/A/g)?.length,4);await modal.locator('[data-surface="2"]').click();assert.equal((await modal.locator('.surface-outline').getAttribute('d')).includes('A'),false);await modal.locator('[data-surface="0"]').click();
   await change('Palm contact',80);await modal.locator('.part').selectOption('1');assert.equal(await field('Palm contact').inputValue(),'80');
   assert.equal(await modal.locator('.part option').count(),2);assert.deepEqual(await saved(),original);
-  // Scene playback must dispatch the unsaved Hembra draft, even while the main
-  // panel still selects Macho. Observe the real state message and audio node.
+  // Scene playback must dispatch the unsaved Macho draft, even while the main
+  // panel still selects Hembra. Observe the real state message and audio node.
   await change('Hand angle',54);await page.evaluate(()=>{window.draftPreviews=[];const node=window.testNode,send=node.editorRequest.bind(node);node.editorRequest=(method,payload)=>{if(method==='state'&&payload.key==='executionPreview')window.draftPreviews.push(payload.value);return send(method,payload);};window.resetProbe();});
   await modal.locator('.scene').click();await page.locator('.execution-scene-bar').waitFor({state:'visible'});
   const focus=page.locator('.focus-drum');if(await focus.getAttribute('aria-pressed')!=='true')await focus.click();

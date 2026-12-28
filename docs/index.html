@@ -55,15 +55,15 @@ figure{margin:0;min-width:0}figcaption{color:var(--soft);font-size:.88rem;paddin
 <div><a href="../Demos/Dueto.mid" download>Download this MIDI performance</a></div></div>
 </div>
 <figure><a href="../Screenshots/Viewport.png"><img alt="Studio II drums with the strike and variation controls" src="../Screenshots/Viewport.png"></a>
-<figcaption>The macho is on the left. The larger hembra answers on beat four.</figcaption></figure>
+<figcaption>The larger hembra sits on the left and answers on beat four.</figcaption></figure>
 </section>
 <section id="hands">
 <p class="eyebrow">01 &nbsp; / &nbsp; Playing by hand</p>
 <h2>Tap a stroke</h2>
-<p>Play <strong>R E Q W R E A W</strong> as eight even notes. Listen for two dry accents, an open high tone and a low answer.</p>
-<div id="parts" class="row" role="group" aria-label="Choose a part"><button aria-pressed="true">Macho</button><button aria-pressed="false">Hembra</button></div>
+<p>Play <strong>F D A S F D Q S</strong> as eight even notes. Listen for two dry accents, an open high tone and a low answer.</p>
+<div id="parts" class="row" role="group" aria-label="Choose a part"><button aria-pressed="true">Hembra</button><button aria-pressed="false">Macho</button></div>
 <div id="pads" class="pads" role="group" aria-label="Stroke examples"></div>
-<div class="row"><span id="now" role="status" class="label">Macho · channel 1</span><a href="../Demos/Strokes.wav">Hear all 48 examples</a></div>
+<div class="row"><span id="now" role="status" class="label">Hembra · channel 1</span><a href="../Demos/Strokes.wav">Hear all 32 examples</a></div>
 <p>These examples were rendered in Dueto. Each choke follows an open note by 65 ms. The last four keys use the selected part’s MIDI channel. The first key follows the articulation knob in the instrument.</p>
 </section>
 <section class="pair" id="pairs">
@@ -86,14 +86,14 @@ figure{margin:0;min-width:0}figcaption{color:var(--soft);font-size:.88rem;paddin
 </section>
 <section>
 <div><p class="eyebrow">04 &nbsp; / &nbsp; Model + I/O</p><h2>Record both microphones</h2></div>
-<p>Open Dueto Multi and choose Outputs. One mix sends everything to the first stereo pair. Keep Independent outs enabled and click One mix for By instrument. Macho and hembra use pairs 1–2 and Room uses 3. By mic adds B on pairs 4–5. Choose Live stage on a part to activate both microphones.</p>
+<p>Open Dueto Multi and choose Outputs. One mix sends everything to the first stereo pair. Keep Independent outs enabled and click One mix for By instrument. Hembra and macho use pairs 1–2 and Room uses 3. By mic adds B on pairs 4–5. Choose Live stage on a part to activate both microphones.</p>
 <a href="https://lambdawalker.github.io/physical-modeling.pulso.bongos/#recording">Explore the model controls ↗</a>
 </section>
 </main>
 <footer><span>Dueto 1.2.0 &nbsp; / &nbsp; Linux · Windows · macOS</span><a href="https://github.com/lambdawalker/physical-modeling.pulso.bongos#install">Installation and MIDI map ↗</a></footer>
 <script>
 const heads=['Open tone','Thumb','Fingertip','Martillo','Center','Muted finger','Open slap','Ghost','Rim','Choke','Press bend','Flam','Muted slap','Shell tap','Finger roll','Left open']
-const parts=['Macho','Hembra'],keys=['QWERTYUIOP','ASDFGHJKLZ']
+const parts=['Hembra','Macho'],keys=['QWERTYUIOP','ASDFGHJKLZ']
 const now=document.getElementById('now'),pads=document.getElementById('pads')
 const tabs=Array.from(document.querySelectorAll('#parts button'))
 const src='../Demos/Strokes.wav'

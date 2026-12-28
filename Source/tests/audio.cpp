@@ -25,7 +25,7 @@ static void hembraDynamics(){
   for(int v=1;v<=127;++v){
    e->activate();
    float left[5760],right[5760];float* out[]={left,right};
-   Event hit{0,{144,48,static_cast<unsigned char>(v)}};
+   Event hit{0,{144,36,static_cast<unsigned char>(v)}};
    e->run(nullptr,out,std::size(left),&hit,1);
    double power=0;
    for(std::size_t j=0;j<std::size(left);++j)
@@ -114,6 +114,14 @@ int main(){
  assert(difference(recorded(Macho,false),recorded(Macho,true))>1e-8);
  assert(difference(recorded(Hembra,false),recorded(Hembra,true))>1e-8);
  assert(energy(recorded(2,false))==0);
+ // General MIDI keeps its own high/low convention on channel 10.
+ for(int key:{60,61}){
+  auto gm=std::make_unique<Engine>();gm->setParameterValue(GMMode,1);
+  Event event{0,{0x99,static_cast<unsigned char>(key),110}};
+  gm->run(nullptr,output,256,&event,1);
+  assert(gm->voices[key==60?Macho:Hembra].maximumForce>0);
+  assert(gm->voices[key==60?Hembra:Macho].maximumForce==0);
+ }
  // Host routing and all outputs stay finite with concurrent bongo notes.
  auto mix=std::make_unique<Engine>();Event events[]={{0,{144,36,105}},{4,{144,48,117}},{8,{144,60,125}}};mix->run(nullptr,output,256,events,3);
  for(int i=0;i<256;i++)assert(std::isfinite(l[i])&&std::isfinite(r[i])&&std::abs(l[i])<=1&&std::abs(r[i])<=1);
@@ -121,8 +129,8 @@ int main(){
  // 120 ms level and the 90-150 ms ring against independent reference hits.
  struct Target {int pair,part,note;double level,late;};
  const Target targets[]={
-  {solDeCuba,Macho,36,-19.65,-46.92},{solDeCuba,Hembra,48,-19.64,-38.77},
-  {solDeCuba2,Macho,36,-19.55,-47.99},{solDeCuba2,Hembra,48,-22.05,-38.32}
+  {solDeCuba,Macho,48,-19.65,-46.92},{solDeCuba,Hembra,36,-19.64,-38.77},
+  {solDeCuba2,Macho,48,-19.55,-47.99},{solDeCuba2,Hembra,36,-22.05,-38.32}
  };
  for(auto t:targets){
   double previous=-100;

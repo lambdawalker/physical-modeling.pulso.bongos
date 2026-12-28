@@ -1,10 +1,10 @@
 # Listening to Dueto
 
-[Play and install](../README.md) · [Eight-bar performance](../Demos/Dueto.wav) · [MIDI](../Demos/Dueto.mid) · [All 48 strokes](../Demos/Strokes.wav)
+[Play and install](../README.md) · [Eight-bar performance](../Demos/Dueto.wav) · [MIDI](../Demos/Dueto.mid) · [All 32 strokes](../Demos/Strokes.wav)
 
 ## The two hands
 
-The smaller macho and larger hembra have different roles in the basic martillo. Try **R E Q W R E A W** in eighth notes. The accented strokes on beats one and three sound short, the high drum opens on two and the low drum answers on four. The other hand rocks between fingertip and thumb. For background see [CongaPlace’s playing guide](https://mycongaplace.com/cp/instrument/view.php?id_s=2&lang=E) and [Rhythm Notes on martillo](https://rhythmnotes.net/how-to-play-bongo-martillo-salsa-and-other-grooves/).
+The smaller macho and larger hembra have different roles in the basic martillo. Try **F D A S F D Q S** in eighth notes. The accented strokes on beats one and three sound short, the high drum opens on two and the low drum answers on four. The other hand rocks between fingertip and thumb. For background see [CongaPlace’s playing guide](https://mycongaplace.com/cp/instrument/view.php?id_s=2&lang=E) and [Rhythm Notes on martillo](https://rhythmnotes.net/how-to-play-bongo-martillo-salsa-and-other-grooves/).
 
 The Dueto martillo articulation combines an accented finger strike and a planted thumb so you can play the accent with a single key. Use separate Thumb, Fingertip, Open slap and Muted finger notes for other combinations. The five two-bar patterns are original playing examples. The two Son variations put the embellished bar on opposite sides of the phrase.
 
@@ -12,8 +12,8 @@ The Dueto martillo articulation combines an accented finger strike and a planted
 
 ## Listening tests
 
-- Compare [four dry pairs](../Demos/Pairs.wav) in order of Studio II, Coral Glass, Mini Wood and Sol de Cuba. Each plays an open macho followed by an open hembra at velocity 101. Listen for the tonal ring just after the initial attack and the time it takes to fade.
-- [Strokes](../Demos/Strokes.wav) plays one second per articulation, ordered by the selector. The hembra starts at 16 seconds. Each choke follows an open note by 65 ms.
+- Compare [four dry pairs](../Demos/Pairs.wav) in order of Studio II, Coral Glass, Mini Wood and Sol de Cuba. Each plays an open hembra followed by an open macho at velocity 101. Listen for the tonal ring just after the initial attack and the time it takes to fade.
+- [Strokes](../Demos/Strokes.wav) plays one second per articulation, ordered by the selector. The macho starts at 16 seconds. Each choke follows an open note by 65 ms.
 - On Studio II, compare the center with a fingertip near the edge. Raise **Contact area** to average over a wider region of the skin. Change **Lug imbalance** to hear a split resonance. Compare the tail of two open notes with different thumb release times.
 - Choose By instrument in Multi, enable Sympathetic and set room return and mic bleed to zero. Play the macho and listen only to the hembra bus. Raise bridge coupling, then turn it off. This small mechanical transfer is independent of microphone bleed.
 
@@ -47,7 +47,7 @@ The [Woodcraft performance](https://www.youtube.com/watch?v=Q5gd8MwMU5w) and [po
 
 New instances load **Sol de Cuba 1**. Choose **Sol de Cuba 2** in Library for a brighter low drum, or unlink the two slots to mix bodies. Both kits center the drums and start with bridge coupling and tuning, decay and level variation at zero. Finger placement still varies. Loading **Studio II** in Library restores the earlier factory settings.
 
-Each set uses its own open strokes from the dry sampler share. Reference notes 60 and 48 map to Dueto notes 36 and 48 for Macho and Hembra. The original fit used ten velocities, with two takes per velocity for fitting and a third for checking. The recordings supplied acoustic targets only. Dimensions and materials are modeling choices. Other strokes use the same bodies with their own contact recipes.
+Each set uses its own open strokes from the dry sampler share. Reference notes 60 and 48 map to Dueto notes 48 and 36 for Macho and Hembra. The original fit used ten velocities, with two takes per velocity for fitting and a third for checking. The recordings supplied acoustic targets only. Dimensions and materials are modeling choices. Other strokes use the same bodies with their own contact recipes.
 
 The Macho uses fitted frequencies, decay times and soft and hard drive weights for ten of the sixteen head modes. Each contact adds energy according to its position and strength. Using the velocity component of the head motion reduces the low thump from sustained pressure. Changes in contact force excite a filtered burst with short and longer decays. Tangential motion adds friction. The remaining head, air and shell modes still respond to the physical controls.
 
@@ -58,7 +58,7 @@ The Macho uses fitted frequencies, decay times and soft and hard drive weights f
 
 These original calibration figures are mean absolute differences in stereo RMS over the first 120 ms from onset, measured at 48 kHz on isolated strikes with a fresh engine at each velocity. Repeated hits vary with placement. The 150–220 ms tail still differs by about 3 dB on average. Level agreement alone cannot establish a timbre match.
 
-Dueto reads version 7 kits and saves version 8. Existing plain host profile values are preserved. Check profile automation in hosts that store normalized positions because each selector now spans 17 pairs.
+Dueto imports version 7 and 8 kits and saves version 9. Older kits keep each drum’s settings and pattern steps. For earlier DAW projects, swap the two MIDI octaves and check part automation and output routing.
 
 ## Hembra calibration
 

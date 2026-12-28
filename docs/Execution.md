@@ -19,6 +19,6 @@ The two dice buttons vary body settings while leaving execution profiles intact.
 
 ## Two-drum format
 
-The two-drum build changes the parameter layout, kit format, and Multi output count. It uses Macho and Hembra plus a room return and separate B microphone returns. Use new sessions and kits with this build.
+The two-drum build changes the parameter layout, kit format, and Multi output count. Multi routes Hembra first and Macho second, followed by Room and the two B microphone returns in drum order. The Studio map starts Hembra at MIDI 36 and Macho at 48.
 
 Run `scripts/test.sh` to check the physical controls, routing, draft isolation, layout and profile editing, kit recall, and the exported VST3 buses. The browser suite also checks Space audition and the dice button placement.

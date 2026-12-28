@@ -10,7 +10,7 @@ Physical execution profiles now own playing contact, motion and support-hand pre
 
 Play the bongo family as a stereo VST3, a multi-output VST3 or a standalone instrument. Choose from **17 pairs of bongos**. Each hit excites vibrating head, cavity, and shell modes in real time. No sample library is required.
 
-New instances start with the **Sol de Cuba 1** Macho and Hembra. Open **Library** and choose **Sol de Cuba 2** to hear a brighter pair with a longer high ring on the low drum. Play Q and A to compare open tones. For a mixed pair, turn off **Pair linked** and choose a body for each drum. **Studio II** remains available in Library.
+New instances start with the **Sol de Cuba 1** Hembra and Macho. Open **Library** and choose **Sol de Cuba 2** to hear a brighter pair with a longer high ring on the low drum. Press Q for the larger, lower drum on the left and A for the smaller, higher drum on the right. For a mixed pair, turn off **Pair linked** and choose a body for each drum. **Studio II** remains available in Library.
 
 [Compare the revised Hembra tones](Demos/Hembra-AB.wav) · [Listening order and calibration](docs/Model.md#hembra-calibration)
 
@@ -135,7 +135,7 @@ Try CC104 = 0, CC102 = 29, CC103 = 81, then note 36 at velocity 105 on channel 1
 
 ## First minute
 
-1. Play **R E Q W R E A W** as eighth notes. R gives you a short accent, E a fingertip, Q an open high tone, W a thumb and A the low answer. Play the E and W notes gently on a velocity-sensitive keyboard.
+1. Play **F D A S F D Q S** as eighth notes. F gives you a short accent, D a fingertip, A an open high tone, S a thumb and Q the low answer. Play the D and S notes gently on a velocity-sensitive keyboard.
 2. Press **X** to hear a two-bar martillo. Some DAWs reserve letter keys. The on-screen piano works there too.
 3. Select **Macho** or **Hembra**, click the profile name and try [Mini Wood or Dandy Nine](Screenshots/Profiles.png). **Pair linked** changes both profiles together in the editor. Unlink to combine heads. A host can automate the two profiles independently.
 4. On a bongo, drag the Hand gesture knob and click the gesture name to audition it. Drag the outer ring of a Play control or set it to zero. Try thumb pressure at 80%, final pressure at zero and a 45 ms release. Compare 5 and 180 ms of hold. Move CC1 during a hit to take over.
@@ -153,14 +153,14 @@ Open a successful [build on main](https://github.com/lambdawalker/physical-model
 | Windows x64 | Run the unsigned Setup executable. Choose a writable plug-in path scanned by your host. Launch Dueto from the Start menu. The portable ZIP includes its required DLL. |
 | macOS 11+ on Apple silicon or Intel | Open the DMG and run Install Dueto. Choose a VST3 directory. The default is `~/Library/Audio/Plug-Ins/VST3`. The application goes in `~/Applications`. Mac binaries are ad hoc signed and unnotarized. |
 
-Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (macho, hembra and room in By instrument mode). Enable the extra outputs on the instrument track when using Multi. For the standalone, connect MIDI before launch.
+Rescan your DAW for **Dueto** (one stereo mix) or **Dueto Multi** (hembra, macho and room in By instrument mode). Enable the extra outputs on the instrument track when using Multi. For the standalone, connect MIDI before launch.
 
 ## Play and sequence
 
 | Part | MIDI range | Controller channel | Computer keys |
 |---|---|---|---|
-| Macho · high | 36–47 | 1 | Q W E R T Y U I O P |
-| Hembra · low | 48–59 | 2 | A S D F G H J K L Z |
+| Hembra · low | 36–47 | 1 | Q W E R T Y U I O P |
+| Macho · high | 48–59 | 2 | A S D F G H J K L Z |
 | Two-bar triggers | 30–34 | Any | X C V B N |
 
 The two chromatic ranges work on any channel. Optional General MIDI mode in Library maps channel 10 notes 60 and 61 to open macho and hembra. Note-off lets the part ring. Choke cancels scheduled contacts as well as damping the voice.
@@ -231,7 +231,7 @@ Open **Outputs**, leave **Independent outs** on and click the route name. Each n
 | Route | What to connect |
 | --- | --- |
 | One mix | Pair 1 carries the complete mix by default. The standard VST3 and standalone always use stereo. |
-| By instrument | Macho and hembra use pairs 1 and 2. Room uses pair 3. |
+| By instrument | Hembra and macho use pairs 1 and 2. Room uses pair 3. |
 | By mic | A stays on the original part pairs. B uses pairs 4–5 in the same order. Room stays on 3. |
 
 Select **Live stage** on the current strip to activate B. If the host shows fewer than 5 pairs, rescan Multi and enable the additional returns. To restore the older split layout, select **By instrument**.

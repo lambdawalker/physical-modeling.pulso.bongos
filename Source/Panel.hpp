@@ -185,7 +185,6 @@ struct Workshop {
     float value(int i)const{return i>=duetoexec::first&&i<duetoexec::end?executionData[i-duetoexec::first]:a[i];}
     int base()const{return baseFor(current);}
     const float* values()const{return a+base();}
-    int bank()const{return Macho;}
     template<class Write>void loadProfile(int id,Write write){
         write(base()+Profile,id);
         if(a[Linked])
@@ -220,14 +219,14 @@ struct Workshop {
         if(key>='a'&&key<='z')key-=32;
         for(int i=0;i<25;i++)if(letters[i]==int(key)){
             if(i>=20)return phraseBase+i-20;
-            int b=i<10?bank():Hembra;return 12*b+i%10;
+            return keysPerDrum*(i/10)+i%10;
         }
         return -1;
     }
     int shortcut(int n)const{
         if(n>=phraseBase)return 20+n-phraseBase;
         if(n%12>=10)return -1;
-        return n/12==bank()?n%12:n/12==Hembra?10+n%12:-1;
+        return 10*(n/keysPerDrum)+n%keysPerDrum;
     }
     void feedback(int id,float v){
         if(v==a[id])return;

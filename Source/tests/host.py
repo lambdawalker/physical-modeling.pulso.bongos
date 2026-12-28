@@ -28,9 +28,9 @@ def cc(part, value):
 
 pitches = [[757,758,516,595,655,692,729,797,331,632,730,614,820,803,843,594,851],
            [298,299,265,351,351,284,305,289,299,289,304,456,428,431,314,353,758]]
-for part, name in enumerate(['Macho','Hembra']):
+for part, name in enumerate(['Hembra','Macho']):
     key = 36 + 12*part
-    for index,target in enumerate(pitches[part]):
+    for index,target in enumerate(pitches[1-part]):
         plugin._get_parameter(name+' Profile').raw_value = index/(len(pitches[part])-1)
         y = run([hit(key)])
         fft = abs(np.fft.rfft(y[:6250]*np.hanning(6250),48000))

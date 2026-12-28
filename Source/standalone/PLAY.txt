@@ -2,7 +2,7 @@ Dueto 1.2.0   /   Bongos
 
 Bongo pairs
 Dueto opens with Sol de Cuba 1. Use Library to switch to Sol de Cuba 2
-or Studio II. Press Q and A for the open Macho and Hembra strokes.
+or Studio II. Press Q and A for the open Hembra and Macho strokes.
 
 Execution profiles
 Click the small rectangle above any key to choose its destination and
@@ -49,12 +49,12 @@ and Y movement. The teal area stays
 within the current surface. Set one slider to zero to move along a line,
 or both to zero to repeat the same target.
 
-Start with Q for the macho and A for the hembra. Play R E Q W R E A W
+Start with Q for the hembra and A for the macho. Play F D A S F D Q S
 as eight even notes. Let the fingertips and thumb fall more quietly than
 the accents. Press X to hear a two-bar martillo.
 
-  Q W E R T Y U I O P    macho
-  A S D F G H J K L Z    hembra
+  Q W E R T Y U I O P    hembra
+  A S D F G H J K L Z    macho
   X C V B N              Martillo, Son 2-3, Son 3-2, Bolero, Repique
 
 Click a part at the top to edit it. Click the profile name for a list.
@@ -73,7 +73,8 @@ CC26 restores classic strokes. Use CC110 to return to gestures.
 On a bongo, drag the gesture knob and click the gesture name to hear it.
 Incoming MIDI updates the performance panel while you edit either drum.
 
-MIDI 36-47 plays the macho, 48-59 the hembra.
+MIDI 36-47 plays the hembra, 48-59 the macho.
+Use channel 1 for hembra controllers and channel 2 for macho.
 The first key plays the selected gesture. The default is open.
 Offset   Drum
   0      Selected (open tone)
@@ -115,7 +116,7 @@ In Steps, click a blank cell to insert a stroke, right-click to clear it
 and adjust timing or velocity below. Switch bars to reach all 32 steps.
 Choose the internal loop or host sync in Groove. Library saves eight kits.
 MIDI exports and kits are stored in the .dueto folder in your home directory.
-In By instrument mode, Dueto Multi sends stereo pairs 1-3 to macho, hembra and room.
+In By instrument mode, Dueto Multi sends stereo pairs 1-3 to hembra, macho and room.
 
 https://github.com/lambdawalker/physical-modeling.bongos
 
@@ -145,8 +146,8 @@ Press Space in the execution editor to audition the draft. The single die varies
 
 MODEL + I/O
 
-Play the martillo as even eighths. In the factory map use MIDI 39, 38, 36,
-37, 39, 38, 48, 37. Listen for the low hembra answering on beat four. P (45)
+Play the martillo as even eighths. In the factory map use MIDI 51, 50, 48,
+49, 51, 50, 36, 49. Listen for the low hembra answering on beat four. Z (57)
 chokes the macho.
 The bridge couples the two drums.
 
@@ -161,4 +162,4 @@ enable Custom IR and drag IR level vertically. In the VST3 use Import WAV.
 The standalone and regular VST3 mix to stereo. Multi starts on One mix on
 pair 1. In Outputs keep Independent outs on and click the route name.
 
-By instrument combines A and B. Macho and hembra use pairs 1 and 2. Room uses pair 3. By mic adds B on pairs 4 and 5. If B is silent, check its pattern and enable the pair in the host.
+By instrument combines A and B. Hembra and macho use pairs 1 and 2. Room uses pair 3. By mic adds B on pairs 4 and 5. If B is silent, check its pattern and enable the pair in the host.

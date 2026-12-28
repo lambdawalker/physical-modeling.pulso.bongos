@@ -6,8 +6,11 @@
 
 enum ShellMaterial {Oak,Ash,Glass,Hardwood,Resin};
 enum Skin {Hide,Thick,Fibre};
-constexpr int Macho=0,Hembra=1;
-constexpr const char* parts[]={"Macho","Hembra"};
+constexpr int Hembra=0,Macho=1;
+constexpr const char* parts[]={"Hembra","Macho"};
+// Keep the original acoustic table indices and random streams with each
+// drum, independently of its place on the stand and in the MIDI map.
+constexpr int bodyIndex(int part){return part==Hembra?1:0;}
 // The main near-rim resonance and two other strong peaks. A measured
 // overtone can be louder than the perceived pitch. See docs/Model.md.
 struct VoiceFit {float hz,decay,companion,body,edge,tap;};
@@ -67,13 +70,13 @@ struct Drum {
     float companion,body,edge,tap;
     int lugs;
 };
-constexpr int profileBase(int part){return part*pairCount;}
+constexpr int profileBase(int part){return bodyIndex(part)*pairCount;}
 constexpr int profileCount(int){return pairCount;}
 constexpr auto drums=[]{
     std::array<Drum,2*pairCount> result{};
     for(int i=0;i<pairCount;i++)for(int d=0;d<2;d++){
-        auto p=pairs[i];auto v=d?p.hembra:p.macho;
-        result[profileBase(d)+i]={p.name,parts[d],d?p.low:p.high,p.depth,v.hz,v.decay,
+        auto p=pairs[i];auto v=d==Hembra?p.hembra:p.macho;
+        result[profileBase(d)+i]={p.name,parts[d],d==Hembra?p.low:p.high,p.depth,v.hz,v.decay,
             p.flare,p.shell,p.skin,p.rgb,v.companion,v.body,v.edge,v.tap,p.lugs};
     }
     return result;
@@ -97,7 +100,7 @@ constexpr auto order=[]{
     return ids;
 }();
 inline int stepProfile(int id,int step){
-    int d=id/pairCount,start=profileBase(d),n=profileCount(d);
+    int start=id-id%pairCount,n=pairCount;
     int at=int(std::find(order.begin(),order.end(),id)-order.begin())-start;
     return order[start+(at+step+n)%n];
 }

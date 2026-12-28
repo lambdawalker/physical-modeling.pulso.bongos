@@ -37,7 +37,7 @@ public:
     uint32_t getVersion() const override{return d_version(1,2,0);}
 #ifdef DUETO_MULTI
     void initPortGroup(uint32_t i,PortGroup& g) override{
-        const char* names[]={"Macho","Hembra","Room","Mic_B_1","Mic_B_2"};
+        const char* names[]={parts[0],parts[1],"Room","Mic_B_1","Mic_B_2"};
         g.name=g.symbol=names[i];
     }
     void initAudioPort(bool,uint32_t i,AudioPort& p) override{

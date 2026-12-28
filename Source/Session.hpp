@@ -41,7 +41,7 @@ template<class Write>void kit(int j,Write write){
     FILE* f=std::fopen(file,j==1?"w":"r");
     if(!f){message="Slot missing or unavailable";return;}
     if(j==1){
-        std::fprintf(f,"DUETO 8\n");
+        std::fprintf(f,"DUETO 9\n");
         for(int i=0;i<ccMeter;i++)std::fprintf(f,"%.9g\n",meter(i)?0:a[i]);
         for(int i=gestureStart;i<total;i++)std::fprintf(f,"%.9g\n",a[i]);
         for(float value:executionData)std::fprintf(f,"%.9g\n",value);
@@ -51,18 +51,43 @@ template<class Write>void kit(int j,Write write){
     std::array<float,total> data{};
     std::array<float,duetoexec::end-duetoexec::first> canonicalData{};
     int version=0;
-    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&(version==7||version==8);
-    for(int i=0;i<ccMeter&&valid;i++){
-        valid=std::fscanf(f,"%f",&data[i])==1;
-        // Version 7 stored the low drum immediately after 16 high drums.
-        if(version==7&&i==Profile&&data[i]>=16)valid=false;
-        if(version==7&&i==baseFor(Hembra)+Profile)data[i]+=profileBase(Hembra)-16;
-        valid=valid&&clean(i,data[i])==data[i];
-    }
-    for(int i=Gestures::total;i<total;i++)data[i]=spec(i).start;
-    for(int i=gestureStart;i<total&&valid;i++)
-        valid=std::fscanf(f,"%f",&data[i])==1&&clean(i,data[i])==data[i];
+    bool valid=std::fscanf(f,"DUETO %d",&version)==1&&(version>=7&&version<=9);
+    // Older kits stored Macho first. Move per-body settings and edited
+    // steps together. Explicit key overrides retain their chosen instrument.
+    auto destination=[version](int i){
+        if(version>=9)return i;
+        auto swapBlock=[i](int start,int size){return i+(i-start<size?size:-size);};
+        if(i<slotsId)return swapBlock(0,stride);
+        if(i>=gridStart&&i<mapStart)return swapBlock(gridStart,32);
+        if(Gestures::selector(i))return swapBlock(gestureStart,1);
+        if(i>=Gestures::end&&i<Gestures::total)return swapBlock(Gestures::end,2);
+        if(i>=Gestures::total&&i<Depths::first)return swapBlock(Gestures::total,3);
+        if(Depths::depth(i))return swapBlock(Depths::first,Depths::size);
+        if(i>=Depths::route&&i<Executions::first)return swapBlock(Depths::route,1);
+        return i;
+    };
+    auto readField=[&](int i){
+        const int id=destination(i);
+        float& v=data[id];
+        if(std::fscanf(f,"%f",&v)!=1||!std::isfinite(v))return false;
+        if(version==7&&id==baseFor(Macho)+Profile&&v>=16)return false;
+        if(version==7&&id==baseFor(Hembra)+Profile)v+=profileBase(Hembra)-16;
+        if(clean(id,v)!=v)return false;
+        if(version<9&&i>=mapStart&&i<ccMeter&&v>=128){
+            int target=int(v)/128-1;
+            v+=128*(destination(target)-target);
+        }
+        return true;
+    };
+    for(int i=0;i<ccMeter&&valid;i++)valid=readField(i);
+    for(int i=gestureStart;i<total&&valid;i++)valid=readField(i);
     for(int i=duetoexec::first;i<duetoexec::end&&valid;i++)valid=std::fscanf(f,"%f",&canonicalData[i-duetoexec::first])==1&&duetoexec::clean(i,canonicalData[i-duetoexec::first])==canonicalData[i-duetoexec::first];
+    if(valid&&version<9){
+        auto flip=[](float& code){if(code>=2&&code<34)code+=code<18?16:-16;};
+        for(int i=pm::play::Book::keys;i<pm::play::Book::profiles;i++)flip(data[Executions::first+i]);
+        for(int l=5;l<13;l++)for(int n=0;n<128;n++)
+            flip(canonicalData[duetoexec::layoutId(l,n)-duetoexec::first]);
+    }
     char trailing;if(valid&&std::fscanf(f," %c",&trailing)==1)valid=false;
     std::fclose(f);
     if(!valid){message="Invalid kit";return;}

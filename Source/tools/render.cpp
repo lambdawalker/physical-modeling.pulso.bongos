@@ -10,8 +10,7 @@ int main(int argc,char** argv){
     int frames=argc>1?std::atoi(argv[1]):48000;
     if(argc>2){
         int id=std::clamp(std::atoi(argv[2]),0,pairCount-1);
-        engine->setParameterValue(Profile,id);
-        engine->setParameterValue(stride+Profile,id+pairCount);
+        for(int part:{Hembra,Macho})engine->setParameterValue(baseFor(part)+Profile,profileBase(part)+id);
     }
     if(argc>3){
         for(int b=0;b<maxSlots;b++){

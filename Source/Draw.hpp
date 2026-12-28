@@ -95,7 +95,7 @@ void steps(ui::Painter& g)const{
         g.text(cell(j,0).x+6,189,beat,sand,mono);
     }
     for(int b=0;b<maxSlots;b++){
-        g.text(679,cell(0,b).cy()+4,b==0?"M":b==1?"H":"C",b==current?amber:muted,mono);
+        g.text(679,cell(0,b).cy()+4,b==Hembra?"H":"M",b==current?amber:muted,mono);
         for(int j=0;j<16;j++){
             int i=bar*16+j;
             auto r=cell(j,b);
@@ -161,9 +161,9 @@ void drawContent(ui::Painter& g,dueto::Pose&,bool,bool){
             g.frame(r,on?raised:surface,7,on?teal:edge);
             g.fill({r.x+10,r.y+8,5,33},d.color,2);
             g.text(r.x+26,r.y+20,d.name,paper,bold);
-            snprintf(s,sizeof s,"%s   /   %.4g + %.4g in",shells[d.shell+1],pairs[id%pairCount].high,pairs[id%pairCount].low);
+            snprintf(s,sizeof s,"%s   /   %.4g + %.4g in",shells[d.shell+1],pairs[id%pairCount].low,pairs[id%pairCount].high);
             g.text(r.x+26,r.y+38,s,sand);
-            snprintf(s,sizeof s,"%.0f / %.0f Hz",pairs[id%pairCount].macho.hz,pairs[id%pairCount].hembra.hz);
+            snprintf(s,sizeof s,"%.0f / %.0f Hz",pairs[id%pairCount].hembra.hz,pairs[id%pairCount].macho.hz);
             g.right(r.x+r.w-13,r.y+29,s,teal);
         }
         return;

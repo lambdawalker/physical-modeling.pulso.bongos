@@ -66,7 +66,8 @@ def midi(name, notes, bars):
 def play():
     notes = []
 
-    def add(bar, pos, part, art, velocity, feel=0):
+    def add(bar, pos, low, art, velocity, feel=0):
+        part = 0 if low else 1  # Hembra first, Macho second
         t = (16*bar+pos)*120 + feel
         note = 27 if art == 0 else 28 if art == 15 else 24+art-12 if art >= 12 else 36+12*part+art
         notes.append((t, 144+part, note, velocity))
@@ -79,11 +80,11 @@ def play():
             if bar == 2 and j == 4:
                 art = 12
             add(bar, j*2, int(j == 6), art, v + (bar%3)*2, [0,4,1,5,-2,5,-1,3][j])
-    for bar, pos, part, art, vel in [(1,7,0,7,47),(2,3,0,7,49),(3,9,0,7,46),
+    for bar, pos, low, art, vel in [(1,7,0,7,47),(2,3,0,7,49),(3,9,0,7,46),
                                      (3,14,0,15,97),(3,15,0,6,85),(4,3,1,2,60),
                                      (5,8,0,6,106),(5,9,0,15,85),(5,10,1,0,97),
                                      (5,11,0,2,76),(5,12,0,14,112),(5,15,1,0,107)]:
-        add(bar,pos,part,art,vel,2)
+        add(bar,pos,low,art,vel,2)
     # Answer on the hembra for the final two bars.
     for bar in (6,7):
         for j,art in enumerate([0,2,3,4,0,5,3,4]):

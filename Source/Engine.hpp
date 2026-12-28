@@ -62,9 +62,9 @@ struct Engine {
     }
     void stopPhrase(){a[phraseMeter]=0;hostPhrase=false;groove=0;a[stepMeter]=0;}
     void resetVoice(int b){
-        human[b].seed(unsigned(a[Seed]),b);
+        human[b].seed(unsigned(a[Seed]),bodyIndex(b));
         studio.reset(b);
-        voices[b]=sound::Voice{};voices[b].seed(unsigned(a[Seed]),b);
+        voices[b]=sound::Voice{};voices[b].seed(unsigned(a[Seed]),bodyIndex(b));
     }
     void activate(){
         studio.clear();
@@ -100,7 +100,7 @@ struct Engine {
             std::fill(std::begin(aims),std::end(aims),strikeHand::Aim{});
             for(int b=0;b<maxSlots;b++)place(b,{},lastRate?lastRate:48000.);
         }
-        if(i==Seed)for(int b=0;b<maxSlots;b++)voices[b].seed(unsigned(v),b);
+        if(i==Seed)for(int b=0;b<maxSlots;b++)voices[b].seed(unsigned(v),bodyIndex(b));
         a[i]=v;
     }
     void route(double rate){
@@ -263,7 +263,7 @@ struct Engine {
                     else if(!r.silent()&&k>=firstNote&&k<firstNote+phraseBase)voices[(k-firstNote)/12].aftertouch=v/127.;
                 }
                 else if(s==144&&v){
-                    if(ch==9&&a[GMMode]&&(k==60||k==61)){hit(k-60,Open,v,rate,aims[ch]);continue;}
+                    if(ch==9&&a[GMMode]&&(k==60||k==61)){hit(k==60?Macho:Hembra,Open,v,rate,aims[ch]);continue;}
                     auto r=book().route(k);
                     if(r.silent())continue;
                     if(r.assigned()){

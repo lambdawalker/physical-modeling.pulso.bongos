@@ -25,6 +25,11 @@ int main(){
   for(int part:{Macho,Hembra})assert(p.a[baseFor(part)+Profile]==profileBase(part)+pair);
  };
  checkKit(solDeCuba);
+ assert(p.letter('Q')==0&&p.letter('A')==12);
+ assert(p.book().route(36).part==Hembra&&p.book().route(48).part==Macho);
+ assert(p.shortcut(p.letter('Q'))==0&&p.shortcut(p.letter('A'))==10);
+ assert(factoryStep(0,Macho,0,2).velocity>0&&factoryStep(0,Hembra,0,2).velocity==0);
+ assert(factoryStep(0,Hembra,12,2).velocity>0&&factoryStep(0,Macho,12,2).velocity==0);
  p.page=9;
  for(int row:{9,10,8}){
   auto button=ui::libraryRow(row);
@@ -46,7 +51,8 @@ int main(){
   std::ifstream file(p.file);std::string line,body;
   for(int i=-1;std::getline(file,line);i++){
    if(i==-1)line="DUETO 7";
-   if(i==baseFor(Hembra)+Profile)line="30";
+   if(i==Profile)line="14";
+   if(i==stride+Profile)line="30";
    body+=line+"\n";
   }
   file.close();std::ofstream(p.file)<<body;
