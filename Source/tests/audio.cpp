@@ -133,8 +133,8 @@ int main(){
   {solDeCuba2,Macho,48,-19.55,-47.99},{solDeCuba2,Hembra,36,-22.05,-38.32}
  };
  for(auto t:targets){
-  double previous=-100;
-  for(int velocity:{29,71,127}){
+  double previous=-100,anchor=-100;
+  for(int velocity=1;velocity<=127;++velocity){
    auto fitted=std::make_unique<Engine>();
    fitted->studio.options.setup(pm::model::bongo,duetoexec::modelStart);
    int id=baseFor(t.part)+Profile;
@@ -150,7 +150,11 @@ int main(){
     return 10*std::log10(sum/(2*(stop-start)));
    };
    const double level=rms(0,5760);
-   assert(level>previous);previous=level;
+   // The player can map adjacent inputs to the same impact velocity.
+   assert(std::isfinite(level)&&level>=previous);
+   if(velocity>1)assert(level-previous<3.);
+   if((velocity-1)%14==0){assert(level>anchor);anchor=level;}
+   previous=level;
    if(velocity==127){
     assert(std::abs(level-t.level)<1.0);
     assert(std::abs(rms(4320,7200)-t.late)<3.0);

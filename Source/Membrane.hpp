@@ -47,14 +47,14 @@ inline constexpr BongoResponse cubaResponse[][2]={
       {1236,.205,0.301,0.111},{1318,.235,0.153,0.0445},{828,.085,0.506,0.491},
       {721,.31,0.0288,0.0374},{1786,.23,0.0424,0.0697},{1651,.155,0.118,0.193},
       {506,.265,0.053,0.0635}},
-     0.283,0.433,{35.19,34.02,33.88,33.67,35.00,38.23,39.50,39.39,42.23,43.26}},
+     0.283,0.433,{34.1376, 33.2948, 32.9928, 33.5594, 35.3727, 38.6911, 39.2994, 38.9359, 42.8622, 42.7566}},
     {{}, 0.381,3.58,{39.53,34.06,34.07,32.97,33.18,32.29,30.97,29.57,27.98,27.44}, &hembraResponse[0]},
     },{ // Set 2
     {{{371,.355,0.0512,0.0776},{851,.082,0.044,0.044},{886,.185,0.11,0.11},
       {1275,.22,0.17,0.0802},{1360,.24,0.349,0.0235},{861,.061,1.84,1.79},
       {760,.285,0.055,0.0831},{1850,.235,0.0366,0.0366},{1651,.19,0.239,0.149},
       {852,.32,0.354,0.394}},
-     1.33,1.19,{43.43,37.39,38.42,38.11,38.45,39.25,40.21,40.73,40.05,41.85}},
+     1.33,1.19,{44.2526, 39.2674, 39.7364, 38.6344, 40.6032, 40.3713, 39.5753, 40.3527, 40.7369, 42.1204}},
     {{}, 0.809,2.96,{34.35,32.14,31.10,30.56,30.38,30.86,28.91,28.08,26.10,25.71}, &hembraResponse[1]},
     }
 };
@@ -65,15 +65,46 @@ inline const BongoResponse* responseFor(int profile){
     return nullptr;
 }
 
+// Sol de Cuba contacts in the same order as cubaResponse. Attack,
+// texture and lift times are in ms. Phases are in radians at the head.
+struct HeadContact {
+    double stiffness, palmGap, screening, liftStart, liftTime;
+    double noise, attack, texture, cutoffHz;
+    double bodyDecay, upperDecay, phase, lag, sideLag, skew;
+    double modeGain[11]; // modes 0–9 and the remaining upper modes
+};
+constexpr HeadContact headContacts[][2]={
+    { // Set 1
+        {0.84081, 0.67566, -0.00904, 0, 4.79651,
+         0.98248, 4.68969, 39.61736, 1537.63154,
+         1.05835, 1.01198, 0.42565, -0.73253, -0.01346, 0.27675,
+         {0.74995, 0.79826, 1.31366, 1.21558, 0.90783, 1.54969, 0.75391, 0.81441, 0.86087, 0.69459, 0.69722}},
+        {1.00131, 0.98741, 0, 1.65654, 6.99787,
+         0.91723, 2.53814, 35.62029, 1930.52692,
+         0.94354, 1.00335, -0.06878, -0.6832, -0.02716, 0.01329,
+         {1.06534, 0.99887, 0.95588, 1.01889, 0.9079, 0.97343, 0.99715, 1.08849, 1.06033, 0.98962, 0.95649}},
+    },
+    { // Set 2
+        {0.88625, 1.49458, 0.16771, 0, 10.6028,
+         0.99386, 2.67538, 46.694, 1483.93341,
+         0.86744, 0.9458, 0.42917, -0.69948, 0.00922, 0.07119,
+         {0.90775, 1.25004, 0.76892, 1.45433, 0.7684, 1.1213, 0.69806, 0.95733, 0.85367, 0.73657, 1.02437}},
+        {1.16786, 0.99493, 0, 0.90325, 8.6165,
+         1.05285, 1.63447, 33.20737, 1695.74367,
+         1.00803, 0.94934, 0.06789, -0.52989, 0.21201, 0.00957,
+         {0.74402, 0.92211, 0.89501, 1.07153, 0.95012, 1.10388, 0.97717, 1.06185, 1.24741, 0.87627, 1.00241}},
+    },
+};
+
 // Surface texture follows the force change during compression and rebound.
 // The difference between adjacent low-pass stages rejects DC and limits hiss.
 struct SkinNoise {
     double level=0,fast=0,slow=0,attackDecay=0,skinDecay=0,pole=0;
     double stage1=0,stage2=0,stage3=0;
-    void start(double rate,double gain,double attack=.002,double cutoff=2430){
+    void start(double rate,double gain,double attack=.002,double cutoff=2430,double sustain=.036){
         level=.001*gain*std::sqrt(rate/48000.);
         attackDecay=std::exp(-1/(attack*rate));
-        skinDecay=std::exp(-1/(.036*rate));
+        skinDecay=std::exp(-1/(sustain*rate));
         pole=1-std::exp(-2*pi*cutoff/rate);
         fast=slow=stage1=stage2=stage3=0;
     }
@@ -102,6 +133,7 @@ struct Voice {
     const HembraResponse* hembra=nullptr;
     double drive[N]{},shift[16]{};
     SkinNoise texture;
+    const HeadContact* padFit=nullptr;
     double screening=0;
     double chartXcm=20,chartYcm=20,maximumForce=0,normalImpulse=0,friction=.35;
     bool left=false,contacting=false;
@@ -156,6 +188,7 @@ struct Voice {
                 if(hembra==&hembraResponse[0])decay*=1.04;
                 if(reference==&cubaResponse[1][0])decay*=1.045;
             }
+            if(padFit)decay*=j==0?padFit->bodyDecay:padFit->upperDecay;
             m[j].tune(hz,decay,rate,handLoss(j,p));
         }
         m[16].tune(cavity,tail*(.17+.23*port),rate,72);
@@ -168,6 +201,7 @@ struct Voice {
         for(int j=16;j<N;j++)m[j].sensitivity=handLoss(j,p)/rate;
     }
     void selectResponse(int profile){
+        padFit=nullptr;
         reference=responseFor(profile);
         hembra=reference?reference->hembra:nullptr;
     }
@@ -195,53 +229,65 @@ struct Voice {
         if(reference){
             const double strength=limit(velocity/127.),level=reference->velocityGain(velocity);
             std::fill(drive+16,drive+N,.04*level);
-            if(hembra&&!q[Face]){
-                texture.start(rate,hembra->excite(velocity,drive,shift),.002,2065);
-                // A finite pad loads the fast modes later than the body.
-                // Rotate the two drive components together to preserve their
-                // energy. The wider Set 2 patch also responds to lateral aim.
-                const double lateral=std::clamp((q[X]-64.)/5.,-1.,1.);
-                const double lag=-.45+(hembra==&hembraResponse[1]?.35*lateral:0.);
-                for(int j=0;j<16;j++){
-                    double phase=lag*(hembra->modes[j].hz/700.-.65);
-                    double cs=std::cos(phase),sn=std::sin(phase);
-                    double v=drive[j],x=shift[j];
-                    drive[j]=v*cs-x*sn;
-                    shift[j]=v*sn+x*cs;
-                }
+            if(!q[Face])padFit=&headContacts[profile%pairCount==solDeCuba2 ? 1 : 0][profile/pairCount];
+            double noise=level*std::lerp(reference->noiseSoft,reference->noiseHard,strength);
+            if(hembra&&padFit){
+                noise=hembra->excite(velocity,drive,shift);
             }else{
                 std::fill_n(drive,16,.22*level);
+                std::fill_n(shift,16,0.);
                 if(!hembra){
                     for(std::size_t j=0;j<std::size(reference->modes);++j){
                         const auto& partial=reference->modes[j];
                         drive[j]=level*std::lerp(partial.soft,partial.hard,strength);
                     }
                 }
-                const bool head=!hembra&&!q[Face];
-                const double snap=reference==&cubaResponse[0][0]?.005:.00143;
-                texture.start(rate,level*std::lerp(reference->noiseSoft,reference->noiseHard,strength),
-                              head?snap:.002,head?1944:2430);
-                if(head){
+            }
+            if(padFit){
+                const auto& pad=*padFit;
+                if(!hembra){
                     screening=std::clamp(.12+.002*(q[Palm]-20.),0.,.30);
                     for(int j=3;j<16;j++)drive[j]*=1.12;
                 }
-            }
+                screening=std::clamp(screening+pad.screening,0.,.90);
+                texture.start(rate,noise*pad.noise,pad.attack*.001,pad.cutoffHz,pad.texture*.001);
+            }else texture.start(rate,noise);
         }
         f0=pitch(p);tail=model(p).decay*p[Decay]*.01;
         tail*=skin(p)==Thick?.93:skin(p)==Fibre?1.12:1.;
         tune(p,a,rate);age=0;alive=int(rate*std::clamp(1.7*tail+.6,1.,5.));
         contacting=true;contactAge=0;maximumForce=normalImpulse=0;env=stretch=0;tight=std::exp(-1./(.024*rate));
         double palm=q[Palm]*.01,firm=q[Firmness]*.01,tilt=q[duetoexec::Angle]*pi/180.,v=velocity/127.;
+        // Contact position changes modal phase. Rotate the incoming
+        // quadratures without changing the state left by a previous hit.
+        if(padFit){
+            const double side=std::clamp((q[X]-64.)/5.,-1.,1.);
+            const double lag=padFit->lag+padFit->sideLag*side;
+            for(int j=0;j<16;j++){
+                const double phase=padFit->phase+lag*(m[j].hz/700.-.65);
+                const double scale=padFit->modeGain[std::min(j,10)]*(1.+padFit->skew*side*std::sin(2.4*j));
+                const double c=scale*std::cos(phase),s=scale*std::sin(phase);
+                const double v=drive[j],x=shift[j];
+                drive[j]=v*c-x*s;
+                shift[j]=v*s+x*c;
+            }
+        }
         friction=.45;
         for(auto& row:gradientX)std::fill(std::begin(row),std::end(row),0.);
         for(auto& row:gradientY)std::fill(std::begin(row),std::end(row),0.);
         for(int k=0;k<2;k++){
             auto& pad=contacts[k];auto& c=pad.normal;
             double share=k?palm:1-palm;pad.share=share;
-                c.mass=.008+.09*share;pad.area=k?.25+.65*palm:.025+.22*q[Spread]*.01;
-                c.stiffness=(2500+18000*firm)*(.3+.7*share);
-                c.damping=2*std::sqrt(c.mass*c.stiffness)*(.7-.48*firm);
-                c.reset(k?-.012*std::sin(tilt)*q[duetoexec::Cup]*.01:0,(.2+3.8*v)*std::cos(tilt));
+            c.mass=.008+.09*share;pad.area=k?.25+.65*palm:.025+.22*q[Spread]*.01;
+            c.stiffness=(2500+18000*firm)*(.3+.7*share);
+            if(padFit)c.stiffness*=padFit->stiffness;
+            c.damping=2*std::sqrt(c.mass*c.stiffness)*(.7-.48*firm);
+            // On soft taps the palm follows the fingers from a smaller height.
+            // Limit its travel time as the normal speed approaches zero.
+            const double speed=(.2+3.8*v)*std::cos(tilt);
+            double gap=.012*std::sin(tilt)*q[duetoexec::Cup]*.01;
+            if(padFit)gap*=padFit->palmGap*(hembra?1.:limit(speed/1.15));
+            c.reset(k?-gap:0,speed);
             auto point=aim.point;if(!q[Face])point.y=std::clamp(point.y+(k?int(12*palm):0),0,127);
             auto local=aim;local.point=point;strikeHand::Fingers pads(local,pad.area);
             double r=!q[Face]?strikeHand::Disk(point).radius():.9;
@@ -304,7 +350,7 @@ struct Voice {
                     const double weight=projection[k][j]+gradientX[k][j]*dx+gradientY[k][j]*dy;
                     const double impulse=std::clamp(weight,-2.,2.)*force*(8/rate);
                     m[j].y-=impulse*(reference?drive[j]:1.);
-                    if(hembra&&!execution[Face]&&j<16)m[j].x-=impulse*shift[j];
+                    if(padFit&&j<16)m[j].x-=impulse*shift[j];
                 }
             }
             maximumForce=std::max(maximumForce,load);normalImpulse+=load/rate;
@@ -324,8 +370,8 @@ struct Voice {
             if(!j)radiation.port+=part;else if(j<16)radiation.body+=part;else radiation.shell+=part;
         }
         // Use strike age so moving the grip cannot replay the attack.
-        if(screening&&age<.008*rate){
-            double u=limit((age/rate-.001)/.007);
+        if(padFit&&screening&&age<.001*(padFit->liftStart+padFit->liftTime)*rate){
+            double u=limit((1000.*age/rate-padFit->liftStart)/padFit->liftTime);
             double gain=1-screening*(1-u*u*(3-2*u));
             x*=gain;radiation=radiation.scaled(gain);
         }

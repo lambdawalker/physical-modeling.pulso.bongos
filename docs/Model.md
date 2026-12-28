@@ -60,7 +60,23 @@ These original calibration figures are mean absolute differences in stereo RMS o
 
 Dueto imports version 7 and 8 kits and saves version 9. Older kits keep each drum’s settings and pattern steps. For earlier DAW projects, swap the two MIDI octaves and check part automation and output routing.
 
-## Hembra calibration
+## Sol de Cuba head contact
+
+Select Sol de Cuba 1 or 2 and alternate **Q** (Hembra, MIDI 36) and
+**A** (Macho, MIDI 48). Listen first for the brief sound of the fingers
+and then for the pitch and strength of the ring. Each drum has its own
+contact stiffness, palm delay, lift time and texture. Strike position
+changes the strength and phase of incoming vibrations. The hand can damp
+an earlier hit without resetting the skin.
+
+The [radar report](../benchmark/index.html) covers open tones on both pairs.
+The fit uses three takes at each of velocities 43, 85 and 113. Velocities
+57 and 99 check interpolation using the same sampler. We haven't measured
+the other gestures against isolated references. They share the head model,
+so check their levels in saved kits. The fitted coefficients describe one
+way to produce these sounds. They are estimates of contact behavior.
+
+## Earlier Hembra calibration
 
 [Listen to the Hembra A/B](../Demos/Hembra-AB.wav) · [View the benchmark](../benchmark/index.html)
 
