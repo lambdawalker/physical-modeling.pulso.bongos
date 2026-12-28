@@ -14,7 +14,40 @@ static Samples render(Engine& e,int part,duetoexec::Recipe q,double rate=48000,i
 static double energy(const Samples& x){return std::inner_product(x.begin(),x.end(),x.begin(),0.);}
 static double difference(const Samples& x,const Samples& y){double s=0;for(size_t i=0;i<x.size();i++)s+=std::pow(x[i]-y[i],2);return s;}
 static Samples note(int part,duetoexec::Recipe q,int id=-1,float value=0,double rate=48000){auto e=std::make_unique<Engine>();if(id>=0)e->setParameterValue(id,value);return render(*e,part,q,rate);}
+static void hembraDynamics(){
+ // Reset to the same hand placement at each velocity so a quiet step
+ // caused by cancelling mode projections cannot hide in the scatter.
+ auto e=std::make_unique<Engine>();
+ e->studio.options.setup(pm::model::bongo,duetoexec::modelStart);
+ for(int pair:{solDeCuba,solDeCuba2}){
+  e->setParameterValue(baseFor(Hembra)+Profile,profileBase(Hembra)+pair);
+  double previous=0;
+  for(int v=1;v<=127;++v){
+   e->activate();
+   float left[5760],right[5760];float* out[]={left,right};
+   Event hit{0,{144,48,static_cast<unsigned char>(v)}};
+   e->run(nullptr,out,std::size(left),&hit,1);
+   double power=0;
+   for(std::size_t j=0;j<std::size(left);++j)
+    power+=left[j]*left[j]+right[j]*right[j];
+   // Player velocity can reach the MIDI ceiling before the last step.
+   assert(std::isfinite(power)&&power>0&&power>=previous);
+   if(previous)assert(power<previous*2);
+   previous=power;
+  }
+  // Repeated open strokes should vary without losing the low head tone.
+  e->activate();
+  double low=1.e10,high=0;
+  for(int hit=0;hit<12;++hit){
+   auto audio=render(*e,Hembra,duetoexec::preset(Open,Hembra));
+   const double power=energy(audio);
+   low=std::min(low,power);high=std::max(high,power);
+  }
+  assert(low>0&&high>low&&high<4*low);
+ }
+}
 int main(){
+ hembraDynamics();
  using namespace duetoexec;
  for(int part=0;part<maxSlots;part++){
   auto q=preset(Open,part);auto baseline=note(part,q);assert(energy(baseline)>1e-5);
