@@ -18,7 +18,7 @@
     {
       "preset": "bongos-set-1",
       "source": 60,
-      "note": 36,
+      "note": 48,
       "reference": "Bongo high open",
       "gesture": "Macho Sol de Cuba 1",
       "parameters": {
@@ -29,7 +29,7 @@
     {
       "preset": "bongos-set-1",
       "source": 48,
-      "note": 48,
+      "note": 36,
       "reference": "Bongo low open",
       "gesture": "Hembra Sol de Cuba 1",
       "parameters": {
@@ -40,7 +40,7 @@
     {
       "preset": "bongos-set-2",
       "source": 60,
-      "note": 36,
+      "note": 48,
       "reference": "Bongo high open",
       "gesture": "Macho Sol de Cuba 2",
       "parameters": {
@@ -51,7 +51,7 @@
     {
       "preset": "bongos-set-2",
       "source": 48,
-      "note": 48,
+      "note": 36,
       "reference": "Bongo low open",
       "gesture": "Hembra Sol de Cuba 2",
       "parameters": {
