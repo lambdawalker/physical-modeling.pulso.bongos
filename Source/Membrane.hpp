@@ -70,11 +70,11 @@ inline const BongoResponse* responseFor(int profile){
 struct SkinNoise {
     double level=0,fast=0,slow=0,attackDecay=0,skinDecay=0,pole=0;
     double stage1=0,stage2=0,stage3=0;
-    void start(double rate,double gain){
+    void start(double rate,double gain,double attack=.002,double cutoff=2430){
         level=.001*gain*std::sqrt(rate/48000.);
-        attackDecay=std::exp(-1/(.002*rate));
+        attackDecay=std::exp(-1/(attack*rate));
         skinDecay=std::exp(-1/(.036*rate));
-        pole=1-std::exp(-2*pi*2430/rate);
+        pole=1-std::exp(-2*pi*cutoff/rate);
         fast=slow=stage1=stage2=stage3=0;
     }
     double tick(double noise,double change,double slide){
@@ -102,6 +102,7 @@ struct Voice {
     const HembraResponse* hembra=nullptr;
     double drive[N]{},shift[16]{};
     SkinNoise texture;
+    double screening=0;
     double chartXcm=20,chartYcm=20,maximumForce=0,normalImpulse=0,friction=.35;
     bool left=false,contacting=false;
     struct Pad {pm::engines::strike::Contact normal;double area=.2,share=1;};
@@ -152,6 +153,8 @@ struct Voice {
                 if(j==2)hz*=1.+imbalance-.00088*12;
                 if(j>=3)hz*=1.+.00082*(p[Rigidity]-25);
                 decay=t60*tail/d.decay;
+                if(hembra==&hembraResponse[0])decay*=1.04;
+                if(reference==&cubaResponse[1][0])decay*=1.045;
             }
             m[j].tune(hz,decay,rate,handLoss(j,p));
         }
@@ -188,11 +191,24 @@ struct Voice {
         left=q[Side]?q[Side]==1:(!(count&1))!=bool(a[Lefty]);
         const int profile=int(p[Profile]);
         selectResponse(profile);
+        screening=0;
         if(reference){
             const double strength=limit(velocity/127.),level=reference->velocityGain(velocity);
             std::fill(drive+16,drive+N,.04*level);
             if(hembra&&!q[Face]){
-                texture.start(rate,hembra->excite(velocity,drive,shift));
+                texture.start(rate,hembra->excite(velocity,drive,shift),.002,2065);
+                // A finite pad loads the fast modes later than the body.
+                // Rotate the two drive components together to preserve their
+                // energy. The wider Set 2 patch also responds to lateral aim.
+                const double lateral=std::clamp((q[X]-64.)/5.,-1.,1.);
+                const double lag=-.45+(hembra==&hembraResponse[1]?.35*lateral:0.);
+                for(int j=0;j<16;j++){
+                    double phase=lag*(hembra->modes[j].hz/700.-.65);
+                    double cs=std::cos(phase),sn=std::sin(phase);
+                    double v=drive[j],x=shift[j];
+                    drive[j]=v*cs-x*sn;
+                    shift[j]=v*sn+x*cs;
+                }
             }else{
                 std::fill_n(drive,16,.22*level);
                 if(!hembra){
@@ -201,7 +217,14 @@ struct Voice {
                         drive[j]=level*std::lerp(partial.soft,partial.hard,strength);
                     }
                 }
-                texture.start(rate,level*std::lerp(reference->noiseSoft,reference->noiseHard,strength));
+                const bool head=!hembra&&!q[Face];
+                const double snap=reference==&cubaResponse[0][0]?.005:.00143;
+                texture.start(rate,level*std::lerp(reference->noiseSoft,reference->noiseHard,strength),
+                              head?snap:.002,head?1944:2430);
+                if(head){
+                    screening=std::clamp(.12+.002*(q[Palm]-20.),0.,.30);
+                    for(int j=3;j<16;j++)drive[j]*=1.12;
+                }
             }
         }
         f0=pitch(p);tail=model(p).decay*p[Decay]*.01;
@@ -299,6 +322,12 @@ struct Voice {
             if(reference&&j<16)part=-mode.y;
             x+=part;
             if(!j)radiation.port+=part;else if(j<16)radiation.body+=part;else radiation.shell+=part;
+        }
+        // Use strike age so moving the grip cannot replay the attack.
+        if(screening&&age<.008*rate){
+            double u=limit((age/rate-.001)/.007);
+            double gain=1-screening*(1-u*u*(3-2*u));
+            x*=gain;radiation=radiation.scaled(gain);
         }
         motion=std::max(motion*(1-32/rate),std::abs(x));
         if(!--alive){for(auto& q:m)q.x=q.y=0;motion=0;}
