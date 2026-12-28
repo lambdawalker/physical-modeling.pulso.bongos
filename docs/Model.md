@@ -47,18 +47,28 @@ The [Woodcraft performance](https://www.youtube.com/watch?v=Q5gd8MwMU5w) and [po
 
 New instances load **Sol de Cuba 1**. Choose **Sol de Cuba 2** in Library for a brighter low drum, or unlink the two slots to mix bodies. Both kits center the drums and start with bridge coupling and tuning, decay and level variation at zero. Finger placement still varies. Loading **Studio II** in Library restores the earlier factory settings.
 
-Each set uses its own open strokes from the dry sampler share. Reference notes 60 and 48 map to Dueto notes 36 and 48 for Macho and Hembra. The fit uses ten velocities, with two takes per velocity for fitting and a third for checking. The recordings supplied acoustic targets only. Dimensions and materials are modeling choices. Other strokes use the same bodies with their own contact recipes.
+Each set uses its own open strokes from the dry sampler share. Reference notes 60 and 48 map to Dueto notes 36 and 48 for Macho and Hembra. The original fit used ten velocities, with two takes per velocity for fitting and a third for checking. The recordings supplied acoustic targets only. Dimensions and materials are modeling choices. Other strokes use the same bodies with their own contact recipes.
 
-For each drum, ten of the sixteen head modes use fitted frequencies, decay times and soft and hard drive weights. Each contact adds energy according to its position and strength. Using the velocity component of the head motion reduces the low thump from sustained pressure. Changes in contact force excite a filtered burst with short and longer decays. Tangential motion adds friction. The remaining head, air and shell modes still respond to the physical controls.
+The Macho uses fitted frequencies, decay times and soft and hard drive weights for ten of the sixteen head modes. Each contact adds energy according to its position and strength. Using the velocity component of the head motion reduces the low thump from sustained pressure. Changes in contact force excite a filtered burst with short and longer decays. Tangential motion adds friction. The remaining head, air and shell modes still respond to the physical controls.
 
 | Pair | Macho level error | Hembra level error |
 |---|---:|---:|
 | Sol de Cuba 1 | 0.51 dB | 0.43 dB |
 | Sol de Cuba 2 | 0.47 dB | 0.37 dB |
 
-These are mean absolute differences in stereo RMS over the first 120 ms from onset, measured at 48 kHz on isolated strikes with a fresh engine at each velocity. Repeated hits vary with placement. The 150–220 ms tail still differs by about 3 dB on average. Level agreement alone cannot establish a timbre match.
+These original calibration figures are mean absolute differences in stereo RMS over the first 120 ms from onset, measured at 48 kHz on isolated strikes with a fresh engine at each velocity. Repeated hits vary with placement. The 150–220 ms tail still differs by about 3 dB on average. Level agreement alone cannot establish a timbre match.
 
 Dueto reads version 7 kits and saves version 8. Existing plain host profile values are preserved. Check profile automation in hosts that store normalized positions because each selector now spans 17 pairs.
+
+## Hembra calibration
+
+[Listen to the Hembra A/B](../Demos/Hembra-AB.wav) · [View the benchmark](../benchmark/index.html)
+
+Sol de Cuba 1 plays at 0 and 2 seconds, Sol de Cuba 2 at 4 and 6 seconds. Each pair starts with the previous VST3 followed by the revision. The four open strokes increase in velocity from 43 to 85, 113 and 127. A single gain adjustment preserves the relative levels. Listen for the low ring around 314 Hz on the first drum and the bright 758 Hz partial on the second.
+
+[Hembra.hpp](../Source/Hembra.hpp) contains the frequencies, decay times and signed drive coefficients of the sixteen head modes. The fingertip and palm apply force at different points. Each mode receives a velocity and displacement component, allowing nearby frequencies to reinforce or cancel at the attack. The weights blend between soft, medium and hard impacts. A separate gain curve smooths the level between them. The grip envelope continues to damp the vibrating skin. Other head strokes on these two bodies share the revised response, so check their balance in existing mixes.
+
+The stereo VST3 measurement at `1cffad2` covers open tones only. The fit used all three takes per benchmark velocity, including repeated sounds in the source. These scores measure agreement with that collection. The velocity 127 level and late-ring tests check additional targets. The Macho audio matched the earlier VST3 sample for sample at all three benchmark velocities.
 
 ## How a hit develops
 
