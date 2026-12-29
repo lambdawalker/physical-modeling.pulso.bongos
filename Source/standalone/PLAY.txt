@@ -1,4 +1,4 @@
-Dueto 1.2.0   /   Bongos
+Dueto 1.3.0   /   Bongos
 
 Bongo pairs
 Dueto opens with Sol de Cuba 1. Use Library to switch to Sol de Cuba 2
